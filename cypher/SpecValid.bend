@@ -37,23 +37,9 @@ def Exprs() -> Data:
 
 # --- Relationships an update creates ---------------------------------------------
 
-def has_one_type(kinds: List<&2, String>) -> Bool:
-  match kinds:
-    case [_]: True{}
-    case _: False{}
-
-def has_direction(d: A.CypherDirection) -> Bool:
-  match d:
-    case A.direction_left{}: True{}
-    case A.direction_right{}: True{}
-    case _: False{}
-
-def has_length(r: A.CypherRange) -> Bool:
-  match r:
-    case A.range_none{}: False{}
-    case _: True{}
-
-# every relationship CREATE (directed) or MERGE makes has one type
+# every relationship CREATE (directed) or MERGE makes has one type, written
+# as one (SEM.kinds_single), a direction (SEM.direction_directed) and no length
+# (SEM.range_is_variable):
 # (Create2 [18, 21], Merge5 [23-25]), a direction where CREATE makes it
 # (Create2 [19, 20]; MERGE may match either way), and no length
 # (Create2 [22], Merge5 [28])
@@ -62,7 +48,7 @@ def creatable(+directed: Bool, rels: List<&2, A.CypherRelationshipPattern>) -> B
     case Nil{}:
       True{}
     case A.cypher_relationship_pattern{d, _, kinds, range, _, _} <> rest:
-      Bool.and(has_one_type(kinds), Bool.and(Bool.or(Bool.not(directed), has_direction(d)), Bool.and(Bool.not(has_length(range)), creatable(directed, rest))))
+      Bool.and(SEM.kinds_single(kinds), Bool.and(Bool.or(Bool.not(directed), SEM.direction_directed(d)), Bool.and(Bool.not(SEM.range_is_variable(range)), creatable(directed, rest))))
 
 # an optional WHERE: its condition is a truth, where no aggregation may stand
 # (MatchWhere1 [15])
@@ -72,14 +58,6 @@ def Where(-s: Scope(), m: Maybe<&2, A.CypherExpr>) -> Data:
       Unit
     case Some{e}:
       S.IsTest(s, ST.sagg_forbidden{}, e)
-
-# the updates of a FOREACH, as clauses
-def updates(us: List<&2, A.CypherUpdatingClause>) -> List<&2, A.CypherQueryClause>:
-  match us:
-    case Nil{}:
-      Nil{}
-    case u <> rest:
-      A.clause_updating{u} <> updates(rest)
 
 # --- Projections ---------------------------------------------------------------------
 
@@ -217,6 +195,9 @@ type Judgment is Data:
   args{s: List<&2, ST.SVar>, es: List<&2, A.CypherExpr>, types: List<&2, String>}
   # a call's arguments, explicit or implicit
   arguments{params: List<&2, String>, s: List<&2, ST.SVar>, inputs: List<&2, String>, types: List<&2, String>, es: List<&2, A.CypherExpr>}
+  # s |- update => s'
+  update{s: List<&2, ST.SVar>, u: A.CypherUpdatingClause, out: List<&2, ST.SVar>}
+  updates{s: List<&2, ST.SVar>, us: List<&2, A.CypherUpdatingClause>, out: List<&2, ST.SVar>}
   # n; ctx; s |- clause => s'
   clause{n: Nat, ctx: SEM.SCtx, s: List<&2, ST.SVar>, c: A.CypherQueryClause, out: List<&2, ST.SVar>}
   clauses{n: Nat, ctx: SEM.SCtx, s: List<&2, ST.SVar>, cs: List<&2, A.CypherQueryClause>, out: List<&2, ST.SVar>}
@@ -461,46 +442,62 @@ type Rule<-j: Judgment> is Data:
   # relationships, then its expressions, which may use its names
   # (Create1 [20], Create2 [24])
   Create{
-    -n: Nat, -ctx: SEM.SCtx, -s: Scope(), p: A.CypherPattern, -out: Scope(), -t: ST.SType,
+    -s: Scope(), p: A.CypherPattern, -out: Scope(), -t: ST.SType,
     e1: Rule<binds{s, SEM.smode_create{}, SEM.pattern_binds(p), Nil{}, out}>,
     h: {creatable(True{}, SEM.pattern_rels(p)) == True{} : Bool},
     e2: S.HasType(out, ST.sagg_forbidden{}, A.expr_list{SEM.pattern_exprs(p)}, t),
-    of: {j == clause{n, ctx, s, A.clause_updating{A.clause_create{p}}, out} : Judgment},
+    of: {j == update{s, A.clause_create{p}, out} : Judgment},
   }
   # MERGE: as CREATE, undirected allowed; then ON CREATE / ON MATCH
   # (Merge2 [6], Merge3 [5])
   Merge{
-    -n: Nat, -ctx: SEM.SCtx, -s: Scope(), p: A.CypherPattern, actions: List<&2, A.CypherMergeAction>, -out: Scope(), -t: ST.SType, -u: ST.SType,
+    -s: Scope(), p: A.CypherPattern, actions: List<&2, A.CypherMergeAction>, -out: Scope(), -t: ST.SType, -u: ST.SType,
     e1: Rule<binds{s, SEM.smode_create{}, SEM.pattern_binds(p), Nil{}, out}>,
     h: {creatable(False{}, SEM.pattern_rels(p)) == True{} : Bool},
     e2: S.HasType(out, ST.sagg_forbidden{}, A.expr_list{SEM.pattern_exprs(p)}, t),
     e3: S.HasType(out, ST.sagg_forbidden{}, A.expr_list{SEM.merge_action_exprs(actions)}, u),
-    of: {j == clause{n, ctx, s, A.clause_updating{A.clause_merge{p, actions}}, out} : Judgment},
+    of: {j == update{s, A.clause_merge{p, actions}, out} : Judgment},
   }
   # SET, REMOVE: their expressions are values (Set1 [9]; a pattern is none,
   # Pattern1 [24])
   Set{
-    -n: Nat, -ctx: SEM.SCtx, -s: Scope(), items: List<&2, A.CypherSetItem>, -t: ST.SType,
+    -s: Scope(), items: List<&2, A.CypherSetItem>, -t: ST.SType,
     e: S.HasType(s, ST.sagg_forbidden{}, A.expr_list{SEM.set_item_exprs(items)}, t),
-    of: {j == clause{n, ctx, s, A.clause_updating{A.clause_set{items}}, s} : Judgment},
+    of: {j == update{s, A.clause_set{items}, s} : Judgment},
   }
   Remove{
-    -n: Nat, -ctx: SEM.SCtx, -s: Scope(), items: List<&2, A.CypherRemoveItem>, -t: ST.SType,
+    -s: Scope(), items: List<&2, A.CypherRemoveItem>, -t: ST.SType,
     e: S.HasType(s, ST.sagg_forbidden{}, A.expr_list{SEM.remove_item_exprs(items)}, t),
-    of: {j == clause{n, ctx, s, A.clause_updating{A.clause_remove{items}}, s} : Judgment},
+    of: {j == update{s, A.clause_remove{items}, s} : Judgment},
   }
   # DELETE (Delete5 [8, 9])
   Delete{
-    -n: Nat, -ctx: SEM.SCtx, -s: Scope(), detach: Bool, es: Exprs(),
+    -s: Scope(), detach: Bool, es: Exprs(),
     e: Rule<deletes{s, es}>,
-    of: {j == clause{n, ctx, s, A.clause_updating{A.clause_delete{detach, es}}, s} : Judgment},
+    of: {j == update{s, A.clause_delete{detach, es}, s} : Judgment},
   }
   # FOREACH (x IN e | updates): the updates see x, the clauses after do not
   Foreach{
-    -n: Nat, -ctx: SEM.SCtx, -s: Scope(), x: String, e: A.CypherExpr, us: List<&2, A.CypherUpdatingClause>, -t: ST.SType, -inner: Scope(),
+    -s: Scope(), x: String, e: A.CypherExpr, us: List<&2, A.CypherUpdatingClause>, -t: ST.SType, -inner: Scope(),
     e1: S.HasType(s, ST.sagg_forbidden{}, e, t),
-    e2: Rule<clauses{n, ctx, ST.svar{x, ST.st_elem(t)} <> s, updates(us), inner}>,
-    of: {j == clause{n, ctx, s, A.clause_updating{A.clause_foreach{x, e, us}}, s} : Judgment},
+    e2: Rule<updates{ST.svar{x, ST.st_elem(t)} <> s, us, inner}>,
+    of: {j == update{s, A.clause_foreach{x, e, us}, s} : Judgment},
+  }
+  UpdatesEnd{
+    -s: Scope(),
+    of: {j == updates{s, Nil{}, s} : Judgment},
+  }
+  UpdatesMore{
+    -s: Scope(), -u: A.CypherUpdatingClause, -us: List<&2, A.CypherUpdatingClause>, -s1: Scope(), -out: Scope(),
+    e1: Rule<update{s, u, s1}>,
+    e2: Rule<updates{s1, us, out}>,
+    of: {j == updates{s, u <> us, out} : Judgment},
+  }
+  # an update, as a clause
+  Updating{
+    -n: Nat, -ctx: SEM.SCtx, -s: Scope(), u: A.CypherUpdatingClause, -out: Scope(),
+    e: Rule<update{s, u, out}>,
+    of: {j == clause{n, ctx, s, A.clause_updating{u}, out} : Judgment},
   }
   ClausesEnd{
     -n: Nat, -ctx: SEM.SCtx, -s: Scope(),

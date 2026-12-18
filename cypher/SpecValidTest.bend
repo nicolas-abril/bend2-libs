@@ -179,6 +179,8 @@ type Task is Data:
   # the clauses left, from s
   t_clauses{n: Nat, ctx: SEM.SCtx, s: List<&2, ST.SVar>, cs: List<&2, A.CypherQueryClause>}
   # a subquery's branches left, the first one's post
+  # updates left, from s
+  t_updates{s: List<&2, ST.SVar>, us: List<&2, A.CypherUpdatingClause>}
   t_branches{n: Nat, ctx: SEM.SCtx, outer: List<&2, ST.SVar>, qs: List<&2, A.CypherQuery>, first: Maybe<&2, Maybe<&2, List<&2, ST.SVar>>>}
 
 def pred(n: Nat) -> Maybe<&2, Nat>:
@@ -240,17 +242,22 @@ def clause_step(+s: Scope(), +n: Nat, +ctx: SEM.SCtx, c: A.CypherQueryClause) ->
       dcall(ctx, s, call)
     case A.clause_reading{A.clause_subquery{_}}:
       None{}
-    case A.clause_updating{A.clause_create{+p}}:
+    case A.clause_updating{_}:
+      None{}
+
+def update_step(+s: Scope(), u: A.CypherUpdatingClause) -> Maybe<&2, Scope()>:
+  match u:
+    case A.clause_create{+p}:
       then_scope(dbinds(SEM.pattern_binds(p), SEM.smode_create{}, s, Nil{}), +o => when(Bool.and(SV.creatable(True{}, SEM.pattern_rels(p)), typed(o, ST.sagg_forbidden{}, A.expr_list{SEM.pattern_exprs(p)})), Some{o}))
-    case A.clause_updating{A.clause_merge{+p, +actions}}:
+    case A.clause_merge{+p, +actions}:
       then_scope(dbinds(SEM.pattern_binds(p), SEM.smode_create{}, s, Nil{}), +o => when(Bool.and(SV.creatable(False{}, SEM.pattern_rels(p)), Bool.and(typed(o, ST.sagg_forbidden{}, A.expr_list{SEM.pattern_exprs(p)}), typed(o, ST.sagg_forbidden{}, A.expr_list{SEM.merge_action_exprs(actions)}))), Some{o}))
-    case A.clause_updating{A.clause_set{items}}:
+    case A.clause_set{items}:
       when(typed(s, ST.sagg_forbidden{}, A.expr_list{SEM.set_item_exprs(items)}), Some{s})
-    case A.clause_updating{A.clause_remove{items}}:
+    case A.clause_remove{items}:
       when(typed(s, ST.sagg_forbidden{}, A.expr_list{SEM.remove_item_exprs(items)}), Some{s})
-    case A.clause_updating{A.clause_delete{_, es}}:
+    case A.clause_delete{_, es}:
       when(ddeletes(es, s), Some{s})
-    case A.clause_updating{A.clause_foreach{_, _, _}}:
+    case A.clause_foreach{_, _, _}:
       None{}
 
 def dec(fuel: List<&2, Unit>, task: Task) -> Maybe<&2, Scope()>:
@@ -264,9 +271,15 @@ def dec(fuel: List<&2, Unit>, task: Task) -> Maybe<&2, Scope()>:
         case t_clauses{+n, +ctx, +s, A.clause_reading{A.clause_subquery{tokens}} <> +rest}:
           with_nat(pred(n), m => with_query(SEM.sub_parse(tokens), q =>
             then_scope(dec(f, t_branches{m, ctx, s, SV.branches_of(q), None{}}), s1 => dec(f, t_clauses{n, ctx, s1, rest}))))
-        case t_clauses{+n, +ctx, +s, A.clause_updating{A.clause_foreach{+x, +e, us}} <> +rest}:
+        case t_clauses{+n, +ctx, +s, A.clause_updating{u} <> +rest}:
+          then_scope(dec(f, t_updates{s, [u]}), s1 => dec(f, t_clauses{n, ctx, s1, rest}))
+        case t_updates{s, Nil{}}:
+          Some{s}
+        case t_updates{+s, A.clause_foreach{+x, +e, us} <> rest}:
           when(typed(s, ST.sagg_forbidden{}, e),
-            then_scope(dec(f, t_clauses{n, ctx, ST.svar{x, ST.st_elem(type_of(s, ST.sagg_forbidden{}, e))} <> s, SV.updates(us)}), inner => dec(f, t_clauses{n, ctx, s, rest})))
+            then_scope(dec(f, t_updates{ST.svar{x, ST.st_elem(type_of(s, ST.sagg_forbidden{}, e))} <> s, us}), inner => dec(f, t_updates{s, rest})))
+        case t_updates{+s, +u <> rest}:
+          then_scope(update_step(s, u), s1 => dec(f, t_updates{s1, rest}))
         case t_clauses{+n, +ctx, +s, +c <> +rest}:
           then_scope(clause_step(s, n, ctx, c), s1 => dec(f, t_clauses{n, ctx, s1, rest}))
         case t_branches{n, ctx, +outer, Nil{}, first}:
