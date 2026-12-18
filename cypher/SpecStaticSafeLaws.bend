@@ -14,15 +14,11 @@ import ./PatternExprEval.bend as PX
 # evaluated by the projection, over rows: here a is sagg_forbidden.) The
 # subquery runner may fail only as may_fail allows.
 #
-# OPEN, and FALSE today (SpecStaticTest.bend finds both, PatternEval.bend's
-# matcher is the side to fix):
-# - a pattern inside another pattern's property map, as in
-#   exists((n)-->({k: exists((n)-->())})), ends in runtime_unsupported_pattern:
-#   the matcher evaluates property maps with ExprEval, which has no patterns;
-# - a property map that names a node bound later in the same pattern, as in
-#   (n)-[r {since: z.since}]->(z), ends in runtime_unbound_variable: the matcher
-#   reads each map as it reaches its element, while Spec.bend (Props) reads it in
-#   the whole row. Same in MATCH.
+# OPEN. SpecStaticTest.bend finds no expression it fails on (it found two
+# kinds before: a pattern inside another pattern's property map or inline
+# WHERE, now evaluated as in MATCH, PatternExprEval.pattern_rows; and a
+# property map naming a node bound later in the pattern, now read once the row
+# has it, PatternEval.check_ready).
 law safe:
   for ~hook: R.CypherDatabase -> List<&2, R.CypherBinding> -> PX.CypherSubquery -> List<&2, R.CypherBinding> -> R.CypherEval<PX.CypherSubqueryResult>
   for hook_fails_well: @db: R.CypherDatabase -> @p: List<&2, R.CypherBinding> -> @q: PX.CypherSubquery -> @u: List<&2, R.CypherBinding> -> @error: R.CypherRuntimeError -> @h: {hook(db, p, q, u) == R.eval_error{error} : R.CypherEval<PX.CypherSubqueryResult>} -> {S.may_fail(error) == True{} : Bool}

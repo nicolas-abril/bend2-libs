@@ -13,6 +13,7 @@ import ./Runtime.bend as R
 import ./PatternEval.bend as PE
 import ./Spec.bend as S
 import ./SpecLaws.bend as SL
+import ./SpecValueProof.bend as VP
 import ./SpecBase.bend as B
 import ./SpecGraph.bend as G
 import ./SpecChecks.bend as K
