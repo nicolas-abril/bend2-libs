@@ -63,6 +63,48 @@ def hook_sound_@K1@(ctx: SEM.SCtx, s: Scope(), +tokens: List<&2, T.CypherToken>,
   subq_sound_@K@(SEM.sub_parse(tokens), ctx, s, tokens, out, {==}, h)
 '''
 
+TOP = r'''
+# --- the top: queries --------------------------------------------------------------------------
+
+def Cols() -> Data:
+  Maybe<&2, List<&2, String>>
+
+def single_sound(+cs: List<&2, A.CypherQueryClause>, pr: Maybe<&2, A.CypherProjection>, +ctx: SEM.SCtx, +cols: Cols(), h: {SEM.sq_single(~SEM.sem_sub_5, ctx, cs, pr) == R.eval_ok{cols} : R.CypherEval<Cols()>}) -> SV.Rule<SV.single{5n, ctx, cs, pr, cols}>:
+  match pr:
+    case None{}:
+      rbind_k(Scope(), Cols(), SEM.sq_clauses(~SEM.sem_sub_5, cs, ctx, Nil{}), scope => SEM.sq_projection(scope, None{}), cols, SV.Rule<SV.single{5n, ctx, cs, None{}, cols}>, h, +s1 => hc => hp =>
+        jeq(Cols(), z => SV.single{5n, ctx, cs, None{}, z}, None{}, cols, ok_inj(Cols(), None{}, cols, hp),
+          SV.Single{5n, ctx, cs, s1, clauses_sound_5(cs, ctx, Nil{}, s1, hc), {==}}))
+    case Some{+p}:
+      rbind_k(Scope(), Cols(), SEM.sq_clauses(~SEM.sem_sub_5, cs, ctx, Nil{}), scope => SEM.sq_projection(scope, Some{p}), cols, SV.Rule<SV.single{5n, ctx, cs, Some{p}, cols}>, h, +s1 => hc => hp =>
+        rbind_k(Scope(), Cols(), SEM.sproj(s1, p, False{}), post => R.eval_ok{Bool.pick(Cols(), SEM.projection_has_star(p), None{}, Some{SEM.scope_names(post)})}, cols, SV.Rule<SV.single{5n, ctx, cs, Some{p}, cols}>, hp, +post => hx => he =>
+          jeq(Cols(), z => SV.single{5n, ctx, cs, Some{p}, z}, SV.columns_of(SEM.projection_has_star(p), post), cols, ok_inj(Cols(), SV.columns_of(SEM.projection_has_star(p), post), cols, he),
+            SV.SingleReturns{5n, ctx, cs, p, s1, post, clauses_sound_5(cs, ctx, Nil{}, s1, hc), proj_sound(s1, p, False{}, post, hx), {==}})))
+
+def union_sound(qs: List<&2, A.CypherQuery>, +ctx: SEM.SCtx, +prev: Cols(), x: Cols(), h: {SEM.sq_union(~SEM.sem_sub_5, qs, ctx, prev) == R.eval_ok{x} : R.CypherEval<Cols()>}) -> SV.Rule<SV.union{5n, ctx, qs, prev}>:
+  match qs:
+    case Nil{}:
+      SV.UnionEnd{5n, ctx, prev, {==}}
+    case A.query_single{+cs, +pr} <> +rest:
+      rbind_k(Cols(), Cols(), SEM.sq_branch(~SEM.sem_sub_5, ctx, A.query_single{cs, pr}), +columns => Bool.pick(R.CypherEval<Cols()>, SEM.columns_match(prev, columns), SEM.sq_union(~SEM.sem_sub_5, rest, ctx, columns), R.eval_error{SEM.serr("DifferentColumnsInUnion")}), x, SV.Rule<SV.union{5n, ctx, A.query_single{cs, pr} <> rest, prev}>, h, +cols => hb => h2 =>
+        pick_ok_k(Cols(), SEM.columns_match(prev, cols), SEM.sq_union(~SEM.sem_sub_5, rest, ctx, cols), SEM.serr("DifferentColumnsInUnion"), x, SV.Rule<SV.union{5n, ctx, A.query_single{cs, pr} <> rest, prev}>, h2, hc => h3 =>
+          SV.UnionMore{5n, ctx, cs, pr, rest, prev, cols, single_sound(cs, pr, ctx, cols, hb), hc, union_sound(rest, ctx, cols, x, h3), {==}}))
+    case A.query_union{qs2, all} <> rest:
+      no_err(Cols(), SV.Rule<SV.union{5n, ctx, A.query_union{qs2, all} <> rest, prev}>, SEM.serr("InvalidClauseComposition"), x, h)
+
+def query_sound(q: A.CypherQuery, +ctx: SEM.SCtx, x: Cols(), h: {SEM.sq_query(~SEM.sem_sub_5, ctx, q) == R.eval_ok{x} : R.CypherEval<Cols()>}) -> SV.Rule<SV.query{5n, ctx, q}>:
+  match q:
+    case A.query_single{+cs, +pr}:
+      SV.QuerySingle{5n, ctx, cs, pr, x, single_sound(cs, pr, ctx, x, h), {==}}
+    case A.query_union{+qs, all}:
+      SV.QueryUnion{5n, ctx, qs, all, union_sound(qs, ctx, None{}, x, h), {==}}
+
+def L.check_sound(q, params, procedures, b, h):
+  pick_ok_k(Bool, SV.ends_well(q), SEM.rbind(Cols(), Bool, SEM.sq_query(~SEM.sem_sub_5, SV.ctx_of(q, SEM.binding_names(params), procedures), q), columns => R.eval_ok{True{}}), R.runtime_semantic_error{"SyntaxError", "InvalidClauseComposition"}, b, SV.ValidWithin(5n, q, SEM.binding_names(params), procedures), h, he => h2 =>
+    rbind_k(Cols(), Bool, SEM.sq_query(~SEM.sem_sub_5, SV.ctx_of(q, SEM.binding_names(params), procedures), q), columns => R.eval_ok{True{}}, b, SV.ValidWithin(5n, q, SEM.binding_names(params), procedures), h2, +x => hq => hb =>
+      (he, query_sound(q, SV.ctx_of(q, SEM.binding_names(params), procedures), x, hq))))
+'''
+
 HOOK0 = r'''
 # --- depth 0: the check refuses every subquery ---------------------------------------------
 
@@ -79,6 +121,7 @@ def gen():
         # hook k+1 needs clauses at depth k, which need hook k
         out.append(inst(SOUND, k))
     out.append(inst(SOUND.split('def branch_sound_')[0], DEPTH))
+    out.append(TOP)
     return ''.join(out)
 
 src = open(F).read()
