@@ -773,6 +773,44 @@ the views' into PROOF-PAR4.bend or PROOF-PAR5.bend).
     them); (d) ch_rounds/chain by induction on n with that measure.
     xpb 36's gate (stock 6dda2093, FULL, no TRUST, one call): PROOF 153,
     PAR 181, PAR2 321, PAR3 336, BAD 256, PAR4 232, PAR5 366, PAR6 224 s.
+    **Step 6, part 2 (xpb 37; lcr1, lcr2 in root PROOF-PAR6).** (a), (b)
+    and (d) are done up to the hit; (c) is not. lcr1: the measure's
+    bounds: RIM (RI's m < 4 + N, from RM/RT/RH/RS's equations; bad
+    statuses by isok), CWM (the same for CW), LOW (a CW chain that is
+    going on, pgo, has cps + |G| <= |out|: CI from ladvn's ADVS (R2T) and
+    LOUT, CJ from its SFX); Nat facts, SUBP: L2 <= o and m2 + L0 < m0 +
+    L2 give (m2 + o) - L2 < (m0 + o) - L0. So the open case of (b) is
+    settled: a CI chain at a status other than RGo is not go (pgo False),
+    its round is done and the views count falls. lcr2: the state between
+    rounds is data Cz (Cw, j, the view d I N n eof P v base stop, G, m,
+    son: the rest starts with SOn{stop}, vds: the views left as lrg's Vd)
+    and crz(cz, h) its Cr (rest = rst(son, stop, vsxs(vds))). CRI: HY at
+    base and stop, CW, not stk, nfc, son or done at the stop (dn of
+    place), and VR (the views left: RE none; RZ an empty SNone view; RN /
+    RG a view whose region is SNone / SGot, with lcw2's view change hs
+    hib hst hSN hr hN EOK, HY at stop2 (and at the key for RG), 4 + N2 +
+    |out| < B, the region's equation, then VR of the rest from the new
+    view). mes = B * |vds| + (son ? 1 + (m + |out|) - (cps + |G|) : 0).
+    STEPR (after AQW: the next state, its SOn part <= 4 + N + |out| and
+    below the last); RSO (SOn), RN1 (SNone), ROUNDZ (empty SNone), ROUNDG
+    (SGot, not a hit: RGOTW, EGOT, EMISS, ONEW from the key's chain);
+    ROUNDN: a round from CRI that is not a hit (hitr False) gives CRI,
+    the measure not up, and down unless fin (no view left). ROUNDS (by
+    induction on k; the recursion is passed as a function, since a def
+    cannot use a later one) and CHAIN (C.chain = ch_rounds from crz): RO,
+    either RD (k rounds done: CRI, measure not up, and down unless k = 0,
+    the chain halted, or fin) or RH (stopped at a hit: the k rounds are
+    1 + p2 rounds from a state with CRI whose next round is a hit). A
+    hit hypothesis as a function is not possible (a + parameter must be
+    Data), hence RH. Left: (c), the hit's round from RH's state (HT.n /
+    HT.c + FRN/FRC + FIRST, CJ's y-window variant of HT.c, the run lemmas
+    carrying HY, stk and nfc), then gluing it with ROUNDS by the measure
+    for par_ends. Mutants (probe, one per lemma, 49): 48 rejected at
+    their own def by a type mismatch; STEPR's (two tried) rejected in its
+    own def by a stack overflow only (weak; STEPB, which carries the
+    proof, is real). xpb 37's gate (stock 6dda2093, FULL, no TRUST, one
+    call, on 8c86ffe): PROOF 149, PAR 140, PAR2 229, PAR3 243, BAD 245, PAR4
+    231, PAR5 368, PAR6 224 s.
     **Checker note (mutants).** The stock checker prints an error with its
     expected/observed types and every hypothesis in scope in strong normal
     form (bend.ts err_show, term_snf). A closed U32.to_nat(32768),
