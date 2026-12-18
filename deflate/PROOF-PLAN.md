@@ -800,6 +800,50 @@ a small lemma (sf2's SUMK, U32P) so call sites match syntactically; bind
 DC's (and any case's) fields with + (case V1.DSym{+s, ..}); a
 non-+ binder of a walk-typed field overflowed term_higher.
 
+S4 (xsd 11), G2 and G3 done (sf3, sf4; gen_sf3.py / gen_sf4.py reuse
+gen_floop's Kind chains):
+- sf3 G2: from floop's STT at 1 + p with a view V of >= 176 bits and
+  sf2's BW, the loop's result is GR(x, .., p, os, pos, V) = KS{r, f}:
+  x == fl_loop(f, Fl{code_stepc(Inf{BR(r), out, cap, pos, last}, HS),
+  p}), rinv, rview(r) == V; or KD{lc, lx, V3, r, f}: x == fl_loop(f,
+  Fl{dist_symc(huf_rdec(BR(r), RHF2, True), RHF1, out, cap, pos,
+  len_base(lc) + lx, last), p}), rview(r) == V3, V = hbits(257 + lc) ++
+  bitsn(lx) ++ V3, and sf2's DW on V3 (GR is a Sigma over the tag GK, as
+  floop's STT). Kinds: BN (no code: TMISS from sv2's FMISS), SB (286/287
+  and 284 + 31: LMISS on payload bits 8 / 13), BD (a good length, then
+  DNo by TMISS, DBig by DBIG = UGE + E24, DFar by FAR = the floor compare).
+- sf4 G3: LR(x, .., os, pos, Mo, V) = LAll{ts, R, ..} | LEnd{ts, R, ..}
+  (the tokens, V = enctl/encts(ts) ++ R, tswl/tsw on the window and on
+  the member, tsx, floop's RES) | LBad{ts, Vb, q, .., w: BW, g: GR}: the
+  tokens, then BW and GR on the rest at tsem(ts, os), tsa(ts, pos). G3
+  walks TIW with LT.S / EF.S / CT.S / NIL under |V| >= W48(p) = 128 + 48p
+  and room 15 + (258p + |os|) < Bd(e); G3S builds TIW (pos < 2^31 from the
+  room: PB31 over an abstract exponent K); G4E enters from F.codes(k, ..)
+  as floop's FCK does.
+- Mutants (fast.bend): 2^24 -> 2^25 is rejected at sf3's DBIG, the floor
+  (dist + mb <= pos -> dist <= pos) at sf3's FAR (each found on an
+  isolated probe: fsym's lemmas + the one sf3 def; without it the probe
+  checks); 2^17 -> 2^18 is rejected first by fsym (imported before sf3).
+  All three only as stack overflows (closed numerals compared, 2^24 vs
+  2^25 expanded): weak.
+- Next (G4): add |Vb| >= 176 to LBad (G2 has it), take xsd 8's CSD and
+  DSD as parameters at the slow exit; CBad / DBad give D.bad(..) (then
+  fl_loop on it); refute CLit / CEob / CCopy against each BW case and DOk
+  against DW by code uniqueness (su1 sym.core / same.k, sv1 gp against a
+  live code's prefix, DFar's floor False against the copy's check). CSD
+  also needs e >= 15, 3 + e < 32, |os| < Bd(e), at >= mfl.
+Checker lessons from sf3/sf4: the stock checker has no TRUST (TRUST=1 is
+ignored; imports are always checked). A type error whose context holds
+big terms shows only as a RangeError in term_higher (the error printer):
+a copy of tools/rchk.ts with BUN_JSC_maxPerThreadStackUsage=500000000
+prints the real message (a Bun segfault instead means a genuinely deep
+recursion). Every such error so far was a name clash: a case binder or a
++ let silently shadows a parameter of the same name (hl, hn, h2 of floop's
+ALL; s, hv, hc of a kind's context), and an alias missing from the
+imports (T for htab) also showed as an overflow: scan generated files for
+binders equal to parameters. Closed P2(31n) in a conversion overflows:
+state the lemma over K and instantiate.
+
 ## Bounds (L8): why every fuel suffices
 
 - Blocks: a lazy level only checks a split once a block covers 10000 bytes
