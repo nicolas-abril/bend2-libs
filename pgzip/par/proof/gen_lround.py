@@ -462,4 +462,42 @@ def RB.W({RBF}, -o: Array<U32>, +he: {HE}, ho: {HO_}, +ri: R4.RI(K, {rd(ZV, "pa(
                       %Equal.sym(Array<U32>, o, {AQ}, eo) : {rbr(f"C.rebase({ch(WZ('_'), 'pa(p)')}, e)", L_("U32.to_nat(pos)"))}
                       RB.G({GB}, {RBFa}, os, (%efp : {EQN("U32.to_nat(_)", "Pk.lenn(os)")}; hfo), efp, hO, sv, he, ho, (%eo : R4.RI(K, {rd(WZ("_"), "pa(p)")}, d, z, I, N, n, eof, e, lim, Q, G, out, m); ri), {{==}})
 """)
+# A window with anything past its bytes (a resolved region's array y, BA):
+# the cut reads only the bytes before pos, so rebase gives the same chain as
+# from the packed window, but for the piece put out, over y
+YJ = "+ey: Nat, +y: Arr.D.BT, +hby: {Rs.BA(ey, y, os) == True{} : Bool}"
+CH2J = CH2.replace(f"C.Oc{{{AQ}", "C.Oc{Arr.AR.toArr(y)")
+WFsJ = WFs.replace("+os: List<&2, U32>, ", f"+os: List<&2, U32>, {YJ}, ")
+AY = "Arr.AR.toArr(y)"
+CH1J = ch(WZ(AY), "pa(p)")
+w(f"""# cut, from a window y holding os
+def RB.MJ({COM}, +hh: U32, +hP: {EQN('U32.to_nat(hh)', 'P')}, p: Pl, -br: D.Br, +pos: U32, -ph: W.Ph, -last: Bool, {RR}, +eofr: Bool, {EM}, {WFsJ}, +hPO: {NLT("Pk.lenn(os)", "P")}, +he: {HE}, ho: {HO_}, mv: {MVT}) -> {rbr(CH2J, L_("U32.to_nat(pos)"))}:
+  match mv:
+    case (+os1, +m0):
+      match m0:
+        case (+G2, +m1):
+          match m1:
+            case (+hl, +m2):
+              match m2:
+                case (+ht, +m3):
+                  match m3:
+                    case (+eH, +ri2):
+                      +sg = SUMG(os, os1, G, G2, P, hl, hPO, eH)
+                      +sh = Equal.trans(Nat, Pk.lenn(Lk.lapp(os, G)), Nat.add(P, Pk.lenn(G2)), Nat.add(U32.to_nat(C.hist()), Pk.lenn(G2)), sg, Equal.cong(Nat, Nat, k => Nat.add(k, Pk.lenn(G2)), P, U32.to_nat(C.hist()), Equal.sym(Nat, U32.to_nat(C.hist()), P, hP)))
+                      (G2, ((ri2, (Pk.lt.irrefl(U32.to_nat(C.hist())), PUT(ey, y, os, hby, pos, em, oc, G, G2, U32.to_nat(C.hist()), out, Wb, hp, (%hp : {NLT("_", "U32.to_nat(em)")}; he), sh, sv, ho))),
+                        ((%Equal.sym(Nat, U32.to_nat(C.hist()), P, hP) : {LE("_", "P")}; Nt.le.refl(P)),
+                        (Equal.trans(Nat, Nat.add(U32.to_nat(C.hist()), Pk.lenn(G2)), Pk.lenn(Lk.lapp(os, G)), {L_("U32.to_nat(pos)")}, Equal.sym(Nat, Pk.lenn(Lk.lapp(os, G)), Nat.add(U32.to_nat(C.hist()), Pk.lenn(G2)), sh), Equal.trans(Nat, Pk.lenn(Lk.lapp(os, G)), {L_("Pk.lenn(os)")}, {L_("U32.to_nat(pos)")}, LLEN(os, G), Equal.cong(Nat, Nat, k => {L_("k")}, Pk.lenn(os), U32.to_nat(pos), Equal.sym(Nat, U32.to_nat(pos), Pk.lenn(os), hp)))), {{==}}))))
+""".replace("C.hist()", "hh"))
+REBJ = f"Lc.REBASE(ey, h2y, y, hy, os, hby, hOy, P, CF.hP(P, e, lim, Q, cf), Equal.trans(Nat, Ob.dd(8192n), U32.to_nat(C.hist()), P, Lc.HW(), CF.hP(P, e, lim, Q, cf)), e, CF.he(P, e, lim, Q, cf), CF.hdW(P, e, lim, Q, cf), br, ph, last, crc, cnt, total, pa(p), eofr, Rr.RGo{{}}, em, oc, pos, hp, from, eg)"
+w(f"""# Exported: rebase of a chain whose window y holds os (anything past them)
+# and is due a cut (from = pos past the history), its reader's invariant
+# being over the packed window: RBR, the piece put out over y
+def RB.J({RBF}, {WFsJ}, +h2y: {{Nat.is_lt(2n+ey, 32n) == {T}}}, +hy: {{Arr.AR.perf(ey, y) == {T}}}, +hOy: {LE("Pk.lenn(os)", "Lk.Bd(ey)")}, +he: {HE}, ho: {HO_}, +ri: {RIo}, +eg: {{{GB} == {T}}}) -> {rbr(f"C.rebase({CH1J}, e)", L_("U32.to_nat(pos)"))}:
+  +hP = CF.hP(P, e, lim, Q, cf)
+  +l1 = Nt.u.lt(C.hist(), pos, Arr.BP.and.l(U32.is_lt(C.hist(), pos), U32.is_eq(from, pos), eg))
+  +hPO = Nt.le.flip(P, Pk.lenn(os), Nt.lt.le1(P, Pk.lenn(os), (%hP : {LT("_", "Pk.lenn(os)")}; %hp : {LT("U32.to_nat(C.hist())", "_")}; l1)))
+  %Equal.sym(C.Ch, C.rebase({CH1J}, e), {CH2J}, {REBJ}) : {rbr("_", L_("U32.to_nat(pos)"))}
+  RB.MJ({COMa}, C.hist(), hP, p, br, pos, ph, last, crc, cnt, total, from, eofr, em, oc, os, ey, y, hby, hp, efp, hO, sv, hPO, he, ho,
+    Lm.MV(e, CF.h2(P, e, lim, Q, cf), P, hP, Lm.SZ.i(e, CF.h2(P, e, lim, Q, cf), P, hP), os, hPO, {hOB}, pos, hp, from, C.hist(), (%Equal.sym(Bool, U32.is_eq(C.hist(), C.hist()), True{{}}, UEQ(C.hist())) : {{Bool.or(Bool.not(U32.is_eq(from, pos)), _) == {T}}}; ORT(Bool.not(U32.is_eq(from, pos)))), e, lim, lim, HLP(P, lim, CF.hL(P, e, lim, Q, cf)), Q, CF.hQ(P, e, lim, Q, cf), K, d, z, I, N, n, G, out, m, br, ph, last, crc, cnt, total, pa(p), eof, eofr, Rr.RGo{{}}, {{==}}, ri))
+""")
 write(sys.argv[1])

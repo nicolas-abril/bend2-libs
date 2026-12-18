@@ -698,13 +698,14 @@ def JLL({idxp('-')}, +r: {RNT}, +acc: List<&2, Ljr.Rg>, -tail: List<&1, C.Jr>) -
 
 # Exported: after the run: its last region's end and resolved array, BI
 # at the chain it leaves (lput2's BIR) and its reader's invariant there
-# (lacc's AX, the window its bytes packr(e1, os))
+# (lacc's AX, the window its bytes packr(e, os), e the chain's)
 type CE<-K: R4.Km, -out: List<&2, U32>, -Q: Nat, -lim: U32, -Wb: List<&2, U32>, -z: List<&2, U32>, -e: Nat, -fuel: Nat, -lc: U32, -oc: List<&1, C.Oc>, -s0: La.Sm, -fst: Bool, -end: U32, -tail: List<&1, C.Jr>, -js: List<&1, C.Jr>> is Data:
   CE{{x: Lg1.Xd, y: Arr.D.BT, Dz: List<&2, U32>, s: La.Sm, eof: Bool, I: Nat, N: Nat, n: U32, d: Nat, inb: U32, vs: U32, os: List<&2, U32>, e1: Nat, G: List<&2, U32>, done: List<&2, U32>,
      hy: {{Bool.and(Arr.AR.perf(e1, y), Rs.BA(e1, y, os)) == True{{}} : Bool}},
+     hOx: {{Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim)) == True{{}} : Bool}}, h2x: {{Nat.is_lt(2n+e1, 32n) == True{{}} : Bool}}, hBx: {{Nat.is_lt(Pk.lenn(os), 1n+Lk.Bd(e1)) == True{{}} : Bool}}, svx: Ws.SFX(St.onto(out, []), Lk.lapp(os, G)),
      eq: {{C.ac_list(js, La.sta(s0, oc), e, fst, fuel, lc, end) == C.ac_list(tail, Lh2.fin(s, oc, Lh2.crx(x, y, Dz, s, eof, z, I, N, n, d), inb), e, False{{}}, fuel, lc, vs) : C.Ce}},
      bi: Lput.BI(Ljr3.snx(x, y, Dz, s, eof, z, I, N, n, d, inb), oc, out, Wb, Lk.lapp(os, G)),
-     ax: Lacc.AX<K, out, z, I, N, n, d, Q, lim, e1, eof, Lh2.stot({SNXS}), x, os, G, done, Dz>}}
+     ax: Lacc.AX<K, out, z, I, N, n, d, Q, lim, e, eof, Lh2.stot({SNXS}), x, os, G, done, Dz>}}
 """]
 ARGP = ("+z: List<&2, U32>, +s0: La.Sm, -oc: List<&1, C.Oc>, -tail: List<&1, C.Jr>, +e: Nat, +fst: Bool, +fuel: Nat, +lc: U32, +end: U32, +jl: List<&2, Lj.Jm>, +x: Lg1.Xd, +T: Arr.D.BT, +ms: List<&2, C.Mk>, +key: U32, "
         "+I: Nat, +N: Nat, +n: U32, +d: Nat, +inb: U32, +eof: Bool, +vs: U32, +e1: Nat, +os: List<&2, U32>, +Dz: List<&2, U32>")
@@ -713,8 +714,8 @@ JXS = "Lj.JX{x, T, ms, key, I, N, n, d, inb, eof, vs}"
 # its end (xa) and facts
 BRP = ("+K: R4.Km, +out: List<&2, U32>, +Q: Nat, +lim: U32, +Wb: List<&2, U32>, +hw: U32, +ehw: {C.hist() == hw : U32}, +hQw: {U32.to_nat(hw) == Q : Nat}, +e15: Nat, +h15: {e15 == 15n : Nat}, +hQ: {S.p2(e15) == Q : Nat}, +X0: List<&2, U32>, +bi0: Lput.BI(s0, oc, out, Wb, X0), "
        "+W: List<&2, U32>, +G: List<&2, U32>, +done1: List<&2, U32>, +D1: List<&2, U32>, +done: List<&2, U32>, +hO: {Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim)) == True{} : Bool}, +hB: {Nat.is_lt(Pk.lenn(os), Q) == False{} : Bool}, "
-       "+hat: {U32.to_nat(Lacc.xpos(x)) == Pk.lenn(os) : Nat}, +ps: Lg1.PS<W, done1, D1, ms, os, done, Dz>, +xa: Lrs.XA<K, out, z, I, N, Q, x, G, os, done, Dz>")
-BRA = "K, out, Q, lim, Wb, hw, ehw, hQw, e15, h15, hQ, X0, bi0, W, G, done1, D1, done, hO, hB, hat, ps, xa"
+       "+hat: {U32.to_nat(Lacc.xpos(x)) == Pk.lenn(os) : Nat}, +h2x: {Nat.is_lt(2n+e1, 32n) == True{} : Bool}, +hBx: {Nat.is_lt(Pk.lenn(os), 1n+Lk.Bd(e1)) == True{} : Bool}, +ps: Lg1.PS<W, done1, D1, ms, os, done, Dz>, +xa: Lrs.XA<K, out, z, I, N, Q, x, G, os, done, Dz>")
+BRA = "K, out, Q, lim, Wb, hw, ehw, hQw, e15, h15, hQ, X0, bi0, W, G, done1, D1, done, hO, hB, hat, h2x, hBx, ps, xa"
 BIRC = ("Lput2.BIR(s0, rs, s, rc, oc, out, Wb, Q, hw, ehw, hQw, e1, X0, W, G, bi0, hW, by, x, y, Dz, eof, z, I, N, n, d, inb, os, Arr.BP.and.r(Arr.AR.perf(e1, y), Rs.BA(e1, y, os), hy), hat, hB, "
         "Lp0.PSX(W, done1, D1, ms, os, done, Dz, ps), Lput2.XSV(K, out, z, I, N, Q, x, G, os, done, Dz, xa))")
 CEI = "K, out, Q, lim, Wb, z"
@@ -736,14 +737,14 @@ def CRS({ARGP}, {BRP}, ar: Lh2.AR(z, s0, oc, tail, e, fst, fuel, lc, end, jl, x,
                         case (+eq, +a6):
                           match a6:
                             case (+hW, +by):
-                              CE{{x, y, Dz, s, eof, I, N, n, d, inb, vs, os, e1, G, done, hy, eq, {BIRC},
-                                Lput2.XAX(K, out, z, I, N, n, d, Q, e1, lim, x, G, os, done, Dz, eof, Lh2.stot({SNXS}), hO, e15, h15, hQ, xa)}}
+                              CE{{x, y, Dz, s, eof, I, N, n, d, inb, vs, os, e1, G, done, hy, hO, h2x, hBx, Lput2.XSV(K, out, z, I, N, Q, x, G, os, done, Dz, xa), eq, {BIRC},
+                                Lput2.XAX(K, out, z, I, N, n, d, Q, e, lim, x, G, os, done, Dz, eof, Lh2.stot({SNXS}), hO, e15, h15, hQ, xa)}}
 
 def CRY(+K: R4.Km, +out: List<&2, U32>, +Q: Nat, +lim: U32, +Wb: List<&2, U32>, +z: List<&2, U32>, +s0: La.Sm, -oc: List<&1, C.Oc>, -tail: List<&1, C.Jr>, +e: Nat, +fst: Bool, +fuel: Nat, +lc: U32, +end: U32, -js: List<&1, C.Jr>, -rest: List<&1, C.Jr>, +s1: La.Sm, +vs: U32,
     +eq: {{C.ac_list(js, La.sta(s0, oc), e, fst, fuel, lc, end) == C.ac_list(rest, La.sta(s1, oc), e, False{{}}, fuel, lc, vs) : C.Ce}}, ce: CE<{CEI}, e, fuel, lc, oc, s1, False{{}}, vs, tail, rest>) -> CE<{CEI}, e, fuel, lc, oc, s0, fst, end, tail, js>:
   match ce:
-    case CE{{+x2, +y2, +Dz2, +s2, +eof2, +I2, +N2, +n2, +d2, +inb2, +vs2, +os2, +e2, +G2, +done2, +hy2, +eq2, +bi2, +ax2}}:
-      CE{{x2, y2, Dz2, s2, eof2, I2, N2, n2, d2, inb2, vs2, os2, e2, G2, done2, hy2,
+    case CE{{+x2, +y2, +Dz2, +s2, +eof2, +I2, +N2, +n2, +d2, +inb2, +vs2, +os2, +e2, +G2, +done2, +hy2, +hOx2, +h2x2, +hBx2, +svx2, +eq2, +bi2, +ax2}}:
+      CE{{x2, y2, Dz2, s2, eof2, I2, N2, n2, d2, inb2, vs2, os2, e2, G2, done2, hy2, hOx2, h2x2, hBx2, svx2,
         Equal.trans(C.Ce, C.ac_list(js, La.sta(s0, oc), e, fst, fuel, lc, end), C.ac_list(rest, La.sta(s1, oc), e, False{{}}, fuel, lc, vs), C.ac_list(tail, Lh2.fin(s2, oc, Lh2.crx(x2, y2, Dz2, s2, eof2, z, I2, N2, n2, d2), inb2), e, False{{}}, fuel, lc, vs2), eq, eq2), bi2, ax2}}
 
 def CRX({ARGP}, {BRP}, -rest: List<&1, C.Jr>, ars: Ljr3.ARS(z, s0, oc, rest, e, fst, fuel, lc, end, jl, x, T, ms, key, I, N, n, d, inb, eof, vs, e1, os, Dz, Q, X0, W, G),
@@ -771,9 +772,23 @@ def ACRC(rest):
             f"Equal.trans(U32, kk, kc, La.sq(s0), hk, hq0), hD0, jr, x, ms, I, N, n, d, os, done, Dz, hT, hr, hat, hO, ps)")
 CEG = f"CE<{CEI}, e, fuel, lc, oc, s0, fst, end, tail, rjf({IDXA}, r, tail)>"
 CP2 = f"+s0: La.Sm, +hq0: {{kc == La.sq(s0) : U32}}, +hD0: {{D0 == La.sD(s0) : List<&2, U32>}}, -oc: List<&1, C.Oc>, -tail: List<&1, C.Jr>, +e: Nat, +fst: Bool, +fuel: Nat, +lc: U32, +end: U32, +hw: U32, +ehw: {{C.hist() == hw : U32}}, +hQw: {{U32.to_nat(hw) == Q : Nat}}, +e15: Nat, +h15: {{e15 == 15n : Nat}}, +hQ: {{S.p2(e15) == Q : Nat}}, +Wb: List<&2, U32>, +bi0: Lput.BI(s0, oc, out, Wb, Lk.lapp(W0, G0))"
-BRAX = f"K, out, Q, lim, Wb, hw, ehw, hQw, e15, h15, hQ, Lk.lapp(W0, G0), bi0, W, G, done1, D1, done, hO, hB, hat, ps, xa"
+BRAX = f"K, out, Q, lim, Wb, hw, ehw, hQw, e15, h15, hQ, Lk.lapp(W0, G0), bi0, W, G, done1, D1, done, hO, hB, hat, Lrg.EV.h3({EVA2}), HOY(e0, lim, os, hO, Lrg.EV.hlim({EVA2})), ps, xa"
 ARGA = "z, s0, oc, tail, e, fst, fuel, lc, end, jl, x, T, ms, key, I, N, n, d, inb, eof, vs, 1n+e0, os, Dz"
 RESTX = f"rjf({IDXNX}, pv, tail)"
+o2.append("""
+def LT3(x: Nat) -> {Nat.is_lt(x, 3n+x) == True{} : Bool}:
+  match x:
+    case 0n:
+      {==}
+    case 1n+p:
+      LT3(p)
+
+# a region's window fits its array: |os| <= Bd(1 + e0)
+def HOY(+e0: Nat, +lim: U32, +os: List<&2, U32>, +hO: {Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim)) == True{} : Bool}, +hlim: {Nat.is_lt(Nat.add(U32.to_nat(lim), 15n), Nat.double(Arr.AR.P2(1n+e0))) == True{} : Bool}) -> {Nat.is_lt(Pk.lenn(os), 1n+Lk.Bd(1n+e0)) == True{} : Bool}:
+  +D = Nat.double(Arr.AR.P2(1n+e0))
+  +h1 = Nt.lt.le(3n+Pk.lenn(os), Pk.lenn(os), D, LT3(Pk.lenn(os)), Nt.lt.le1(3n+Pk.lenn(os), D, Lh1.HL(e0, lim, os, hO, hlim)))
+  Nt.le.trans(Pk.lenn(os), D, Nat.double(D), Nt.lt.le1(Pk.lenn(os), D, h1), Nt.LE2(D))
+""")
 o2.append(f"""
 def ACX.f(fu: Nat, {idxp('+')}, +r: {RNT}, +hf: {{Nat.is_lt(Lrn1.RNZ({IDXA}, r), fu) == True{{}} : Bool}}, {CP2}) -> {CEG}:
   match fu:
@@ -825,9 +840,10 @@ import ./lrun2.bend as Lrn2
 type CF<-K: R4.Km, -out: List<&2, U32>, -Q: Nat, -lim: U32, -Wb: List<&2, U32>, -z: List<&2, U32>, -ee: Nat, -fuel: Nat, -lc: U32, -oc: List<&1, C.Oc>, -lhs: C.Cr, -rest: List<&1, C.Sx>> is Data:
   CF{{x: Lg1.Xd, y: Arr.D.BT, Dz: List<&2, U32>, s: La.Sm, eof: Bool, I: Nat, N: Nat, n: U32, d: Nat, inb: U32, vs: U32, os: List<&2, U32>, e1: Nat, G: List<&2, U32>, done: List<&2, U32>,
      hy: {{Bool.and(Arr.AR.perf(e1, y), Rs.BA(e1, y, os)) == True{{}} : Bool}},
+     hOx: {{Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim)) == True{{}} : Bool}}, h2x: {{Nat.is_lt(2n+e1, 32n) == True{{}} : Bool}}, hBx: {{Nat.is_lt(Pk.lenn(os), 1n+Lk.Bd(e1)) == True{{}} : Bool}}, svx: Ws.SFX(St.onto(out, []), Lk.lapp(os, G)),
      eq: {{lhs == C.cr_of(C.ac_list([], Lh2.fin(s, oc, Lh2.crx(x, y, Dz, s, eof, z, I, N, n, d), inb), ee, False{{}}, fuel, lc, vs), rest) : C.Cr}},
      bi: Lput.BI(Ljr3.snx(x, y, Dz, s, eof, z, I, N, n, d, inb), oc, out, Wb, Lk.lapp(os, G)),
-     ax: Lacc.AX<K, out, z, I, N, n, d, Q, lim, e1, eof, Lh2.stot({SNXS}), x, os, G, done, Dz>}}
+     ax: Lacc.AX<K, out, z, I, N, n, d, Q, lim, ee, eof, Lh2.stot({SNXS}), x, os, G, done, Dz>}}
 
 def RUNC.q({IDX0P.replace('+', '-')}, +r: {RN0}, -c: C.Ch, +base: U32, +fuel: Nat, +lc: U32, +ee: Nat, +s0: La.Sm, -oc: List<&1, C.Oc>, +hcb: {{C.Cb{{c, base}} == La.sta(s0, oc) : C.Cb}}, -cev: C.Ce,
     +eq: {{C.ac_list({RJF}, La.sta(s0, oc), ee, True{{}}, fuel, lc, {RK}) == cev : C.Ce}}) -> {{C.cr_of(C.ac_list(Ljr.jalln(z, Lrn1.rjobs({IDX0A}, r, []), []), C.Cb{{c, base}}, ee, True{{}}, fuel, lc, {RK}), {REST}) == C.cr_of(cev, {REST}) : C.Cr}}:
@@ -839,8 +855,8 @@ def RUNC.e({IDX0P}, +Wb: List<&2, U32>, +r: {RN0}, -c: C.Ch, +base: U32, +fuel: 
     +h1: {{{LHS} == C.cr_of(C.ac_list(Ljr.jalln(z, Lrn1.rjobs({IDX0A}, r, []), []), C.Cb{{c, base}}, ee, True{{}}, fuel, lc, {RK}), {REST}) : C.Cr}},
     ce: Lrn2.CE<K, out, Q, lim, Wb, z, ee, fuel, lc, oc, s0, True{{}}, {RK}, [], {RJF}>) -> CF<K, out, Q, lim, Wb, z, ee, fuel, lc, oc, {LHS}, {REST}>:
   match ce:
-    case Lrn2.CE{{+x, +y, +Dz, +s, +eof, +I, +N, +n, +d, +inb, +vs, +os, +e1, +G, +done, +hy, +eq, +bi, +ax}}:
-      CF{{x, y, Dz, s, eof, I, N, n, d, inb, vs, os, e1, G, done, hy,
+    case Lrn2.CE{{+x, +y, +Dz, +s, +eof, +I, +N, +n, +d, +inb, +vs, +os, +e1, +G, +done, +hy, +hOx, +h2x, +hBx, +svx, +eq, +bi, +ax}}:
+      CF{{x, y, Dz, s, eof, I, N, n, d, inb, vs, os, e1, G, done, hy, hOx, h2x, hBx, svx,
         Equal.trans(C.Cr, {LHS}, C.cr_of(C.ac_list(Ljr.jalln(z, Lrn1.rjobs({IDX0A}, r, []), []), C.Cb{{c, base}}, ee, True{{}}, fuel, lc, {RK}), {REST}), C.cr_of(C.ac_list([], Lh2.fin(s, oc, Lh2.crx(x, y, Dz, s, eof, z, I, N, n, d), inb), ee, False{{}}, fuel, lc, vs), {REST}), h1,
           RUNC.q({IDX0N}, r, c, base, fuel, lc, ee, s0, oc, hcb, C.ac_list([], Lh2.fin(s, oc, Lh2.crx(x, y, Dz, s, eof, z, I, N, n, d), inb), ee, False{{}}, fuel, lc, vs), eq)), bi, ax}}
 
@@ -966,8 +982,8 @@ def RUNF.e({IDX0P}, +Wb: List<&2, U32>, +r: {RN0}, {FCP}, +fuel: Nat, +lc: U32, 
     +h1: {{{LHSF} == C.cr_of({JALF}, {REST}) : C.Cr}},
     ce: Lrn2.CE<K, out, Q, lim, Wb, z, ee, fuel, lc, oc, {SMF}, True{{}}, {RK}, [], {RJF}>) -> Lrn3.CF<K, out, Q, lim, Wb, z, ee, fuel, lc, oc, {LHSF}, {REST}>:
   match ce:
-    case Lrn2.CE{{+x, +y, +Dz, +s, +eof, +I, +N, +n, +d, +inb2, +vs, +os, +e1, +G, +done, +hy, +eq, +bi, +ax}}:
-      Lrn3.CF{{x, y, Dz, s, eof, I, N, n, d, inb2, vs, os, e1, G, done, hy,
+    case Lrn2.CE{{+x, +y, +Dz, +s, +eof, +I, +N, +n, +d, +inb2, +vs, +os, +e1, +G, +done, +hy, +hOx, +h2x, +hBx, +svx, +eq, +bi, +ax}}:
+      Lrn3.CF{{x, y, Dz, s, eof, I, N, n, d, inb2, vs, os, e1, G, done, hy, hOx, h2x, hBx, svx,
         Equal.trans(C.Cr, {LHSF}, C.cr_of({JALF}, {REST}), C.cr_of({FINE}, {REST}), h1,
           RUNF.q({IDX0N}, r, {FCA}, fuel, lc, ee, hk, hc, hcn, {FINE}, eq)), bi, ax}}
 
@@ -1061,8 +1077,8 @@ def FRR({CP}, {FRJP_REST}, +vt: List<&2, Lrg.Vd>, +hEdF: {{Nat.is_lt(Wr.ew(8n, F
 def FIRST.e({IDX0PK}, {FCP}, +Wb: List<&2, U32>, +r: {RN0K}, {WVP}, +fuel: Nat, +lc: U32, +ee: Nat,
     +hwv: {{{CHW} == {LHSK} : C.Cr}}, cf: Lrn3.CF<K, out, Q, lim, Wb, z, ee, fuel, lc, oc, {LHSK}, {RESTK}>) -> Lrn3.CF<K, out, Q, lim, Wb, z, ee, fuel, lc, oc, {CHW}, {RESTK}>:
   match cf:
-    case Lrn3.CF{{+x, +y, +Dz, +s, +eof, +I, +N, +n, +d, +inb2, +vs, +os, +e1, +G, +done, +hy, +eq, +bi, +ax}}:
-      Lrn3.CF{{x, y, Dz, s, eof, I, N, n, d, inb2, vs, os, e1, G, done, hy, Equal.trans(C.Cr, {CHW}, {LHSK}, {FINEK}, hwv, eq), bi, ax}}
+    case Lrn3.CF{{+x, +y, +Dz, +s, +eof, +I, +N, +n, +d, +inb2, +vs, +os, +e1, +G, +done, +hy, +hOx, +h2x, +hBx, +svx, +eq, +bi, +ax}}:
+      Lrn3.CF{{x, y, Dz, s, eof, I, N, n, d, inb2, vs, os, e1, G, done, hy, hOx, h2x, hBx, svx, Equal.trans(C.Cr, {CHW}, {LHSK}, {FINEK}, hwv, eq), bi, ax}}
 
 # Exported: ch_full's True branch from FULT's chain (lmt2's sm0 with its
 # member's CRC and count, at 8 inb + ck_q(bp, bc): hX, hQC) and ch_win's
