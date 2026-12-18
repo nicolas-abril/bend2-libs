@@ -828,32 +828,59 @@ def is_rel_w(+rho: A.CypherRelationshipPattern, +chi: A.CypherNodePattern, -y: P
   {==}
 
 # an item of the items has its node pattern among theirs, and its relationship pattern
-def node_of(~x: PE.CypherMatchItem, ~chi: A.CypherNodePattern, ~g: @y: PE.CypherMatchItem -> {x == y : PE.CypherMatchItem} -> SL.NodeIs(chi, y), its: IL(), m: B.DIn(PE.CypherMatchItem, x, its)) -> SL.NodeOf(chi, its):
+def node_of_n(+chi: A.CypherNodePattern, its: IL(), m: B.DIn(PE.CypherMatchItem, PE.item_node{chi}, its)) -> SL.NodeOf(chi, its):
   match its m:
     case Nil{} _:
       m
     case +y <> rest B.inl{e}:
-      B.inl{g(y, e)}
+      B.inl{is_node(chi, y, e)}
     case _ <> rest B.inr{k}:
-      B.inr{node_of(~x, ~chi, ~g, rest, k)}
+      B.inr{node_of_n(chi, rest, k)}
 
-def rel_of(~x: PE.CypherMatchItem, ~rho: A.CypherRelationshipPattern, ~g: @y: PE.CypherMatchItem -> {x == y : PE.CypherMatchItem} -> SL.RelIs(rho, y), its: IL(), m: B.DIn(PE.CypherMatchItem, x, its)) -> SL.RelOf(rho, its):
+def node_of_r(+rho: A.CypherRelationshipPattern, +chi: A.CypherNodePattern, its: IL(), m: B.DIn(PE.CypherMatchItem, PE.item_relationship{rho, chi}, its)) -> SL.NodeOf(chi, its):
   match its m:
     case Nil{} _:
       m
     case +y <> rest B.inl{e}:
-      B.inl{g(y, e)}
+      B.inl{is_node_r(rho, chi, y, e)}
     case _ <> rest B.inr{k}:
-      B.inr{rel_of(~x, ~rho, ~g, rest, k)}
+      B.inr{node_of_r(rho, chi, rest, k)}
+
+def node_of_w(+rho: A.CypherRelationshipPattern, +chi: A.CypherNodePattern, its: IL(), m: B.DIn(PE.CypherMatchItem, PE.item_walk{rho, chi}, its)) -> SL.NodeOf(chi, its):
+  match its m:
+    case Nil{} _:
+      m
+    case +y <> rest B.inl{e}:
+      B.inl{is_node_w(rho, chi, y, e)}
+    case _ <> rest B.inr{k}:
+      B.inr{node_of_w(rho, chi, rest, k)}
+
+def rel_of_r(+rho: A.CypherRelationshipPattern, +chi: A.CypherNodePattern, its: IL(), m: B.DIn(PE.CypherMatchItem, PE.item_relationship{rho, chi}, its)) -> SL.RelOf(rho, its):
+  match its m:
+    case Nil{} _:
+      m
+    case +y <> rest B.inl{e}:
+      B.inl{is_rel_r(rho, chi, y, e)}
+    case _ <> rest B.inr{k}:
+      B.inr{rel_of_r(rho, chi, rest, k)}
+
+def rel_of_w(+rho: A.CypherRelationshipPattern, +chi: A.CypherNodePattern, its: IL(), m: B.DIn(PE.CypherMatchItem, PE.item_walk{rho, chi}, its)) -> SL.RelOf(rho, its):
+  match its m:
+    case Nil{} _:
+      m
+    case +y <> rest B.inl{e}:
+      B.inl{is_rel_w(rho, chi, y, e)}
+    case _ <> rest B.inr{k}:
+      B.inr{rel_of_w(rho, chi, rest, k)}
 
 def item_ok(+its: IL(), item: PE.CypherMatchItem, +hs: {PE.item_supported(item) == True{} : Bool}, +m: B.DIn(PE.CypherMatchItem, item, its)) -> I.ItemOk(item, its):
   match item:
     case PE.item_node{+chi}:
-      B.both{hs, node_of(~PE.item_node{chi}, ~chi, ~(+y => e => is_node(chi, y, e)), its, m)}
+      B.both{hs, node_of_n(chi, its, m)}
     case PE.item_relationship{+rho, +chi}:
-      B.both{B.both{B.and_l(PE.relationship_supported(rho), PE.node_supported(chi), hs), rel_of(~PE.item_relationship{rho, chi}, ~rho, ~(+y => e => is_rel_r(rho, chi, y, e)), its, m)}, B.both{B.and_r(PE.relationship_supported(rho), PE.node_supported(chi), hs), node_of(~PE.item_relationship{rho, chi}, ~chi, ~(+y => e => is_node_r(rho, chi, y, e)), its, m)}}
+      B.both{B.both{B.and_l(PE.relationship_supported(rho), PE.node_supported(chi), hs), rel_of_r(rho, chi, its, m)}, B.both{B.and_r(PE.relationship_supported(rho), PE.node_supported(chi), hs), node_of_r(rho, chi, its, m)}}
     case PE.item_walk{+rho, +chi}:
-      B.both{B.both{B.and_l(PE.relationship_supported(rho), PE.node_supported(chi), hs), rel_of(~PE.item_walk{rho, chi}, ~rho, ~(+y => e => is_rel_w(rho, chi, y, e)), its, m)}, B.both{B.and_r(PE.relationship_supported(rho), PE.node_supported(chi), hs), node_of(~PE.item_walk{rho, chi}, ~chi, ~(+y => e => is_node_w(rho, chi, y, e)), its, m)}}
+      B.both{B.both{B.and_l(PE.relationship_supported(rho), PE.node_supported(chi), hs), rel_of_w(rho, chi, its, m)}, B.both{B.and_r(PE.relationship_supported(rho), PE.node_supported(chi), hs), node_of_w(rho, chi, its, m)}}
     case PE.item_end{_}:
       Unit{}
 

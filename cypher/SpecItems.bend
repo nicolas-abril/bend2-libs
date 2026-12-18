@@ -60,15 +60,30 @@ def ent_plain(+over: Maybe<&2, R.CypherBinding>, +x: A.CypherValue, +props: Mayb
     case Some{+e}:
       props_plain.map(over, x, e, w, hs, hw, C.map_is(e, hs))
 
+# tests of a node pattern of the items, that hold no pattern, are plain
+def node_plains(+its: List<&2, PE.CypherMatchItem>, +chi: A.CypherNodePattern, +n: A.CypherNodeValue, +hn: SL.NodeOf(chi, its), cs: PL(), np: K.NoPats(cs), nin: B.NIn(PE.CypherPatternCheck, cs, SL.node_tests(chi, n))) -> K.Plains(cs, its):
+  match cs np nin:
+    case Nil{} _ _:
+      Unit{}
+    case PE.pattern_check{+over, +e} <> rest B.both{hp, more} B.both{m, others}:
+      B.both{B.both{hp, SL.node_test{chi, n, hn, m}}, node_plains(its, chi, n, hn, rest, more, others)}
+
+def rel_plains(+its: List<&2, PE.CypherMatchItem>, +rho: A.CypherRelationshipPattern, +rel: A.CypherRelationshipValue, +hn: SL.RelOf(rho, its), cs: PL(), np: K.NoPats(cs), nin: B.NIn(PE.CypherPatternCheck, cs, SL.rel_tests(rho, rel))) -> K.Plains(cs, its):
+  match cs np nin:
+    case Nil{} _ _:
+      Unit{}
+    case PE.pattern_check{+over, +e} <> rest B.both{hp, more} B.both{m, others}:
+      B.both{B.both{hp, SL.rel_test{rho, rel, hn, m}}, rel_plains(its, rho, rel, hn, rest, more, others)}
+
 def node_plain(+its: List<&2, PE.CypherMatchItem>, +chi: A.CypherNodePattern, +n: A.CypherNodeValue, +hs: {PE.node_supported(chi) == True{} : Bool}, +hn: SL.NodeOf(chi, its)) -> K.Plains(T.node_checks(chi, n), its):
   match chi:
     case A.cypher_node_pattern{+name, +labels, +props, +w}:
-      K.plains_of(~SL.node_tests(A.cypher_node_pattern{name, labels, props, w}, n), ~its, ~(+c => +m => SL.node_test{A.cypher_node_pattern{name, labels, props, w}, n, hn, m}), T.node_checks(A.cypher_node_pattern{name, labels, props, w}, n), ent_plain(None{}, A.cypher_node{n}, props, w, B.and_l(PE.properties_supported(props), Bool.not(PE.maybe_has_pattern(w)), hs), B.not_t(PE.maybe_has_pattern(w), B.and_r(PE.properties_supported(props), Bool.not(PE.maybe_has_pattern(w)), hs))), B.nin_self(PE.CypherPatternCheck, T.node_checks(A.cypher_node_pattern{name, labels, props, w}, n)))
+      node_plains(its, A.cypher_node_pattern{name, labels, props, w}, n, hn, T.node_checks(A.cypher_node_pattern{name, labels, props, w}, n), ent_plain(None{}, A.cypher_node{n}, props, w, B.and_l(PE.properties_supported(props), Bool.not(PE.maybe_has_pattern(w)), hs), B.not_t(PE.maybe_has_pattern(w), B.and_r(PE.properties_supported(props), Bool.not(PE.maybe_has_pattern(w)), hs))), B.nin_self(PE.CypherPatternCheck, T.node_checks(A.cypher_node_pattern{name, labels, props, w}, n)))
 
 def rel_plain(+its: List<&2, PE.CypherMatchItem>, +rho: A.CypherRelationshipPattern, +rel: A.CypherRelationshipValue, +hs: {PE.relationship_supported(rho) == True{} : Bool}, +hn: SL.RelOf(rho, its)) -> K.Plains(T.rel_checks(rho, rel), its):
   match rho:
     case A.cypher_relationship_pattern{+d, +name, +kinds, +range, +props, +w}:
-      K.plains_of(~SL.rel_tests(A.cypher_relationship_pattern{d, name, kinds, range, props, w}, rel), ~its, ~(+c => +m => SL.rel_test{A.cypher_relationship_pattern{d, name, kinds, range, props, w}, rel, hn, m}), T.rel_checks(A.cypher_relationship_pattern{d, name, kinds, range, props, w}, rel), ent_plain(PE.relationship_over(name, rel), A.cypher_relationship{rel}, props, w, B.and_l(PE.properties_supported(props), Bool.not(PE.maybe_has_pattern(w)), hs), B.not_t(PE.maybe_has_pattern(w), B.and_r(PE.properties_supported(props), Bool.not(PE.maybe_has_pattern(w)), hs))), B.nin_self(PE.CypherPatternCheck, T.rel_checks(A.cypher_relationship_pattern{d, name, kinds, range, props, w}, rel)))
+      rel_plains(its, A.cypher_relationship_pattern{d, name, kinds, range, props, w}, rel, hn, T.rel_checks(A.cypher_relationship_pattern{d, name, kinds, range, props, w}, rel), ent_plain(PE.relationship_over(name, rel), A.cypher_relationship{rel}, props, w, B.and_l(PE.properties_supported(props), Bool.not(PE.maybe_has_pattern(w)), hs), B.not_t(PE.maybe_has_pattern(w), B.and_r(PE.properties_supported(props), Bool.not(PE.maybe_has_pattern(w)), hs))), B.nin_self(PE.CypherPatternCheck, T.rel_checks(A.cypher_relationship_pattern{d, name, kinds, range, props, w}, rel)))
 
 # --- Items ---------------------------------------------------------------------------------------------
 

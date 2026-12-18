@@ -129,14 +129,6 @@ def NoPats(cs: List<&2, PE.CypherPatternCheck>) -> Data:
     case PE.pattern_check{_, +e} <> rest:
       B.And<{PE.maybe_has_pattern(Some{e}) == False{} : Bool}, NoPats(rest)>
 
-# conditions of a list of tests (full) that hold no pattern are plain
-def plains_of(~full: List<&2, PE.CypherPatternCheck>, ~its: IL(), ~mk: @c: PE.CypherPatternCheck -> B.DIn(PE.CypherPatternCheck, c, full) -> SL.Tested<c, its>, cs: List<&2, PE.CypherPatternCheck>, np: NoPats(cs), nin: B.NIn(PE.CypherPatternCheck, cs, full)) -> Plains(cs, its):
-  match cs np nin:
-    case Nil{} _ _:
-      Unit{}
-    case PE.pattern_check{+over, +e} <> rest B.both{hp, more} B.both{m, others}:
-      B.both{B.both{hp, mk(PE.pattern_check{over, e}, m)}, plains_of(~full, ~its, ~mk, rest, more, others)}
-
 def Holds(c: PE.CypherPatternCheck, +db: R.CypherDatabase, +r: S.Row(), +p: S.Row()) -> Data:
   match c:
     case PE.pattern_check{over, e}:
