@@ -456,6 +456,10 @@ def SDH.n(c: Bool, {RD}, {HVH}, -out: Array<U32>, +pos: U32, +fin: Bool, {QP}, +
     case False{{}}:
 {reads(False, '      ')}      DBad{{{X1}, {V1}, ev1, Equal.trans(Bool, U32.is_le({X1}, 29), U32.is_lt({X1}, 30), False{{}}, le29({X1}), hc), {R1}, {{==}}}}
 
+# the HLIT check, on any value x (a mutant of 30 fails here, at no cost)
+def HL(+x: U32, -br: D.Br, -out: Array<U32>, +pos: U32, +fin: Bool) -> {{W.wd_hlit((br, x), out, pos, fin) == W.wd_nlit(U32.is_lt(x, 30), br, x, out, pos, fin) : W.Wz}}:
+  {{==}}
+
 # Exported: a dynamic header on a view of at least 199 bits (r the reader
 # after the block's three bits)
 def SDH({RD}, {HVH}, -out: Array<U32>, +pos: U32, +fin: Bool, {QP}) -> {DHr.format(x=f'W.wd_hlit(D.br_bits(5n, {BR("r")}), {CTX})')}:
@@ -463,7 +467,7 @@ def SDH({RD}, {HVH}, -out: Array<U32>, +pos: U32, +fin: Bool, {QP}) -> {DHr.form
   +hRa = V6.BTA.r(rs, E, r, hi, 5n, {{==}}, h128a, 5n, 194n, {{==}}, hV)
   +h128b = V6.ge.addl(S.blen({V1}), 66n, 128n, hRa)
   +eb1 = V6.BTA.eq({RDa}, r, hi, 5n, {{==}}, h128a, h128b)
-  +e0 = Equal.trans(W.Wz, W.wd_hlit(D.br_bits(5n, {BR("r")}), {CTX}), W.wd_hlit(({BR(R1)}, {X1}), {CTX}), W.wd_nlit(U32.is_lt({X1}, 30), {BR(R1)}, {X1}, {CTX}), Equal.cong(D.Br & U32, W.Wz, p => W.wd_hlit(p, {CTX}), D.br_bits(5n, {BR("r")}), ({BR(R1)}, {X1}), eb1), {{==}})
+  +e0 = Equal.trans(W.Wz, W.wd_hlit(D.br_bits(5n, {BR("r")}), {CTX}), W.wd_hlit(({BR(R1)}, {X1}), {CTX}), W.wd_nlit(U32.is_lt({X1}, 30), {BR(R1)}, {X1}, {CTX}), Equal.cong(D.Br & U32, W.Wz, p => W.wd_hlit(p, {CTX}), D.br_bits(5n, {BR("r")}), ({BR(R1)}, {X1}), eb1), HL({X1}, {BR(R1)}, {CTX}))
   DH.tr(d, rs, n, E, {V0}, out, pos, fin, W.wd_hlit(D.br_bits(5n, {BR("r")}), {CTX}), W.wd_nlit(U32.is_lt({X1}, 30), {BR(R1)}, {X1}, {CTX}), e0,
     SDH.n(U32.is_lt({X1}, 30), {RDa}, r, hi, hV, out, pos, fin, Q, hQ, {{==}}))
 """)

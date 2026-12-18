@@ -725,11 +725,47 @@ done on a stream cut short whose missing bits would be zeros is a program
 bug (xsd 8 FOUND; fixed by xsd 10 in wdrive's end, at <= |z|); S5 uses it
 to drop the padding.
 
-Next: S3, block headers, the code-length run decoder (rl_loopc, with
-KDH) and Lens (with the header checks: Kraft via hvalid, HLIT <= 29, no
-first repeat 16, exact end at HLIT + HDIST, 286/287 and 30/31 rejected),
-stored blocks (LEN/NLEN), D.codes -> S.Codes. S5: Wd.run / drive / dstep
-to S.Inflate, then window_sound.
+S3 (xsd 12), done so far, all on any reader view (Hb.rview):
+- sh1 SHB: W.sl_head on a view of >= 131 bits: HBad (BTYPE 11) or the
+  view begins with a stored / fixed / dynamic block's three bits exactly
+  as wslice's WSH / WFX and wdyn's WDH take them (HSto, HFix, HDyn), with
+  the slice's next step and the reader after them (SHB.i, SHB.r).
+  Stored: SST, from the reader after the header (128 bits on), LEN/NLEN
+  dichotomy SD: SBad when NLEN is not LEN xor 65535 (bad), SOk (wh_go
+  on the next LEN bytes); SST.v/SST.p give the view (pad bits, LEN, NLEN,
+  So.seg2 bytes) and the byte-aligned position, as WST/WSD take them.
+- sh2 SDH: W.wd_hlit on a view of >= 199 bits (after the three bits):
+  DBad (HLIT > 29, SPEC's hr), DKb (fields read, SPEC's
+  code_ok(cl_lengths(cs)) false: bad) or DOk (view = HLIT ++ HDIST ++
+  HCLEN ++ fcat(cs) ++ R, |cs| = HCLEN + 4, lt8s cs, SPEC's code_ok true,
+  the slice is wd_clk(True, the code-length table of cl_lengths(cs), the
+  reader past the fields (rinv, view R, |R| >= 128), ...)). cs8's hd.dis
+  gives WDH's enccl / clz / len19 for cs. KOG: D.code_ok on ANY
+  mirrored lengths is (array, hvalid) (wko's KO needed hvalid); SCO:
+  hvalid(mt L) is SPEC's code_ok(L) (cs2 cok, cr1 cok.r).
+- Mutants (each on an isolated probe of the sh lemmas, since imports
+  such as wslice / wko also break): BTYPE (is_lt(h, 6) -> 8) fails
+  HB.TT, NLEN (xor 65535 -> 65534) fails SNL, HLIT (is_lt(h, 30) -> 31)
+  fails HL (with HLIT a variable; on the reader's value it overflowed
+  the checker), Kraft (ko_end 32768 ->
+  33024, reachable by a code-length code: lengths 1, 1, 7) fails KOG.sc:
+  all strong (the statements name only SPEC conditions). First repeat 16
+  (wd_clk's prev 16 -> 0) passes sh2: the run-length loop is not
+  inverted yet (the full gate on it ran past 15 min and was stopped).
+Checker lessons (S3): a long `+let` / `L : T =` chain over terms with
+32768 and up(32n, 1n) overflowed the stack (KOG): split it into small
+step lemmas joined by Equal.trans; pass KON's bound through Nt.lt.rw
+(not by conversion of add(0n, x)); D.Br is not Data (no + binder in a
+type's field: carry the Hb.RS reader); `KOG.1`-style names do not parse;
+a single-variable Nat case needs `1n+(+p)`; stock rchk has no TRUST.
+
+Next (S3 rest): the run-length loop from wd_clk(True, ..) on any view
+(rl_loopc with KDH per symbol: KMiss -> 287 -> i past n -> bad; a
+leading 16 puts 16s that wd_kl's code_ok rejects; repeats past
+HLIT + HDIST -> i != n -> bad; fuel), then split_lens and the lit / dist
+code_ok via KOG + SCO, ending in WDH's hypotheses (dbw, h287, r16);
+D.codes -> S.Codes. S5: Wd.run / drive / dstep to S.Inflate, then
+window_sound.
 
 The end check (xsd 10, for S5): the reader reads zeros past z, so a
 stream cut short whose missing bits are zeros used to end (Wd.run on [75]:
