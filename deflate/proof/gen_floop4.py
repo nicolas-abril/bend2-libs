@@ -3,12 +3,17 @@ Z = Kind("EF", [("hlv", isT("Hb.live(l1, 256n)"))], "S.hbits(l1, 256n)", None, N
 Z.hb = "hb2"; Z.hR1 = geapp(Z.a, "V2", "hR2")
 zla = f"{TB2a}, {RDA}, r, hi, e, he, h2e, os, pos, hP, cap, last, hlv, V2, hR2, hv"
 r1z = "Hb.rk(rs, 15n, S.nth(l1, 256n), r)"
-w(f'''# The end of block
+if not CYC:
+    w(f'''# The end of block
 # ----------------
 def {Z.nm}.D({params(ALL + Z.C + RTY("r", Z.V))}) -> {Z.G(CSX("r", "p"))}:
   {Z.emitD(r1z, f"Hb.EBc.eq({zla})", f"Hb.EB.i({zla})", f"Hb.EB.v({zla})", CDc(r1z, "os", "pos", "True{}"))}
 
 ''')
+else:
+    w("# The end of block\n# ----------------\n")
+    mkz = lambda V2_, hR2_, hv_: f"{TB2a}, {RDAg}, r, hi, e, he, h2e, os, pos, hP, cap, last, hlv, {V2_}, {hR2_}, {hv_}"
+    emitDc(Z, ALL + Z.C, Z.V, f"Fn.XFa({FNA}, r, hi, {Z.a}, V2, Y, eY, hY, hv)", ("Hb.EBc.eqg", "Hb.EB.ig", "Hb.EB.vg", ""), mkz, r1z, CDc(r1z, "os", "pos", "True{}"))
 def eobbody():
     s = "256n"; lu = LUt(1, s); hs = "hlv"; V = Wp("v"); ctx = ALL + Z.C
     x0 = LP("f", "p", FREF(RfO("v"), "G", "os", "pos"))

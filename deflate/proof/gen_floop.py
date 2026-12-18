@@ -1,6 +1,10 @@
 # Generates floop.bend: python3 gen_floop.py > floop.bend (run from this
-# directory)
+# directory); python3 gen_floop.py c > floopc.bend: the same loop with the
+# fast reads on fviewc's cyclic list (CYC; see the end of this file)
 from gen_lib import *
+CYC = globals().get("CYC", None)
+if CYC is None:
+    CYC = __import__("sys").argv[1:2] == ["c"]
 N = "Nat"; U = "U32"; BO = "Bool"; LN = "List<&2, Nat>"; BT = "Arr.D.BT"; AU = "Array<U32>"; CDT = "D.Cd"; FLT = "F.Fl"; FZT = "F.Fz"
 o = []
 w = o.append
@@ -53,6 +57,13 @@ ln = lambda x: f"Pk.lenn({x})"
 bl = lambda x: f"S.blen({x})"
 BD = "Lk.Bd(e)"
 RC = [("d", N), ("hd", lt("d", "32n")), ("h2", lt("2n+d", "32n")), ("rs", LU), ("hl", lt(ln("rs"), "Lk.Bd(d)")), ("n", U), ("hn", eq("U32.to_nat(n)", ln("rs"), N)), ("E", N), ("hEd", lt("E", "Lk.Bd(d)"))]
+# CYC: E below Bd(dE) for any dE (the cyclic list is not bounded by the
+# array), and a byte B0 up to which the cyclic list and the input agree
+LCY = "Fc.cy(d, rs, E)"
+if CYC:
+    RC = RC[:7] + [("dE", N), ("hdE", lt("2n+dE", "32n")), ("E", N), ("hEd", lt("E", "Lk.Bd(dE)")), ("B0", N), ("hBd", lt("B0", "1n+Lk.Bd(d)")), ("hBE", lt("B0", "1n+E"))]
+NRV = lambda V: f"Fn.NR({LCY}, E, B0, {V})"
+HEU = "Arr.BP.lt.trans(E, Lk.Bd(dE), Arr.C4.Nat.up(32n, 1n), hEd, Lk.Bd.lt(dE, hdE))"
 TT = [("dl1", N), ("Lt1", BT), ("l1", LN), ("nU1", U), ("dl2", N), ("Lt2", BT), ("l2", LN), ("nU2", U), ("Q", N), ("hQ", eq("S.p2(15n)", "Q", N)), ("ht1", isT("Hb.tbv(dl1, Lt1, l1, nU1, Q)")), ("ht2", isT("Hb.tbv(dl2, Lt2, l2, nU2, Q)"))]
 OC = [("e", N), ("he", lt("e", "32n")), ("h2e", lt("2n+e", "32n")), ("cap", U), ("last", BO)]
 ALL = TT + RC + OC
@@ -143,4 +154,7 @@ exec(open("gen_floop2.py").read())
 for i_ in (3, 4, 5, 7):
     if __import__("os").path.exists(f"gen_floop{i_}.py"): exec(open(f"gen_floop{i_}.py").read())
 import mbparam
-print(mbparam.generic(mbparam.prog("".join(o), "floop.bend"), "floop.bend"), end="")
+if not CYC:
+    print(mbparam.generic(mbparam.prog("".join(o), "floop.bend"), "floop.bend"), end="")
+else:
+    exec(open("gen_floopc.py").read())

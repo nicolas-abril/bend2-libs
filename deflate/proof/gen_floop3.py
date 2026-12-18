@@ -49,6 +49,31 @@ def FLD(f: Nat, p: Nat, -i: D.Inf, -h: D.Hs) -> {eq("F.fl_loop(f, F.Fl{D.Cd{i, h
 ''')
 FL0D()
 RDA = "d, hd, h2, rs, hl, n, hn, E, hEd"
+# CYC: the slow reader's lemmas (hblock's g versions, any E below Bd(dE)) on
+# the input list's view V2r, moved there and back by fnear (XF / XB)
+RDAg = "d, hd, dE, hdE, rs, hl, n, hn, E, hEd"
+V2r = "S.app(Y, Fv.byt(@RS@, E, B0))"
+NRB = [("Y", LB), ("eY", eq("V2", f"S.app(Y, Fv.byt({LCY}, E, B0))", LB)), ("hY", lt("32n", "S.blen(Y)"))]
+FNA = "d, rs, E, B0, hBd, hBE"
+def emitDc(k, ctx, V, hvr, lemmas, mk, r2, ret, pre=""):
+    # k.D opens the near view; k.Dy runs the slow step on the input's view
+    c0 = [c for c in ctx if c[0] != "hN"]
+    a_ = mk(V2r, "hR2r", "hvr")
+    eqn, inn, vn, eqx = lemmas
+    vp = f"Fn.XBa({FNA}, {r2}, {inn}({a_}), V2, Y, eY, hY, {vn}({a_}))"
+    w(f"""def {k.nm}.Dy({params(c0 + RTY("r", V) + NRB)}) -> {k.G(CSX("r", "p"))}:
+  +hvr = {hvr}
+  +hR2r = Fn.RLX({LCY}, @RS@, E, B0, Y, V2, eY, hR2)
+{pre}  {k.emitD(r2, f"{eqn}({a_}{eqx})", f"{inn}({a_})", vp, ret)}
+
+def {k.nm}.D({params(ctx + RTY("r", V))}) -> {k.G(CSX("r", "p"))}:
+  match hN:
+    case (+Y, +r1):
+      match r1:
+        case (+eY, +hY):
+          {k.nm}.Dy({args(c0)}, r, hi, hv, Y, eY, hY)
+
+""")
 TB2a = "dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, Q, hQ, ht1, ht2"
 FREF = lambda x, G, os, pos: f"F.fz_ref({x}, {T1}, {T2}, {GA(G, os)}, {pos})"
 RTY = lambda r, V: [("r", "Hb.RS"), ("hi", isT("Hb.rinv(r)")), ("hv", eq("Hb.rview(rs, E, r)", V, LB))]
@@ -60,6 +85,7 @@ class Kind:
         k.V = ap(a, "V2")
         k.os2, k.pos2 = tok or ("os", "pos")
         k.C = [("f", N), ("p", N), ("os", LU), ("pos", U)] + KX + [("V2", LB), ("hP", eq("U32.to_nat(pos)", ln("os"), N)), ("hb2", lt(f"15n+{ln(k.os2)}", BD)), ("hR2", R128("V2"))]
+        if CYC: k.C.append(("hN", NRV("V2")))
         k.hf = [("hf", lt("p", "f"))] if tok else []
     def G(k, x): return STx(x, "p", k.os2, k.pos2, "V2") if k.tok else RSx(x, "True{}", k.os2, k.pos2, "V2")
     def tr(k, x, y, q, h): return STtr(x, y, "p", k.os2, k.pos2, "V2", q, h) if k.tok else RStr(x, y, "True{}", k.os2, k.pos2, "V2", q, h)
@@ -199,12 +225,17 @@ L.hb = f"Tb.lt.pred(15n+{ln('os')}, {BD}, hb2)"
 L.hR1 = geapp(L.a, "V2", "hR2")
 tla = f"{TB2a}, {RDA}, r, hi, e, he, h2e, os, pos, hP, cap, last, b, hw, V2, hR2, hv, Nt.lt.k(15n, 1n+{ln('os')}, {BD}, hb2)"
 r1t = f"Hb.rk(rs, 15n, S.nth(l1, {sb_}), r)"
-w(f'''# A literal
+if not CYC:
+    w(f'''# A literal
 # ---------
 def {L.nm}.D({params(ALL + L.C + L.hf + RTY("r", L.V))}) -> {L.G(CSX("r", "p"))}:
   {L.emitD(r1t, f"Hb.TLc.eq({tla})", f"Hb.TL.i({tla})", f"Hb.TL.v({tla})", CDc(r1t, L.os2, L.pos2, "False{}"))}
 
 ''')
+else:
+    w("# A literal\n# ---------\n")
+    mkl = lambda V2_, hR2_, hv_: f"{TB2a}, {RDAg}, r, hi, e, he, h2e, os, pos, hP, cap, last, b, hw, {V2_}, {hR2_}, {hv_}, Nt.lt.k(15n, 1n+{ln('os')}, {BD}, hb2)"
+    emitDc(L, ALL + L.C + L.hf, L.V, f"Fn.XFa({FNA}, r, hi, {L.a}, V2, Y, eY, hY, hv)", ("Hb.TLc.eqg", "Hb.TL.ig", "Hb.TL.vg", ""), mkl, r1t, CDc(r1t, L.os2, L.pos2, "False{}"))
 def litbody():
     s = sb_; lu = LUt(1, s); hs = wl[2]
     V = Wp("v")

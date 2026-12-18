@@ -26,6 +26,11 @@ def CA2({params([("l1", LN), ("l2", LN), ("lc", U), ("lx", U), ("dc", U), ("dx",
   {tr(LB, C.V, ap(b1, R1), ap(ap(b1, x1), R2), "CA1(l1, l2, lc, lx, dc, dx, V2)", sym(LB, ap(ap(b1, x1), R2), ap(b1, R1), f"RB.app.assoc({b1}, {x1}, {R2})"))}
 
 ''')
+if CYC:
+    i_ = o[-1].index("def CT.D("); j_ = o[-1].index("# room after the code")
+    o[-1] = o[-1][:i_] + o[-1][j_:]
+    mkc = lambda V2_, hR2_, hv_: f"{TB2a}, {RDAg}, r, hi, e, he, h2e, os, pos, hP, cap, last, lc, lx, dc, dx, hw, {V2_}, {hR2_}, {hv_}, Nt.lt.k(15n, {ln(REP)}, {BD}, hb2)"
+    emitDc(C, ctxC, C.V, f"Fn.XFa({FNA}, r, hi, {ENC}, V2, Y, eY, hY, hv)", ("Hb.TCc.eqg", "Hb.TC.ig", "Hb.TC.vg", ", hx, hm"), mkc, CR4("r"), CDc(CR4("r"), C.os2, C.pos2, "False{}"))
 C.hR1 = "CRE(l1, l2, lc, lx, dc, dx, V2, hR2)"
 # ---- the distance code by deflate.bend's own step
 DST = lambda r: LPx("f", f"F.Fl{{D.dist_symc(D.huf_rdec({BR(r)}, Hb.RHF(Lt2, l2, nU2, True{{}}), True{{}}), Hb.RHF(Lt1, l1, nU1, False{{}}), {TA('os')}, cap, pos, {LEN}, last), p}}")
@@ -71,6 +76,28 @@ def CT.G({params(ctxC + RTY("r", R2))}) -> {C.G(DST("r"))}:
   (LA{{{r4}}}, (f, ({cong(CDT, CDT, "z => " + LPx("f", "F.Fl{z, p}"), x0, CDo(TA(REP)), chain(CDT, x0, *dst))}, (hf, (Hb.BT.i({bta}), Hb.BT.v({bta}))))))
 
 ''')
+if CYC:
+    sya_c = f"dl2, Lt2, l2, nU2, Q, hQ, ht2, {RDAg}, r, hi, {s2}, {W_[5]}, {ap(x2, V2r)}, CR3(l2, dc, dx, {V2r}, hR2r), hvr"
+    assert bta.endswith(", V2, hR2, syv") and RDA in bta
+    bta_c = bta.replace(RDA, RDAg)[:-len("V2, hR2, syv")] + f"{V2r}, hR2r, syv"
+    i_ = o[-1].index("def CT.G("); j_ = o[-1].index("\n\n", i_)
+    g_ = o[-1][i_:j_]
+    hd_, bd_ = g_.split("\n", 1)
+    c0 = [c for c in ctxC if c[0] != "hN"]
+    bd_ = cyx(bd_, [(f"Hb.SY.i({sya})", f"Hb.SY.ig({sya_c})"), (f"Hb.SY.v({sya})", f"Hb.SY.vg({sya_c})"), (f"Hb.RSY.eq({sya}, ", f"Hb.RSY.eqg({sya_c}, "),
+        (f"Hb.BT.eq({bta})", f"Hb.BT.eqg({bta_c})"), (f"(Hb.BT.i({bta}), Hb.BT.v({bta}))", f"(Hb.BT.ig({bta_c}), Fn.XBa({FNA}, {r4}, Hb.BT.ig({bta_c}), V2, Y, eY, hY, Hb.BT.vg({bta_c})))")])
+    ng = f"""def CT.Gy({params(c0 + RTY("r", R2) + NRB)}) -> {C.G(DST("r"))}:
+  +hvr = Fn.XFb({FNA}, r, hi, {b2}, {x2}, V2, Y, eY, hY, hv)
+  +hR2r = Fn.RLX({LCY}, @RS@, E, B0, Y, V2, eY, hR2)
+""" + bd_ + f"""
+
+def CT.G({params(ctxC + RTY("r", R2))}) -> {C.G(DST("r"))}:
+  match hN:
+    case (+Y, +r1):
+      match r1:
+        case (+eY, +hY):
+          CT.Gy({args(c0)}, r, hi, hv, Y, eY, hY)"""
+    o[-1] = o[-1][:i_] + ng + o[-1][j_:]
 # ---- after the length: the distance's entry
 XD = OUTf(f"F.Fe{{{Fz('w', GA('G', 'os'), 'pos', '3', LEN)}, p}}")
 w(f'''def CT.X3({params(ctxC + [("w", "WS"), ("G", LU)])}, h: {C.XRs("3", LEN, R2) if hasattr(C, "XRs") else f"Sigma<&2, &2, Hb.RS, r => {sig([eq(XD, FS('3', 'r', 'os', 'pos', LEN, 'p'), FLT), isT('Hb.rinv(r)'), eq('Hb.rview(rs, E, r)', R2, LB)])}>"}) -> {C.G(LPx("f", XD))}:

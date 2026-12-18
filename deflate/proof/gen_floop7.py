@@ -47,7 +47,7 @@ def NIL(-x: D.Cd, {params(ALL + NC[1:])}, +hP: {eq("U32.to_nat(pos)", ln("os"), 
 
 ''')
 def loop(nm, wf, enc, eb, ext, base, cnt):
-    LC = ALL + ext + [("os", LU), ("pos", U), ("R", LB), ("hR", R128("R"))]
+    LC = ALL + ext + [("os", LU), ("pos", U), ("R", LB), ("hR", R128("R"))] + ([("hN", NRV("R"))] if CYC else [])
     H = lambda ts, os, pos: [("hw", isT(f"{wf}({ts}, l1, l2, {os})")), ("hP", eq(f"U32.to_nat({pos})", ln(os), N)), ("hO", lt(f"15n+{ln(f'St.tsem({ts}, {os})')}", BD)), ("hx", isT(f"St.tsx({ts})"))] + MH(wf, ts, os)
     def case(os2, pos2, wt, tokargs, a, pnext, K_, xt):
         wq = f"{wf}(q, l1, l2, {os2})"
@@ -67,6 +67,7 @@ def loop(nm, wf, enc, eb, ext, base, cnt):
         hb2 = f"Nt.lelt(15n+{ln(os2)}, 15n+{ln(f'St.tsem(q, {os2})')}, {BD}, Hb.tsem.ge(q, {os2}), hO)"
         c2 = [c for c in K_.C if c[0] != "f"]
         vals = dict(p=pnext, hw="hw1", hx="hx1", V2=V2, hb2="hb2", hR2="hR2")
+        if CYC: vals["hN"] = f"Fn.NR.app({LCY}, E, B0, {enc}(l1, l2, q), R, hN)"
         stv = f"STV(x, {args(STC, p='1n+' + pnext, V=ap(ap(a, f'{enc}(l1, l2, q)'), 'R'))}, {ap(a, V2)}, RB.app.assoc({a}, {enc}(l1, l2, q), R), h)"
         return f'''          +hw1 = Arr.BP.and.l({wt}, {wq}, hw)
           +hw2 = Arr.BP.and.r({wt}, {wq}, hw)
@@ -103,11 +104,11 @@ Xk = f"F.codes(k, {BR('r')}, {TA('os')}, pos, {HS}, last)"
 RK = lambda eb, ts: RSx(Xk, eb, f"St.tsem({ts}, os)", f"Hb.tsa({ts}, pos)", "R").replace("cap", "k")
 akk = args(ALL, cap="k")
 def top(nm, wf, enc, lp, eb, hk, ext, cnt, qk, hkf, doc):
-    CC = ALLk + [("r", "Hb.RS"), ("hi", isT("Hb.rinv(r)")), ("os", LU), ("pos", U), ("R", LB), ("hR", R128("R")), ("hv", eq("Hb.rview(rs, E, r)", ap(f"{enc}(l1, l2, ts)", "R"), LB)), ("hw", isT(f"{wf}(ts, l1, l2, os)")), ("hP", eq("U32.to_nat(pos)", ln("os"), N)), ("hO", lt(f"15n+{ln('St.tsem(ts, os)')}", BD)), ("hx", isT("St.tsx(ts)"))] + MH(wf, "ts", "os") + hk
+    CC = ALLk + [("r", "Hb.RS"), ("hi", isT("Hb.rinv(r)")), ("os", LU), ("pos", U), ("R", LB), ("hR", R128("R"))] + ([("hN", NRV("R"))] if CYC else []) + [("hv", eq("Hb.rview(rs, E, r)", ap(f"{enc}(l1, l2, ts)", "R"), LB)), ("hw", isT(f"{wf}(ts, l1, l2, os)")), ("hP", eq("U32.to_nat(pos)", ln("os"), N)), ("hO", lt(f"15n+{ln('St.tsem(ts, os)')}", BD)), ("hx", isT("St.tsx(ts)"))] + MH(wf, "ts", "os") + hk
     w(f'''# {doc}
 def {nm}(+ts: List<&2, St.Tk>, {params(CC)}) -> {RK(eb, "ts")}:
   +q : {eq("U32.to_nat(k)", cnt, N)} = {qk}
-  {lp}(ts, {Xk}, {akk}, {ext}os, pos, R, hR, hw, hP, hO, hx, Mo, hMw, hMl, (LA{{r}}, (1n+U32.to_nat(k), ({chain(CDT, Xk, ("{==}", CDK("U32.to_nat(k)")), (cong(N, CDT, "z => " + CDK("z"), "U32.to_nat(k)", cnt, "q"), CDK(cnt)))}, (Nt.lt.rw({cnt}, U32.to_nat(k), 1n+U32.to_nat(k), {sym(N, "U32.to_nat(k)", cnt, "q")}, Nt.lt.self(U32.to_nat(k))), (hi, hv))))))
+  {lp}(ts, {Xk}, {akk}, {ext}os, pos, R, hR, {"hN, " if CYC else ""}hw, hP, hO, hx, Mo, hMw, hMl, (LA{{r}}, (1n+U32.to_nat(k), ({chain(CDT, Xk, ("{==}", CDK("U32.to_nat(k)")), (cong(N, CDT, "z => " + CDK("z"), "U32.to_nat(k)", cnt, "q"), CDK(cnt)))}, (Nt.lt.rw({cnt}, U32.to_nat(k), 1n+U32.to_nat(k), {sym(N, "U32.to_nat(k)", cnt, "q")}, Nt.lt.self(U32.to_nat(k))), (hi, hv))))))
 
 ''')
 top("FCK", "Wc.tswl", "Wc.enctl", "LOOPK", "False{}", [("hk", eq("U32.to_nat(k)", "Hb.lent(ts)", N))], "", "Hb.lent(ts)", "hk", None, "Exported: as many symbols as tokens (wcodes' CP)")

@@ -1,10 +1,12 @@
 # Generates sf3.bend: python3 gen_sf3.py > sf3.bend (run from this
 # directory). Reuses floop's generator (gen_floop*.py) for the steps the
-# fast loop takes, its names qualified with Fl.
-import os, re
+# fast loop takes, its names qualified with Fl. python3 gen_sf3.py c >
+# sf3c.bend: the same on fviewc's cyclic list (floopc's steps, Flc.).
+import os, re, sys
 from gen_lib import *
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
-G_ = {"__name__": "gen_floop", "print": lambda *a, **k: None}
+CYC = sys.argv[1:2] == ["c"]
+G_ = {"__name__": "gen_floop", "print": lambda *a, **k: None, "CYC": CYC}
 exec(open("gen_floop.py").read(), G_)
 for k_, v_ in G_.items():
     if not k_.startswith("__") and k_ not in ("print", "os", "re"):
@@ -42,7 +44,7 @@ import ./fview.bend as Fv
 import ./fout.bend as Fo
 import ./fsym.bend as Fs
 import ./floop.bend as Fl
-import ./sv1.bend as Sv1
+@CYCIMP@import ./sv1.bend as Sv1
 import ./sv2.bend as Sv2
 import ./sf1.bend as F1
 import ./sf2.bend as F2
@@ -460,8 +462,21 @@ def G2(-x: D.Cd, {params(GC)}, +w: F2.BW<l1, l2, V2, pos, mfl>, h: {STx("x", "1n
 text = "".join(o)
 mine = set(re.findall(r"^def ([^(\s]+)\(", text, re.M))
 assert not (mine & FLN), mine & FLN
+if CYC:
+    FLC = set(re.findall(r"^def ([^(\s]+)\(", open("floopc.bend").read(), re.M))
+    text = qual(text, FLC, "Flc.")
+    FLN = FLN - FLC
 text = qual(text, FLN, "Fl.")
 text = re.sub(r"(?<![\w.])(WS|LA|LB)\{", r"Fl.\1{", text)
 text = re.sub(r"(?<![\w.])(WS|LS)\b(?![{(])", r"Fl.\1", text)
 import mbparam
-print(mbparam.generic(mbparam.prog(text, "sf3.bend"), "sf3.bend"), end="")
+if not CYC:
+    print(mbparam.generic(mbparam.prog(text.replace("@CYCIMP@", ""), "sf3.bend"), "sf3.bend"), end="")
+else:
+    import cycgen
+    text = text.replace("@CYCIMP@", "import ./fviewc.bend as Fc\nimport ./fnear.bend as Fn\nimport ./floopc.bend as Flc\nimport ../../proof-kit/amod.bend as Am\n")
+    text = mbparam.generic(mbparam.prog(cycgen.views(text, LCY), "sf3c.bend"), "sf3c.bend")
+    body, _ = cycgen.reuse(text, open("sf3.bend").read(), "F3", {"KS": "GK", "KD": "GK"})
+    hdr = cycgen.blocks(text)[0]
+    hdr = hdr[:hdr.index("import Base")].rstrip("\n") + "\n# On fviewc's cyclic list: floopc's steps (Flc.), the views on cy(d, rs,\n# E); what is the same as in sf3.bend is sf3's (F3.). python3 gen_sf3.py c\n" + hdr[hdr.index("import Base"):].replace("import ./sf2.bend as F2\n", "import ./sf2.bend as F2\nimport ./sf3.bend as F3\n")
+    print((hdr + body).rstrip("\n"))
