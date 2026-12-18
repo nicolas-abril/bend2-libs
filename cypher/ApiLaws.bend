@@ -178,3 +178,15 @@ law api_merge_properties_read_patterns:
 
 def api_merge_properties_read_patterns():
   {==}
+
+# UNION (without ALL) keeps one row of each set of equivalent rows, as
+# DISTINCT does (CIP2016-06-14): 1 and 1.0 are one row, and so are two nulls
+law api_union_rows_by_equivalence:
+  {[
+    RS.show_eval_result(Cypher.run_query("RETURN 1 AS x UNION RETURN 1.0 AS x", R.empty_database(), Nil{})),
+    RS.show_eval_result(Cypher.run_query("RETURN null AS x UNION RETURN null AS x", R.empty_database(), Nil{})),
+    RS.show_eval_result(Cypher.run_query("RETURN 1 AS x UNION ALL RETURN 1.0 AS x", R.empty_database(), Nil{})),
+  ] == ["x\n[1]", "x\n[null]", "x\n[1]\n[1.0]"] : List<&2, String>}
+
+def api_union_rows_by_equivalence():
+  {==}
