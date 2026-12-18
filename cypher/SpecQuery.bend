@@ -25,6 +25,7 @@ import ./Float64.bend as FL
 import ./FormalEq.bend as FQ
 import ./FormalOrder.bend as FO
 import ./Word64.bend as W
+import ./SpecValid.bend as SV
 
 # --- What a query gives ----------------------------------------------------------
 
@@ -50,10 +51,10 @@ type Step is Data:
 # --- Validity ----------------------------------------------------------------------
 
 # the query breaks no rule: every name it reads is bound, every expression
-# typed (SpecStatic.bend, extended to clauses), every clause in an allowed
-# place, ...
-def Valid(q: A.CypherQuery, params: List<&2, String>, procedures: List<&2, PR.CypherProcedure>) -> Type:
-  ?TODO
+# typed, every clause in an allowed place (SpecValid.bend: SpecStatic's rules
+# extended to clauses and queries)
+def Valid(+q: A.CypherQuery, +params: List<&2, String>, +procedures: List<&2, PR.CypherProcedure>) -> Type:
+  SV.Valid(q, params, procedures)
 
 # --- Bags ----------------------------------------------------------------------------
 # Rows are a bag: their order is free unless ORDER BY fixes it (Francis et al.

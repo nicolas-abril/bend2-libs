@@ -840,13 +840,13 @@ def bind_node(
     case Some{t}:
       match mode:
         case smode_match{}:
-          bind_existing(Bool.and(ST.tag_in(t, [0, 1, 8]), Bool.not(ST.st_is_value(t))), scope)
+          bind_existing(ST.holds_node(t), scope)
         case smode_create{}:
           Bool.pick(
             R.CypherEval<List<&2, ST.SVar>>,
             Bool.or(decorated, single),
             R.eval_error{serr("VariableAlreadyBound")},
-            bind_existing(Bool.and(ST.tag_in(t, [0, 1, 8]), Bool.not(ST.st_is_value(t))), scope)
+            bind_existing(ST.holds_node(t), scope)
           )
 
 def bind_rel(
@@ -866,12 +866,12 @@ def bind_rel(
           Bool.pick(
             R.CypherEval<List<&2, ST.SVar>>,
             varlen,
-            bind_existing(ST.tag_in(t, [0, 1, 6]), scope),
+            bind_existing(ST.holds_rels(t), scope),
             Bool.pick(
               R.CypherEval<List<&2, ST.SVar>>,
-              Bool.and(local, ST.tag_in(t, [9])),
+              local,
               R.eval_error{serr("RelationshipUniquenessViolation")},
-              bind_existing(Bool.and(ST.tag_in(t, [0, 1, 9]), Bool.not(ST.st_is_value(t))), scope)
+              bind_existing(ST.holds_rel(t), scope)
             )
           )
         case smode_create{}:
@@ -990,7 +990,7 @@ def merge_action_exprs(actions: List<&2, A.CypherMergeAction>) -> List<&2, A.Cyp
       List.append(&2, A.CypherExpr, set_item_exprs(items), merge_action_exprs(rest))
 
 def delete_type(+t: ST.SType) -> R.CypherEval<ST.SType>:
-  Bool.pick(R.CypherEval<ST.SType>, ST.tag_in(t, [2, 3, 4, 5, 7]), R.eval_error{serr("InvalidArgumentType")}, R.eval_ok{t})
+  Bool.pick(R.CypherEval<ST.SType>, ST.deletable(t), R.eval_ok{t}, R.eval_error{serr("InvalidArgumentType")})
 
 def delete_check(+scope: List<&2, ST.SVar>, exprs: List<&2, A.CypherExpr>) -> R.CypherEval<ST.SType>:
   match exprs:
@@ -1522,6 +1522,15 @@ def yields_none(items: List<&2, A.CypherYieldItem>) -> Bool:
     case Nil{}: True{}
     case _: False{}
 
+# every field YIELD names is one of the procedure's outputs (YIELD * names
+# them all)
+def yields_known(items: List<&2, A.CypherYieldItem>, +outputs: List<&2, String>) -> Bool:
+  match items:
+    case Nil{}:
+      True{}
+    case A.cypher_yield_item{+name, _} <> rest:
+      Bool.and(Bool.or(String.eq(name, "*"), List.contains(~String, ~String.eq, outputs, name)), yields_known(rest, outputs))
+
 def sc_call_found(
   +standalone: Bool,
   +found: Maybe<&2, PE.CypherProcedure>,
@@ -1540,15 +1549,20 @@ def sc_call_found(
         R.CypherEval<List<&2, ST.SVar>>,
         Bool.and(Bool.and(Bool.not(standalone), yields_none(yields)), Bool.not(yields_none_outputs(proc_outputs(procedure)))),
         R.eval_error{serr("UndefinedVariable")},
-        rbind(
-          ST.SType,
-          List<&2, ST.SVar>,
-          call_arguments_check(params, scope, proc_inputs(procedure), proc_input_types(procedure), args),
-          t => call_yield_scope(
-            scope,
-            Bool.pick(List<&2, String>, yields_star(yields), proc_outputs(procedure), A.yield_columns(yields)),
-            where_expr
-          )
+        Bool.pick(
+          R.CypherEval<List<&2, ST.SVar>>,
+          yields_known(yields, proc_outputs(procedure)),
+          rbind(
+            ST.SType,
+            List<&2, ST.SVar>,
+            call_arguments_check(params, scope, proc_inputs(procedure), proc_input_types(procedure), args),
+            t => call_yield_scope(
+              scope,
+              Bool.pick(List<&2, String>, yields_star(yields), proc_outputs(procedure), A.yield_columns(yields)),
+              where_expr
+            )
+          ),
+          R.eval_error{serr("UnknownProcedureOutput")}
         )
       )
 
@@ -1571,6 +1585,44 @@ def sc_call(+ctx: SCtx, +scope: List<&2, ST.SVar>, +call: A.CypherProcedureCall)
 
 # --- Queries -------------------------------------------------------------------
 
+# One update that is no FOREACH: CREATE and MERGE add their names.
+def su_one(+scope: List<&2, ST.SVar>, update: A.CypherUpdatingClause) -> R.CypherEval<List<&2, ST.SVar>>:
+  match update:
+    case A.clause_create{pattern}:
+      sc_create(scope, True{}, pattern)
+    case A.clause_merge{pattern, actions}:
+      rbind(
+        List<&2, ST.SVar>,
+        List<&2, ST.SVar>,
+        sc_create(scope, False{}, pattern),
+        +next => after_type(sx_value(next, ST.sagg_forbidden{}, A.expr_list{merge_action_exprs(actions)}), next)
+      )
+    case A.clause_set{items}:
+      after_type(sx_value(scope, ST.sagg_forbidden{}, A.expr_list{set_item_exprs(items)}), scope)
+    case A.clause_delete{_, exprs}:
+      after_type(delete_check(scope, exprs), scope)
+    case A.clause_remove{items}:
+      after_type(sx_value(scope, ST.sagg_forbidden{}, A.expr_list{remove_item_exprs(items)}), scope)
+    case A.clause_foreach{_, _, _}:
+      R.eval_ok{scope}
+
+# Updates in order, from scope: a FOREACH's list, then its own updates, which
+# see its variable (the updates after it do not). A structural recursion on
+# the updates: a FOREACH's are a part of it.
+def su_updates(updates: List<&2, A.CypherUpdatingClause>, +scope: List<&2, ST.SVar>) -> R.CypherEval<List<&2, ST.SVar>>:
+  match updates:
+    case Nil{}:
+      R.eval_ok{scope}
+    case A.clause_foreach{+variable, +list, inner} <> rest:
+      rbind(
+        ST.SType,
+        List<&2, ST.SVar>,
+        sx_value(scope, ST.sagg_forbidden{}, list),
+        tl => rbind(List<&2, ST.SVar>, List<&2, ST.SVar>, su_updates(inner, ST.svar{variable, ST.st_elem(tl)} <> scope), inside => su_updates(rest, scope))
+      )
+    case +update <> rest:
+      rbind(List<&2, ST.SVar>, List<&2, ST.SVar>, su_one(scope, update), next => su_updates(rest, next))
+
 def sq_clause(~hook: SCtx -> List<&2, ST.SVar> -> List<&2, T.CypherToken> -> R.CypherEval<List<&2, ST.SVar>>, +ctx: SCtx, +scope: List<&2, ST.SVar>, clause: A.CypherQueryClause) -> R.CypherEval<List<&2, ST.SVar>>:
   match clause:
     case A.clause_reading{A.clause_match{_, pattern, where_expr}}:
@@ -1585,99 +1637,21 @@ def sq_clause(~hook: SCtx -> List<&2, ST.SVar> -> List<&2, T.CypherToken> -> R.C
       sc_call(ctx, scope, call)
     case A.clause_reading{A.clause_subquery{tokens}}:
       hook(ctx, scope, tokens)
-    case A.clause_updating{A.clause_create{pattern}}:
-      sc_create(scope, True{}, pattern)
-    case A.clause_updating{A.clause_merge{pattern, actions}}:
-      rbind(
-        List<&2, ST.SVar>,
-        List<&2, ST.SVar>,
-        sc_create(scope, False{}, pattern),
-        +next => after_type(sx_value(next, ST.sagg_forbidden{}, A.expr_list{merge_action_exprs(actions)}), next)
-      )
-    case A.clause_updating{A.clause_set{items}}:
-      after_type(sx_value(scope, ST.sagg_forbidden{}, A.expr_list{set_item_exprs(items)}), scope)
-    case A.clause_updating{A.clause_delete{_, exprs}}:
-      after_type(delete_check(scope, exprs), scope)
-    case A.clause_updating{A.clause_remove{items}}:
-      after_type(sx_value(scope, ST.sagg_forbidden{}, A.expr_list{remove_item_exprs(items)}), scope)
-    case A.clause_updating{A.clause_foreach{_, _, _}}:
-      R.eval_ok{scope}
+    case A.clause_updating{update}:
+      su_updates([update], scope)
 
-# sq_all: every clause, in order; sq_one: only the first; sq_body: the first is
-# a FOREACH whose list is checked: its updates left are checked in order from
-# scope, then (all) the clauses after it from outer, or (not all) outer is the
-# result
-type SqMode is Data:
-  sq_all{}
-  sq_one{}
-  sq_body{outer: List<&2, ST.SVar>, all: Bool}
-
-# A structural recursion on the clauses: a FOREACH's updates are checked one
-# by one (sq_one), as the clause list with that update first, and the walk
-# goes on with the FOREACH rebuilt with the updates after it (sq_body).
+# every clause, in order
 def sq_clauses(
   ~hook: SCtx -> List<&2, ST.SVar> -> List<&2, T.CypherToken> -> R.CypherEval<List<&2, ST.SVar>>,
   clauses: List<&2, A.CypherQueryClause>,
-  mode: SqMode,
   +ctx: SCtx,
   +scope: List<&2, ST.SVar>
 ) -> R.CypherEval<List<&2, ST.SVar>>:
   match clauses:
     case Nil{}:
       R.eval_ok{scope}
-    case A.clause_updating{A.clause_foreach{_, list, Nil{}}} <> rest:
-      match mode:
-        case sq_all{}:
-          rbind(ST.SType, List<&2, ST.SVar>, sx_value(scope, ST.sagg_forbidden{}, list), tl => sq_clauses(~hook, rest, sq_all{}, ctx, scope))
-        case sq_one{}:
-          rbind(ST.SType, List<&2, ST.SVar>, sx_value(scope, ST.sagg_forbidden{}, list), tl => R.eval_ok{scope})
-        case sq_body{outer, all}:
-          match all:
-            case True{}:
-              sq_clauses(~hook, rest, sq_all{}, ctx, outer)
-            case False{}:
-              R.eval_ok{outer}
-    case A.clause_updating{A.clause_foreach{+variable, +list, +update <> +updates}} <> +rest:
-      match mode:
-        case sq_all{}:
-          rbind(
-            ST.SType,
-            List<&2, ST.SVar>,
-            sx_value(scope, ST.sagg_forbidden{}, list),
-            tl => rbind(
-              List<&2, ST.SVar>,
-              List<&2, ST.SVar>,
-              sq_clauses(~hook, A.clause_updating{update} <> rest, sq_one{}, ctx, ST.svar{variable, ST.st_elem(tl)} <> scope),
-              next => sq_clauses(~hook, A.clause_updating{A.clause_foreach{variable, list, updates}} <> rest, sq_body{scope, True{}}, ctx, next)
-            )
-          )
-        case sq_one{}:
-          rbind(
-            ST.SType,
-            List<&2, ST.SVar>,
-            sx_value(scope, ST.sagg_forbidden{}, list),
-            tl => rbind(
-              List<&2, ST.SVar>,
-              List<&2, ST.SVar>,
-              sq_clauses(~hook, A.clause_updating{update} <> rest, sq_one{}, ctx, ST.svar{variable, ST.st_elem(tl)} <> scope),
-              next => sq_clauses(~hook, A.clause_updating{A.clause_foreach{variable, list, updates}} <> rest, sq_body{scope, False{}}, ctx, next)
-            )
-          )
-        case sq_body{+outer, +all}:
-          rbind(
-            List<&2, ST.SVar>,
-            List<&2, ST.SVar>,
-            sq_clauses(~hook, A.clause_updating{update} <> rest, sq_one{}, ctx, scope),
-            next => sq_clauses(~hook, A.clause_updating{A.clause_foreach{variable, list, updates}} <> rest, sq_body{outer, all}, ctx, next)
-          )
-    case +clause <> rest:
-      match mode:
-        case sq_all{}:
-          rbind(List<&2, ST.SVar>, List<&2, ST.SVar>, sq_clause(~hook, ctx, scope, clause), next => sq_clauses(~hook, rest, sq_all{}, ctx, next))
-        case sq_one{}:
-          sq_clause(~hook, ctx, scope, clause)
-        case sq_body{_, _}:
-          R.eval_ok{scope}
+    case clause <> rest:
+      rbind(List<&2, ST.SVar>, List<&2, ST.SVar>, sq_clause(~hook, ctx, scope, clause), next => sq_clauses(~hook, rest, ctx, next))
 
 def projection_has_star(+projection: A.CypherProjection) -> Bool:
   match projection:
@@ -1699,7 +1673,7 @@ def sq_single(~hook: SCtx -> List<&2, ST.SVar> -> List<&2, T.CypherToken> -> R.C
   rbind(
     List<&2, ST.SVar>,
     Maybe<&2, List<&2, String>>,
-    sq_clauses(~hook, clauses, sq_all{}, ctx, Nil{}),
+    sq_clauses(~hook, clauses, ctx, Nil{}),
     scope => sq_projection(scope, projection)
   )
 
@@ -1723,8 +1697,9 @@ def sq_branch(~hook: SCtx -> List<&2, ST.SVar> -> List<&2, T.CypherToken> -> R.C
   match query:
     case A.query_single{clauses, projection}:
       sq_single(~hook, ctx, clauses, projection)
+    # (no parse gives a UNION inside a UNION)
     case A.query_union{_, _}:
-      R.eval_ok{None{}}
+      R.eval_error{serr("InvalidClauseComposition")}
 
 def sq_union(~hook: SCtx -> List<&2, ST.SVar> -> List<&2, T.CypherToken> -> R.CypherEval<List<&2, ST.SVar>>, branches: List<&2, A.CypherQuery>, +ctx: SCtx, +previous: Maybe<&2, List<&2, String>>) -> R.CypherEval<Maybe<&2, List<&2, String>>>:
   match branches:
@@ -1828,18 +1803,35 @@ def sub_branch(~hook: SCtx -> List<&2, ST.SVar> -> List<&2, T.CypherToken> -> R.
       rbind(
         List<&2, ST.SVar>,
         Maybe<&2, List<&2, ST.SVar>>,
-        sq_clauses(~hook, clauses, sq_all{}, ctx, Bool.pick(List<&2, ST.SVar>, A.clauses_lead_with_with(clauses), outer, Nil{})),
+        sq_clauses(~hook, clauses, ctx, Bool.pick(List<&2, ST.SVar>, A.clauses_lead_with_with(clauses), outer, Nil{})),
         scope => sub_branch_post(scope, projection)
       )
+    # (no parse gives a UNION inside a UNION)
     case A.query_union{_, _}:
-      R.eval_ok{None{}}
+      R.eval_error{serr("InvalidClauseComposition")}
 
-def maybe_post_is_none(+first: Maybe<&2, Maybe<&2, List<&2, ST.SVar>>>) -> Bool:
+# the subquery's columns are its first branch's
+def sub_keep(first: Maybe<&2, Maybe<&2, List<&2, ST.SVar>>>, +post: Maybe<&2, List<&2, ST.SVar>>) -> Maybe<&2, Maybe<&2, List<&2, ST.SVar>>>:
+  match first:
+    case None{}:
+      Some{post}
+    case Some{f}:
+      Some{f}
+
+# two branches' columns agree (Union1 [5], Union2 [5])
+def sub_same(+a: Maybe<&2, List<&2, ST.SVar>>, +b: Maybe<&2, List<&2, ST.SVar>>) -> Bool:
+  match a b:
+    case Some{x} Some{y}:
+      strings_eq(scope_names(x), scope_names(y))
+    case _ _:
+      True{}
+
+def sub_agrees(first: Maybe<&2, Maybe<&2, List<&2, ST.SVar>>>, +post: Maybe<&2, List<&2, ST.SVar>>) -> Bool:
   match first:
     case None{}:
       True{}
-    case Some{_}:
-      False{}
+    case Some{f}:
+      sub_same(f, post)
 
 def sub_branches(~hook: SCtx -> List<&2, ST.SVar> -> List<&2, T.CypherToken> -> R.CypherEval<List<&2, ST.SVar>>, branches: List<&2, A.CypherQuery>, +ctx: SCtx, +outer: List<&2, ST.SVar>, +first: Maybe<&2, Maybe<&2, List<&2, ST.SVar>>>) -> R.CypherEval<List<&2, ST.SVar>>:
   match branches:
@@ -1854,7 +1846,12 @@ def sub_branches(~hook: SCtx -> List<&2, ST.SVar> -> List<&2, T.CypherToken> -> 
         Maybe<&2, List<&2, ST.SVar>>,
         List<&2, ST.SVar>,
         sub_branch(~hook, ctx, outer, branch),
-        +post => sub_branches(~hook, rest, ctx, outer, Bool.pick(Maybe<&2, Maybe<&2, List<&2, ST.SVar>>>, maybe_post_is_none(first), Some{post}, first))
+        +post => Bool.pick(
+          R.CypherEval<List<&2, ST.SVar>>,
+          sub_agrees(first, post),
+          sub_branches(~hook, rest, ctx, outer, sub_keep(first, post)),
+          R.eval_error{serr("DifferentColumnsInUnion")}
+        )
       )
 
 def sub_check_query(~hook: SCtx -> List<&2, ST.SVar> -> List<&2, T.CypherToken> -> R.CypherEval<List<&2, ST.SVar>>, +ctx: SCtx, +outer: List<&2, ST.SVar>, parsed: Maybe<&2, A.CypherQuery>) -> R.CypherEval<List<&2, ST.SVar>>:
@@ -1866,8 +1863,9 @@ def sub_check_query(~hook: SCtx -> List<&2, ST.SVar> -> List<&2, T.CypherToken> 
     case Some{A.query_union{branches, _}}:
       sub_branches(~hook, branches, ctx, outer, None{})
 
+# deeper than the evaluator runs subqueries (QueryEval.subquery_hook_0): refused
 def sem_sub_0(ctx: SCtx, scope: List<&2, ST.SVar>, tokens: List<&2, T.CypherToken>) -> R.CypherEval<List<&2, ST.SVar>>:
-  R.eval_ok{scope}
+  R.eval_error{serr("SubqueryNestedTooDeep")}
 
 def sem_sub_1(ctx: SCtx, scope: List<&2, ST.SVar>, tokens: List<&2, T.CypherToken>) -> R.CypherEval<List<&2, ST.SVar>>:
   sub_check_query(~sem_sub_0, ctx, scope, sub_parse(tokens))
