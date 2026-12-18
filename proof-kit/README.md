@@ -35,6 +35,10 @@ import gralha-proof-kit@0.3.0.0/PROOF.bend as Kit
   list of batches (`DUP`, `up`), and appends, zeros and strings as bytes
   (`app.assoc`, `lenn.app`, `sb.app`, `bytes.sb`; a packed list's bytes
   read back: `RDB`, `SPX`, `URD`).
+- `amod.bend`: an index and a mask of d low ones is the index mod 2^d
+  (`MM` on words, `UM` on `U32`: i = (i & M) + q 2^d, i & M < 2^d), so
+  `GET`: `Array.get` of a perfect tree's array at any index reads the leaf
+  at the index's low d bits (`AR.get.ok` needs the index below 2^d).
 - `gget.bend`: `Array.get` and `Array.set` on the array of any mirror tree,
   and `TOFS`: every array is the array of a tree.
 

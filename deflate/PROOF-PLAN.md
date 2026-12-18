@@ -866,6 +866,32 @@ take cs = rs). G4F's hv becomes rview(cs, E, r) == V. (d) S5: cs and the
 zero-padded rs agree below Bd(d), and every consumed bit is below at <=
 |z| <= n < Bd(d), so a slice's tokens read from the cyclic view are a
 prefix of the true one.
+xsd 17: (a) done: proof-kit/amod.bend (MM / UM: i & M(d) = i mod 2^d as
+i = (i & M) + q 2^d with i & M < 2^d; GET: Array.get of a perfect tree's
+array at ANY index reads A.at(d, t, to_nat(i & (2^d - 1)))). (b)-(d) NOT
+started: design (d) has a gap. G4F's slow exits (fl_stop 2 / 3) hand the
+reader back as a plain reader Hb.BR(d, rs, n, r), and the slow step
+(code_stepc / dist_symc) reads zeros past n: its view is rview(rs, E, r)
+(zero padded), not rview(cs, E, r) (cyclic). The two differ from byte
+Bd(d) on. sf5 refutes CSD's / DSD's token cases against the fast loop's BW
+on the SAME view; with wrapped reads, when the stop is far (the token's 48
+bits reach past Bd(d), i.e. the reader is past n + 11 bytes) the fast loop
+may stop on wrapped garbage while the slow step decodes a token from the
+zeros. Then the slice goes on (fl_loop runs more fast / slow turns) and
+G4F's FAll | FEnd | FBad is false; x is an fl_loop state on views that no
+longer agree. Soundness still holds (such a run is past |z| and its end
+check fails), but the proof needs, besides (b)/(c): a near/far split at
+every slow exit (near: BW moved to the zero-padded view, both agree on
+the token's 48 bits; far: a new "garbage phase" induction over the rest
+of fl_loop giving x bad or a RES-like state whose reader is past
+Bd(d) - 6 bytes), and S5's backward induction carrying position <= 8 at
+so the far case contradicts at <= |z|. Also every slice boundary: RES's
+reader views cs; the next slice's lemmas take the zero-padded view (equal
+below Bd(d), so fine whenever the reader is near). Estimate: (b)/(c) as
+planned plus BW transfer, the garbage phase (~sf5's size) and the
+position bookkeeping: 3-4 rounds. The program route (zero slack >= 596
+bytes past the input: dw_fill / run cin - 17 and inputs_ok n + 17 ->
+e.g. 1041) needs none of it. Owner / coordinator call.
 The rest of S5 (per-slice backward steps from S3H / SST / G4F and the
 completeness forward lemmas WSH / WFX / WDH / WST / WSD / FCK; the run and
 the drive by induction backwards from the done state, with the forward
