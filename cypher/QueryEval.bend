@@ -1404,28 +1404,11 @@ def eval_single_query(
     case A.query_union{_, _}:
       R.eval_error{R.runtime_unsupported_expression{}}
 
-def values_equal_go(
-  left: List<&2, A.CypherValue>,
-  right: List<&2, A.CypherValue>
-) -> Bool:
-  match left right:
-    case Nil{} Nil{}:
-      True{}
-    case Nil{} _:
-      False{}
-    case _ Nil{}:
-      False{}
-    case left_head <> left_rest right_head <> right_rest:
-      Bool.and(
-        R.value_eq(left_head, right_head),
-        values_equal_go(left_rest, right_rest)
-      )
-
 def values_equal(
   left: List<&2, A.CypherValue>,
   right: List<&2, A.CypherValue>
 ) -> Bool:
-  values_equal_go(left, right)
+  PRJ.projection_values_eq(left, right)
 
 def projected_row_member(
   +row: PRJ.CypherProjectedRow,
