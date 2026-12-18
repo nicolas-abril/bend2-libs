@@ -13,14 +13,17 @@ import ./SpecTests.bend as ST
 
 # --- MATCH ------------------------------------------------------------------------
 
-# the matcher's rows are the pattern's matches: every one, once each
+# the matcher's rows are the pattern's matches: every one, once each; where
+# the tests the matcher finds true, on the matches it gives, have a meaning
+# (SpecTests.decided: a test that has none, such as two points compared, may
+# be found true where the semantics does not say it is)
 law match_right:
   for ~parts: List<&2, A.CypherPatternPart>
   for ~db: R.CypherDatabase
   for ~p: S.Row()
-  for ~hd: ST.Decided(PE.pattern_items(parts), db, p)
   for +u: S.Row()
   for +out: List<&2, List<&2, R.CypherBinding>>
+  for hd: {ST.decided(parts, db, u, p) == True{} : Bool}
   for +hg: {S.graph_ok(db) == True{} : Bool}
   for hu: S.RowOk(db, u)
   for h: {PE.match_pattern(A.cypher_pattern{parts}, db, u, p) == R.eval_ok{out} : R.CypherEval<List<&2, List<&2, R.CypherBinding>>>}
