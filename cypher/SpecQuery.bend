@@ -22,6 +22,7 @@ import ./QueryEval.bend as QE
 import ./Semantic.bend as SEM
 import ./ProjectionEval.bend as PRJ
 import ./PatternEval.bend as PE
+import ./SpecTests.bend as ST
 import ./PatternExprEval.bend as PX
 import ./Float64.bend as FL
 import ./FormalEq.bend as FQ
@@ -238,12 +239,24 @@ def Mandatory(mandatory: Bool, kept: Rows()) -> Type:
 def MatchRow(+pattern: A.CypherPattern, +where_expr: Maybe<&2, A.CypherExpr>, +optional: Bool, +mandatory: Bool, +db: R.CypherDatabase, +p: S.Row(), +u: S.Row(), +out: Rows()) -> Type:
   Sigma<&1, &1, Rows(), +kept => Kept(pattern, where_expr, db, p, u, kept) & Mandatory(mandatory, kept) & Optional(optional, pattern, u, kept, out)>
 
+# The pattern the matcher runs (its conditions that hold a pattern lifted into
+# the WHERE, PatternEval.lift_conditions), and whether every test it finds
+# true on a match it gives has a meaning (SpecTests.decided, the hypothesis of
+# SpecLaws.match_right). Where one has none (two points compared, rand(), ...),
+# no source says whether the row passes it: as for any expression without a
+# meaning, every answer for that incoming row is right.
+def matched_parts(+pattern: A.CypherPattern) -> List<&2, A.CypherPatternPart>:
+  parts_of(PE.lifted_pattern(PE.lift_conditions(PE.with_hidden_names(pattern))))
+
+def Undecided(+pattern: A.CypherPattern, +db: R.CypherDatabase, +p: S.Row(), +u: S.Row()) -> Type:
+  {ST.decided(matched_parts(pattern), db, u, p) == False{} : Bool}
+
 def MatchRows(+pattern: A.CypherPattern, +where_expr: Maybe<&2, A.CypherExpr>, +optional: Bool, +mandatory: Bool, +db: R.CypherDatabase, +p: S.Row(), rows: Rows(), +out: Rows()) -> Type:
   match rows:
     case Nil{}:
       {out == [] : Rows()}
-    case u <> rest:
-      Sigma<&1, &1, Rows(), +o1 => Sigma<&1, &1, Rows(), +o2 => MatchRow(pattern, where_expr, optional, mandatory, db, p, u, o1) & MatchRows(pattern, where_expr, optional, mandatory, db, p, rest, o2) & {out == List.append(&2, S.Row(), o1, o2) : Rows()}>>
+    case +u <> rest:
+      Sigma<&1, &1, Rows(), +o1 => Sigma<&1, &1, Rows(), +o2 => Either<&1, &1, Undecided(pattern, db, p, u), MatchRow(pattern, where_expr, optional, mandatory, db, p, u, o1)> & MatchRows(pattern, where_expr, optional, mandatory, db, p, rest, o2) & {out == List.append(&2, S.Row(), o1, o2) : Rows()}>>
 
 # The conditions of a pattern: a value of a property map (a value) or an
 # inline WHERE (a test)
@@ -315,7 +328,7 @@ def MatchClause(+pattern: A.CypherPattern, +where_expr: Maybe<&2, A.CypherExpr>,
     case goes{db1, rows1}:
       {db1 == db : R.CypherDatabase} & Sigma<&1, &1, Rows(), +o => MatchRows(pattern, where_expr, optional, mandatory, db, p, rows, o) & Perm<S.Row(), o, rows1>>
     case stops{c}:
-      Sigma<&1, &1, S.Row(), +u => S.In(S.Row(), u, rows) & MatchFailsAt(pattern, where_expr, mandatory, db, p, u, c)>
+      Sigma<&1, &1, S.Row(), +u => S.In(S.Row(), u, rows) & Either<&1, &1, Undecided(pattern, db, p, u), MatchFailsAt(pattern, where_expr, mandatory, db, p, u, c)>>
 
 # --- UNWIND --------------------------------------------------------------------------
 # UNWIND e AS x: each row u gives a row for each item of e's list, in the
