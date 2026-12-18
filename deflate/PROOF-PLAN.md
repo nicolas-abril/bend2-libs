@@ -1059,8 +1059,15 @@ n + 8 cutoff fails AVF (shallow: AVF's statement names avail's budget).
 Left for S5 proper (task 5), the caller's side of the far walk: K = |Vf|,
 E = Bd(d) + 2^17 with dE = 29 (d < 29 by inputs_ok), and the numeric
 facts hMh / hMf / hRm (|Vf| >= N52(cap) + N80(1 + cap) + 200, cap <=
-4064 by the room / 258) and I + E < 2^64 from the size fact, all without
-closed big Nats in conversions (state them on abstract exponents).
+4064 by the room / 258), all without closed big Nats in conversions
+(state them on abstract exponents). The size fact is done: fsize.bend
+SZ1 (|z| < 2^63, d < 29) and SZ2 (|z| + Bd(d) + 2^17 < 2^64) each give
+FDV's hIE, I + Bd(d) + 2^17 < 2^64 (I + N = |z|), so window_sound's
+proof takes either law bound. Checker lesson: a conversion between
+Bd(d) and P2(2 + d), or up(63, 1) and double(up(62, 1)), inside an
+is_lt against up(62, 1) overflows the stack (the comparison is
+evaluated); state the equation alone as a {==} lemma (BDP, UPS) and
+rewrite with it.
 
 The end check (xsd 10, for S5): the reader reads zeros past z, so a
 stream cut short whose missing bits are zeros used to end (Wd.run on [75]:
