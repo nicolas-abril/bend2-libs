@@ -20,6 +20,7 @@ import ./ProcedureEval.bend as PR
 import ./QueryEval.bend as QE
 import ./Semantic.bend as SEM
 import ./ProjectionEval.bend as PRJ
+import ./SpecValid.bend as SV
 
 # --- What a query gives ----------------------------------------------------------
 
@@ -45,10 +46,10 @@ type Step is Data:
 # --- Validity ----------------------------------------------------------------------
 
 # the query breaks no rule: every name it reads is bound, every expression
-# typed (SpecStatic.bend, extended to clauses), every clause in an allowed
-# place, ...
-def Valid(q: A.CypherQuery, params: List<&2, String>, procedures: List<&2, PR.CypherProcedure>) -> Type:
-  ?TODO
+# typed, every clause in an allowed place (SpecValid.bend: SpecStatic's rules
+# extended to clauses and queries)
+def Valid(+q: A.CypherQuery, +params: List<&2, String>, +procedures: List<&2, PR.CypherProcedure>) -> Type:
+  SV.Valid(q, params, procedures)
 
 # --- Clauses -----------------------------------------------------------------------
 
