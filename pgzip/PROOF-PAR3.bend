@@ -6,7 +6,8 @@
 # the hit and four view facts; lrun4: the first region glued to ch_full's
 # True branch; lhn1, lrun5: the run's regions within 2^32 jobs at 6 a
 # region; lhn2: a region adds at most 6 jobs; lrun6: the two joined,
-# lrun3's and lrun4's hn; lkey2: the first view's key from ch_at's hit).
+# lrun3's and lrun4's hn; lkey2: the first view's key from ch_at's hit;
+# lws: the first region's window, FRR at FULT's window, step 4).
 # No law is proved here.
 # `bun tools/rchk.ts pgzip/PROOF.bend pgzip/PROOF-PAR.bend
 # pgzip/PROOF-PAR2.bend pgzip/PROOF-PAR3.bend pgzip/PROOF-BAD.bend
@@ -25,3 +26,4 @@ import ./par/proof/lrun5.bend as Lrun5
 import ./par/proof/lhn2.bend as Lhn2
 import ./par/proof/lrun6.bend as Lrun6
 import ./par/proof/lkey2.bend as Lkey2
+import ./par/proof/lws.bend as Lws

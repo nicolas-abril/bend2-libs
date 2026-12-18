@@ -658,6 +658,39 @@ the views' into PROOF-PAR4.bend or PROOF-PAR5.bend).
     lround's PUT; the rounds' measure and ch_rounds/chain, and the views'
     facts from step 11 (HY of each view, stop = 8 inb of the next, inb -
     base <= N, the 1027 bytes, EOK, the job count for JLS).
+    **Window substitution, step 4 (xpb 29)**: lws.bend (gen_lws.py for
+    FRN/FRC; root PROOF-PAR3.bend). lful3's HT.n / HT.c give FULT's T0
+    with TW over the chain's window then WJ; FRR (lrun4) takes any J with
+    |os| + |J| = Q and TW(T0, os ++ J). Not cut (pos <= hist): os is RM's
+    own window, J = WJ(packr(e1, os), 8192, pos - hist, os), WSN.l its
+    count. Cut (hist < pos = from): the window is tk(P, os), the rest goes
+    to the history (WSC.i: gd6's OSLX at the floor mem_floor(hist, seen)
+    via DROPM, as lmove's MV.RM; WSC.d: the bytes lapp(os, G) unchanged),
+    J = WJ(packr(13, tk(P, os)), 8192, hist - hist, tk(P, os)), WSC.l.
+    FRN / FRC: FRR with those J, hl and hI / hD, hT0 being HT.n's / HT.c's
+    TW, so the first region's run RN comes straight from ch_hit's chain.
+    Not yet: the RM parts of the chain at the hit (RI at AMem with the
+    snapshot at a block head, not last: the caller's place says
+    at && go), feeding HT + FRN/FRC + FIRST in the rounds (step 6).
+    What steps 5-7 need (read at xpb 29, nothing of it proved yet):
+    step 5: lac's Rm/RC and lhit2's AR carry each chunk's key, pieces and
+    trailers but not the bytes of its window: AR keeps BA(e1, y, os) for
+    the last y only. nxm puts out Om{to, em, pos - em}, and lround's PUT
+    turns OUP over sta(s) into OUP over sta(nxm(s, r)) given BA(ey, to,
+    os_s), |os_s| = pos, em <= |os_s|, SFX(out, os_s ++ G_s) and
+    |os_s ++ G_s| = hist + |G'|. So each Rm (or a record beside RC) needs
+    its chunk's os with BA (lja's JCK, lres1's RES1), threaded through
+    lhit1/lhit2 AR, ljr3, lrun2's CE and lrun3's CF, which must then give
+    the run's end chain CI (RI: lacc's AXL; OUP: the fold of PUT).
+    Step 6: an invariant over Cr (CI, base, rest = vsxs of the views
+    left, or Con{SOn{end}, ..} after a run) kept by ch_round's cases
+    (lrnx RNONE/RGOT, lrnd RSON, lswp2 SGOT then the hit: HT.n/HT.c,
+    FRN/FRC, lrun4 FIRST), with RM's parts at the hit from RI at AMem and
+    place's at && go; a measure (input left, views left); ch_rounds,
+    chain; step 11 from lvw3 BATCHK / lvw2 VCB. Step 7: `dec` (section
+    1) is named by par_complete but defined nowhere: a list driver over
+    run.bend's start / next / want / fed needs a definition (and fuel, as
+    run.bend's loop is the caller's) before the law can be stated.
     **Checker note (mutants).** The stock checker prints an error with its
     expected/observed types and every hypothesis in scope in strong normal
     form (bend.ts err_show, term_snf). A closed U32.to_nat(32768),
