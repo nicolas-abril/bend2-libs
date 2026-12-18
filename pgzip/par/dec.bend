@@ -7,9 +7,12 @@
 # WIO.fill_at(path, p, R.view(), 0, n)), until a step's status is not RGo.
 # It gives the bytes put out, in order, and that status; RGo if the fuel ran
 # out. The fuel is the caller's in run.bend; here it is computed from |z|
-# and k: at most k reads a step (a batch's regions), and 2 fuel_of(|z|) + k
-# steps (fuel_of(|z|) = 65538 |z| + 8 bounds the chain's steps, as for adv;
-# a step that is not one of those passes 256 regions, or reads a batch).
+# and k: at most k reads a step (a batch's regions: run.bend's nreg,
+# at most k (k = 0 is 1) and never more than the input's ceil(|z| / cs), so
+# no position wraps), and 2 fuel_of(|z|) + k steps (fuel_of(|z|) = 65538 |z|
+# + 8 bounds the chain's steps, as for adv; a step that is not one of those
+# passes 256 regions, or reads a batch, and each batch moves on by at least
+# cs >= 64 KiB).
 import Base
 import ../../gzip-frame/reader.bend as Rr
 import ../../deflate/wdrive.bend as Wd
@@ -62,7 +65,8 @@ def dec_go(f: Nat, s: R.Sp, +z: List<&2, U32>, +g: Nat, acc: List<&2, U32>) -> L
         case r:
           (List.reverse(&2, U32, oc_onto(xs, acc)), r)
 
-# the reads a step may ask for: a batch's k regions (k = 0 is 1)
+# the reads a step may ask for: a batch's regions, at most k (k = 0 is 1;
+# run.bend's nreg also caps them at ceil(|z| / cs))
 def dec_rf(+k: U32) -> Nat:
   Nat.add(2n, U32.to_nat(k))
 
