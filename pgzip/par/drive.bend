@@ -86,8 +86,9 @@ type Ends<-z: List<&2, U32>, -s: R.Sp> is Type:
 # output's (created empty first); WIO = byte-words/io.bend, whose fill_at and
 # append_at stop the program with an error on an I/O failure. Bend wants a
 # decreasing recursion, so drive counts its calls down from a fuel f; the
-# tool passes 2^64 (U64.up(64n, 1n)), which no run lives to use up (a drive
-# that did would be a failure, Cut, all the same).
+# tool passes 2^47 (U64.up(47n, 1n): compiled Nats stop below 2^48), which
+# no run lives to use up (a drive that did would be a failure, Cut, all the
+# same).
 #
 #   def emit(xs: List<&1, C.Oc>, +o: String) -> IO(Unit):
 #     match xs:
@@ -116,5 +117,5 @@ type Ends<-z: List<&2, U32>, -s: R.Sp> is Type:
 #       case 1n+g, R.SOut{R.Nx{xs, p, st}}:
 #         IO.bind(Unit, Rr.Rs, emit(xs, o), u => more(st, p, s2 => drive(g, s2, i, o)))
 #
-#   started as drive(U64.up(64n, 1n), R.next(R.start(m, tout, k)), i, o);
+#   started as drive(U64.up(47n, 1n), R.next(R.start(m, tout, k)), i, o);
 #   the exit status from the Rs it returns (0 only for RDone).
