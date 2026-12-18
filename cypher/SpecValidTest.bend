@@ -97,7 +97,7 @@ def dcolumns(items: List<&2, A.CypherReturnItem>, +s: Scope()) -> Maybe<&2, Scop
     case Nil{}:
       Some{Nil{}}
     case +item <> rest:
-      dcolumn(SV.is_star(item), item, s, dcolumns(rest, s))
+      dcolumn(SEM.item_is_star(item), item, s, dcolumns(rest, s))
 
 def dorders(es: List<&2, A.CypherExpr>, +s: Scope(), +pairs: List<&2, SEM.SPair>, +keys: List<&2, String>, +g: Bool) -> Bool:
   match es:

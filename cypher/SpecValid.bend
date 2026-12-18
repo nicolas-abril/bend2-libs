@@ -60,11 +60,6 @@ def Where(-s: Scope(), m: Maybe<&2, A.CypherExpr>) -> Data:
 
 # --- Projections ---------------------------------------------------------------------
 
-def is_star(item: A.CypherReturnItem) -> Bool:
-  match item:
-    case A.cypher_return_item{A.expr_star{}, _, _}: True{}
-    case _: False{}
-
 # the scope after WITH or RETURN: its columns, and with * the names before
 # that no column hides
 def after(star: Bool, +s: Scope(), +cols: Scope()) -> Scope():
@@ -94,9 +89,7 @@ def duplicate_columns(items: List<&2, A.CypherReturnItem>) -> Bool:
   SEM.names_have_duplicate(SEM.item_explicit_names(items))
 
 def agg_flag(aggregating: Bool) -> ST.SAgg:
-  match aggregating:
-    case True{}: ST.sagg_allowed{}
-    case False{}: ST.sagg_forbidden{}
+  Bool.pick(ST.SAgg, aggregating, ST.sagg_allowed{}, ST.sagg_forbidden{})
 
 # an aggregation in ORDER BY of a projection that does not aggregate
 # (ReturnOrderBy2 [14], WithOrderBy2 [25])
@@ -299,7 +292,7 @@ type Rule<-j: Judgment> is Data:
   # *: no column of its own
   ColumnStar{
     -s: Scope(), -item: A.CypherReturnItem, -rest: List<&2, A.CypherReturnItem>, -cols: Scope(),
-    h: {is_star(item) == True{} : Bool},
+    h: {SEM.item_is_star(item) == True{} : Bool},
     e: Rule<columns{s, rest, cols}>,
     of: {j == columns{s, item <> rest, cols} : Judgment},
   }
@@ -307,7 +300,7 @@ type Rule<-j: Judgment> is Data:
   # Pattern1 [22, 23]); its column is its alias, else its text
   ColumnOf{
     -s: Scope(), -item: A.CypherReturnItem, -rest: List<&2, A.CypherReturnItem>, -t: ST.SType, -cols: Scope(),
-    h: {is_star(item) == False{} : Bool},
+    h: {SEM.item_is_star(item) == False{} : Bool},
     e1: S.HasType(s, ST.sagg_allowed{}, SEM.item_expr(item), t),
     e2: Rule<columns{s, rest, cols}>,
     of: {j == columns{s, item <> rest, ST.svar{SEM.item_column(item), t} <> cols} : Judgment},

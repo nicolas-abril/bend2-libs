@@ -375,3 +375,144 @@ def updates_sound(us: List<&2, A.CypherUpdatingClause>, +s: Scope(), +out: Scope
       rbind_k(Scope(), Scope(), SEM.su_one(s, A.clause_remove{items}), next => SEM.su_updates(rest, next), out, SV.Rule<SV.updates{s, A.clause_remove{items} <> rest, out}>, h, +s1 => h1 => h2 =>
         SV.UpdatesMore{s, A.clause_remove{items}, rest, s1, out, one_sound(s, A.clause_remove{items}, s1, {==}, h1), updates_sound(rest, s1, out, h2), {==}})
 
+
+# --- Projections (below) and calls (below) ------------------------------------------------------
+
+def columns_go(c: Bool, +s: Scope(), +item: A.CypherReturnItem, +rest: List<&2, A.CypherReturnItem>, +cols: Scope(),
+  hc: {SEM.item_is_star(item) == c : Bool},
+  h: {SEM.rbind(Scope(), Scope(), SEM.item_svar(c, s, item), head => SEM.rbind(Scope(), Scope(), SEM.items_svars(s, rest), more => R.eval_ok{List.append(&2, ST.SVar, head, more)})) == R.eval_ok{cols} : R.CypherEval<Scope()>},
+  ih: @more: Scope() -> @hm: {SEM.items_svars(s, rest) == R.eval_ok{more} : R.CypherEval<Scope()>} -> SV.Rule<SV.columns{s, rest, more}>
+) -> SV.Rule<SV.columns{s, item <> rest, cols}>:
+  match c:
+    case True{}:
+      rbind_k(Scope(), Scope(), SEM.items_svars(s, rest), more => R.eval_ok{List.append(&2, ST.SVar, Nil{}, more)}, cols, SV.Rule<SV.columns{s, item <> rest, cols}>, h, +more => hm => he =>
+        SV.ColumnStar{s, item, rest, cols, hc, ih(cols, ok_eq(Scope(), SEM.items_svars(s, rest), more, cols, hm, ok_inj(Scope(), more, cols, he))), {==}})
+    case False{}:
+      rbind_k(Scope(), Scope(), SEM.item_svar(False{}, s, item), head => SEM.rbind(Scope(), Scope(), SEM.items_svars(s, rest), more => R.eval_ok{List.append(&2, ST.SVar, head, more)}), cols, SV.Rule<SV.columns{s, item <> rest, cols}>, h, +head => hh => hf =>
+        rbind_k(ST.SType, Scope(), SEM.sx_value(s, ST.sagg_allowed{}, SEM.item_expr(item)), t => R.eval_ok{[ST.svar{SEM.item_column(item), t}]}, head, SV.Rule<SV.columns{s, item <> rest, cols}>, hh, +t => ht => +hhd =>
+          rbind_k(Scope(), Scope(), SEM.items_svars(s, rest), more => R.eval_ok{List.append(&2, ST.SVar, head, more)}, cols, SV.Rule<SV.columns{s, item <> rest, cols}>, hf, +more => hm => he =>
+            out_eq(z => SV.columns{s, item <> rest, z}, ST.svar{SEM.item_column(item), t} <> more, cols,
+              Equal.trans(Scope(), ST.svar{SEM.item_column(item), t} <> more, List.append(&2, ST.SVar, head, more), cols,
+                Equal.cong(Scope(), Scope(), z => List.append(&2, ST.SVar, z, more), [ST.svar{SEM.item_column(item), t}], head, ok_inj(Scope(), [ST.svar{SEM.item_column(item), t}], head, hhd)),
+                ok_inj(Scope(), List.append(&2, ST.SVar, head, more), cols, he)),
+              SV.ColumnOf{s, item, rest, t, more, hc, SL.check_sound(SEM.item_expr(item), s, ST.sagg_allowed{}, t, ht), ih(more, hm), {==}}))))
+
+def columns_sound(+s: Scope(), items: List<&2, A.CypherReturnItem>, +cols: Scope(), h: {SEM.items_svars(s, items) == R.eval_ok{cols} : R.CypherEval<Scope()>}) -> SV.Rule<SV.columns{s, items, cols}>:
+  match items:
+    case Nil{}:
+      out_eq(z => SV.columns{s, Nil{}, z}, Nil{}, cols, ok_inj(Scope(), Nil{}, cols, h), SV.ColumnsEnd{s, {==}})
+    case +item <> +rest:
+      columns_go(SEM.item_is_star(item), s, item, rest, cols, {==}, h, more => hm => columns_sound(s, rest, more, hm))
+
+def orders_sound(+s: Scope(), +pairs: List<&2, SEM.SPair>, +keys: List<&2, String>, +g: Bool, es: List<&2, A.CypherExpr>, t: ST.SType, h: {SEM.order_check(s, pairs, keys, g, es) == R.eval_ok{t} : R.CypherEval<ST.SType>}) -> SV.Rule<SV.orders{s, pairs, keys, g, es}>:
+  match es:
+    case Nil{}:
+      SV.OrdersEnd{s, pairs, keys, g, {==}}
+    case +e <> +rest:
+      pick_err_k(ST.SType, Bool.and(Bool.not(g), SEM.expr_has_aggregate(e)), SEM.serr("InvalidAggregation"), SEM.sbind(SEM.sx_value(s, Bool.pick(ST.SAgg, g, ST.sagg_allowed{}, ST.sagg_forbidden{}), SEM.rewrite_projected(e, pairs, True{})), t1 => Bool.pick(R.CypherEval<ST.SType>, Bool.or(Bool.not(g), SEM.grouping_ok(keys, e)), SEM.order_check(s, pairs, keys, g, rest), R.eval_error{SEM.serr("AmbiguousAggregationExpression")})), t, SV.Rule<SV.orders{s, pairs, keys, g, e <> rest}>, h, h1 => h2 =>
+        SP.bind_k(SEM.sx_value(s, Bool.pick(ST.SAgg, g, ST.sagg_allowed{}, ST.sagg_forbidden{}), SEM.rewrite_projected(e, pairs, True{})), t1 => Bool.pick(R.CypherEval<ST.SType>, Bool.or(Bool.not(g), SEM.grouping_ok(keys, e)), SEM.order_check(s, pairs, keys, g, rest), R.eval_error{SEM.serr("AmbiguousAggregationExpression")}), t, SV.Rule<SV.orders{s, pairs, keys, g, e <> rest}>, h2, +u => hu => h3 =>
+          pick_ok_k(ST.SType, Bool.or(Bool.not(g), SEM.grouping_ok(keys, e)), SEM.order_check(s, pairs, keys, g, rest), SEM.serr("AmbiguousAggregationExpression"), t, SV.Rule<SV.orders{s, pairs, keys, g, e <> rest}>, h3, hg => h4 =>
+            SV.OrderOne{s, pairs, keys, g, e, rest, u, h1, SL.check_sound(SEM.rewrite_projected(e, pairs, True{}), s, SV.agg_flag(g), u, hu), hg, orders_sound(s, pairs, keys, g, rest, t, h4), {==}})))
+
+def pwhere_sound(+s: Scope(), +pairs: List<&2, SEM.SPair>, w: Maybe<&2, A.CypherExpr>, t: ST.SType, h: {SEM.projection_where_check(s, pairs, w) == R.eval_ok{t} : R.CypherEval<ST.SType>}) -> SV.Where(s, SV.where_of(pairs, w)):
+  match w:
+    case None{}:
+      Unit{}
+    case Some{e}:
+      where_sound(s, Some{SEM.rewrite_projected(e, pairs, True{})}, t, h)
+
+def count_sound(m: Maybe<&2, A.CypherExpr>, -t: ST.SType, h: {SEM.count_expr_check(m) == R.eval_ok{t} : R.CypherEval<ST.SType>}) -> {SV.count_ok(m) == True{} : Bool}:
+  %Equal.sym(R.CypherEval<ST.SType>, SEM.count_expr_check(m), R.eval_ok{t}, h) : {SV.is_ok(_) == True{} : Bool}
+  {==}
+
+# the tail of sproj_after, from its WHERE on
+def pa_tail(+items: List<&2, A.CypherReturnItem>, +is_with: Bool, +post: Scope()) -> R.CypherEval<Scope()>:
+  Bool.pick(R.CypherEval<Scope()>, Bool.and(is_with, SEM.items_unaliased(items)), R.eval_error{SEM.serr("NoExpressionAlias")}, Bool.pick(R.CypherEval<Scope()>, SEM.names_have_duplicate(SEM.item_explicit_names(items)), R.eval_error{SEM.serr("ColumnNameConflict")}, R.eval_ok{post}))
+
+def pa_where(+vis: Scope(), +pairs: List<&2, SEM.SPair>, +w: Maybe<&2, A.CypherExpr>, +items: List<&2, A.CypherReturnItem>, +is_with: Bool, +post: Scope()) -> R.CypherEval<Scope()>:
+  SEM.rbind(ST.SType, Scope(), SEM.projection_where_check(vis, pairs, w), t4 => pa_tail(items, is_with, post))
+
+def pa_limit(+limit: Maybe<&2, A.CypherExpr>, +vis: Scope(), +pairs: List<&2, SEM.SPair>, +w: Maybe<&2, A.CypherExpr>, +items: List<&2, A.CypherReturnItem>, +is_with: Bool, +post: Scope()) -> R.CypherEval<Scope()>:
+  SEM.rbind(ST.SType, Scope(), SEM.count_expr_check(limit), t3 => pa_where(vis, pairs, w, items, is_with, post))
+
+def pa_skip(+skip: Maybe<&2, A.CypherExpr>, +limit: Maybe<&2, A.CypherExpr>, +vis: Scope(), +pairs: List<&2, SEM.SPair>, +w: Maybe<&2, A.CypherExpr>, +items: List<&2, A.CypherReturnItem>, +is_with: Bool, +post: Scope()) -> R.CypherEval<Scope()>:
+  SEM.rbind(ST.SType, Scope(), SEM.count_expr_check(skip), t2 => pa_limit(limit, vis, pairs, w, items, is_with, post))
+
+def after_sound(+s: Scope(), +items: List<&2, A.CypherReturnItem>, +distinct: Bool, +w: Maybe<&2, A.CypherExpr>, +order: List<&2, A.CypherSortItem>, +skip: Maybe<&2, A.CypherExpr>, +limit: Maybe<&2, A.CypherExpr>, +is_with: Bool, +post: Scope(), +out: Scope(), -P: Type,
+  h: {SEM.sproj_after(s, items, distinct, w, order, skip, limit, is_with, SEM.items_have_aggregate(items), post) == R.eval_ok{out} : R.CypherEval<Scope()>},
+  k: @h1: {SV.ambiguous(SEM.items_have_aggregate(items), items) == False{} : Bool}
+    -> @e2: SV.Rule<SV.orders{SV.visible(SEM.items_have_aggregate(items), distinct, post, s), SEM.item_pairs(items), List.append(&2, String, SEM.grouping_keys(items), SEM.scope_names(post)), SEM.items_have_aggregate(items), SEM.order_exprs(order)}>
+    -> @h2: {SV.count_ok(skip) == True{} : Bool}
+    -> @h3: {SV.count_ok(limit) == True{} : Bool}
+    -> @e3: SV.Where(SV.visible(SEM.items_have_aggregate(items), distinct, post, s), SV.where_of(SEM.item_pairs(items), w))
+    -> @h4: {SV.unaliased(is_with, items) == False{} : Bool}
+    -> @h5: {SV.duplicate_columns(items) == False{} : Bool}
+    -> @ho: {post == out : Scope()}
+    -> P
+) -> P:
+  pick_err_k(Scope(), SV.ambiguous(SEM.items_have_aggregate(items), items), SEM.serr("AmbiguousAggregationExpression"),
+    SEM.rbind(ST.SType, Scope(), SEM.order_check(SV.visible(SEM.items_have_aggregate(items), distinct, post, s), SEM.item_pairs(items), List.append(&2, String, SEM.grouping_keys(items), SEM.scope_names(post)), SEM.items_have_aggregate(items), SEM.order_exprs(order)), t1 => pa_skip(skip, limit, SV.visible(SEM.items_have_aggregate(items), distinct, post, s), SEM.item_pairs(items), w, items, is_with, post)),
+    out, P, h, h1 => hr1 =>
+  rbind_k(ST.SType, Scope(), SEM.order_check(SV.visible(SEM.items_have_aggregate(items), distinct, post, s), SEM.item_pairs(items), List.append(&2, String, SEM.grouping_keys(items), SEM.scope_names(post)), SEM.items_have_aggregate(items), SEM.order_exprs(order)), t1 => pa_skip(skip, limit, SV.visible(SEM.items_have_aggregate(items), distinct, post, s), SEM.item_pairs(items), w, items, is_with, post), out, P, hr1, +t1 => ho => hr2 =>
+  rbind_k(ST.SType, Scope(), SEM.count_expr_check(skip), t2 => pa_limit(limit, SV.visible(SEM.items_have_aggregate(items), distinct, post, s), SEM.item_pairs(items), w, items, is_with, post), out, P, hr2, t2 => hk => hr3 =>
+  rbind_k(ST.SType, Scope(), SEM.count_expr_check(limit), t3 => pa_where(SV.visible(SEM.items_have_aggregate(items), distinct, post, s), SEM.item_pairs(items), w, items, is_with, post), out, P, hr3, t3 => hl => hr4 =>
+  rbind_k(ST.SType, Scope(), SEM.projection_where_check(SV.visible(SEM.items_have_aggregate(items), distinct, post, s), SEM.item_pairs(items), w), t4 => pa_tail(items, is_with, post), out, P, hr4, +t4 => hw => hr5 =>
+  pick_err_k(Scope(), SV.unaliased(is_with, items), SEM.serr("NoExpressionAlias"), Bool.pick(R.CypherEval<Scope()>, SEM.names_have_duplicate(SEM.item_explicit_names(items)), R.eval_error{SEM.serr("ColumnNameConflict")}, R.eval_ok{post}), out, P, hr5, h4 => hr6 =>
+  pick_err_k(Scope(), SV.duplicate_columns(items), SEM.serr("ColumnNameConflict"), R.eval_ok{post}, out, P, hr6, h5 => hr7 =>
+    k(h1,
+      orders_sound(SV.visible(SEM.items_have_aggregate(items), distinct, post, s), SEM.item_pairs(items), List.append(&2, String, SEM.grouping_keys(items), SEM.scope_names(post)), SEM.items_have_aggregate(items), SEM.order_exprs(order), t1, ho),
+      count_sound(skip, t2, hk), count_sound(limit, t3, hl),
+      pwhere_sound(SV.visible(SEM.items_have_aggregate(items), distinct, post, s), SEM.item_pairs(items), w, t4, hw),
+      h4, h5, ok_inj(Scope(), post, out, hr7)))))))))
+
+def proj_sound(+s: Scope(), pr: A.CypherProjection, +is_with: Bool, +out: Scope(), h: {SEM.sproj(s, pr, is_with) == R.eval_ok{out} : R.CypherEval<Scope()>}) -> SV.Rule<SV.projection{s, pr, is_with, out}>:
+  match pr:
+    case A.cypher_projection{+distinct, +items, +w, +order, +skip, +limit}:
+      pick_err_k(Scope(), SV.star_of_nothing(is_with, items, s), SEM.serr("NoVariablesInScope"), SEM.rbind(Scope(), Scope(), SEM.items_svars(s, items), +projected => SEM.sproj_after(s, items, distinct, w, order, skip, limit, is_with, SEM.items_have_aggregate(items), SV.after(SEM.items_have_star(items), s, projected))), out, SV.Rule<SV.projection{s, A.cypher_projection{distinct, items, w, order, skip, limit}, is_with, out}>, h, h0 => h1 =>
+        rbind_k(Scope(), Scope(), SEM.items_svars(s, items), +projected => SEM.sproj_after(s, items, distinct, w, order, skip, limit, is_with, SEM.items_have_aggregate(items), SV.after(SEM.items_have_star(items), s, projected)), out, SV.Rule<SV.projection{s, A.cypher_projection{distinct, items, w, order, skip, limit}, is_with, out}>, h1, +cols => hc => h2 =>
+          after_sound(s, items, distinct, w, order, skip, limit, is_with, SV.after(SEM.items_have_star(items), s, cols), out, SV.Rule<SV.projection{s, A.cypher_projection{distinct, items, w, order, skip, limit}, is_with, out}>, h2, ha => e2 => hk => hl => e3 => hu => hd => ho =>
+            out_eq(z => SV.projection{s, A.cypher_projection{distinct, items, w, order, skip, limit}, is_with, z}, SV.after(SEM.items_have_star(items), s, cols), out, ho,
+              SV.Project{s, distinct, items, w, order, skip, limit, is_with, cols, h0, columns_sound(s, items, cols, hc), ha, e2, hk, hl, e3, hu, hd, {==}}))))
+
+def call_sound(-n: Nat, +ctx: SEM.SCtx, +s: Scope(), call: A.CypherProcedureCall, +out: Scope(), h: {SEM.sc_call(ctx, s, call) == R.eval_ok{out} : R.CypherEval<Scope()>}) -> SV.Rule<SV.clause{n, ctx, s, A.clause_reading{A.clause_call{call}}, out}>:
+  ?TODO
+
+# --- Clauses -----------------------------------------------------------------------------------------
+
+def Hook() -> Type:
+  SEM.SCtx -> Scope() -> List<&2, T.CypherToken> -> R.CypherEval<Scope()>
+
+# what the hook accepts is a subquery valid n deep
+def HookSound(hook: Hook(), -n: Nat) -> Type:
+  @ctx: SEM.SCtx -> @s: Scope() -> @tokens: List<&2, T.CypherToken> -> @out: Scope() -> @h: {hook(ctx, s, tokens) == R.eval_ok{out} : R.CypherEval<Scope()>} -> SV.Rule<SV.clause{n, ctx, s, A.clause_reading{A.clause_subquery{tokens}}, out}>
+
+def match_k(+s: Scope(), +p: A.CypherPattern, +w: Maybe<&2, A.CypherExpr>, +out: Scope(), -P: Type, h: {SEM.sc_match(s, p, w) == R.eval_ok{out} : R.CypherEval<Scope()>}, k: @t: ST.SType -> @e1: S.HasType(s, ST.sagg_forbidden{}, A.expr_exists{p}, t) -> @e2: SV.Rule<SV.binds{s, SEM.smode_match{}, SEM.pattern_binds(p), Nil{}, out}> -> @e3: SV.Where(out, w) -> P) -> P:
+  rbind_k(Scope(), Scope(), SEM.after_type(SEM.sx_value(s, ST.sagg_forbidden{}, A.expr_exists{p}), s), +outer => SEM.sc_match_bound(outer, p, w), out, P, h, +u => hu => hf =>
+    after_k(SEM.sx_value(s, ST.sagg_forbidden{}, A.expr_exists{p}), s, u, P, hu, +t => ht => +hs =>
+      rbind_k(Scope(), Scope(), SEM.bind_go(SEM.pattern_binds(p), SEM.smode_match{}, s, Nil{}), +next => SEM.after_type(SEM.where_check(next, w), next), out, P, at_k(Scope(), Scope(), z => SEM.sc_match_bound(z, p, w), u, s, out, Equal.sym(Scope(), s, u, hs), hf), +v => hv => hw =>
+        after_k(SEM.where_check(v, w), v, out, P, hw, +t2 => hwt => +hvo =>
+          k(t, SL.check_sound(A.expr_exists{p}, s, ST.sagg_forbidden{}, t, ht),
+            out_eq(z => SV.binds{s, SEM.smode_match{}, SEM.pattern_binds(p), Nil{}, z}, v, out, hvo, binds_sound(SEM.pattern_binds(p), SEM.smode_match{}, s, Nil{}, v, hv)),
+            where_sound(out, w, t2, at_k(Scope(), ST.SType, z => SEM.where_check(z, w), v, out, t2, hvo, hwt)))))))
+
+def clause_sound(~hook: Hook(), -n: Nat, hs: HookSound(hook, n), +ctx: SEM.SCtx, +s: Scope(), c: A.CypherQueryClause, +out: Scope(), h: {SEM.sq_clause(~hook, ctx, s, c) == R.eval_ok{out} : R.CypherEval<Scope()>}) -> SV.Rule<SV.clause{n, ctx, s, c, out}>:
+  match c:
+    case A.clause_reading{A.clause_match{o, +p, +w}}:
+      match_k(s, p, w, out, SV.Rule<SV.clause{n, ctx, s, A.clause_reading{A.clause_match{o, p, w}}, out}>, h, t => e1 => e2 => e3 =>
+        SV.Match{n, ctx, s, o, p, w, t, out, e1, e2, e3, {==}})
+    case A.clause_reading{A.clause_mandatory_match{+p, +w}}:
+      match_k(s, p, w, out, SV.Rule<SV.clause{n, ctx, s, A.clause_reading{A.clause_mandatory_match{p, w}}, out}>, h, t => e1 => e2 => e3 =>
+        SV.MandatoryMatch{n, ctx, s, p, w, t, out, e1, e2, e3, {==}})
+    case A.clause_reading{A.clause_unwind{+e, +x}}:
+      rbind_k(ST.SType, Scope(), SEM.sx_value(s, ST.sagg_forbidden{}, e), t => Bool.pick(R.CypherEval<Scope()>, SEM.scope_has(x, s), R.eval_error{SEM.serr("VariableAlreadyBound")}, R.eval_ok{ST.svar{x, ST.st_elem(t)} <> s}), out, SV.Rule<SV.clause{n, ctx, s, A.clause_reading{A.clause_unwind{e, x}}, out}>, h, +t => ht => hp =>
+        pick_err_k(Scope(), SEM.scope_has(x, s), SEM.serr("VariableAlreadyBound"), R.eval_ok{ST.svar{x, ST.st_elem(t)} <> s}, out, SV.Rule<SV.clause{n, ctx, s, A.clause_reading{A.clause_unwind{e, x}}, out}>, hp, hn => ho =>
+          out_eq(z => SV.clause{n, ctx, s, A.clause_reading{A.clause_unwind{e, x}}, z}, ST.svar{x, ST.st_elem(t)} <> s, out, ok_inj(Scope(), ST.svar{x, ST.st_elem(t)} <> s, out, ho),
+            SV.Unwind{n, ctx, s, e, x, t, SL.check_sound(e, s, ST.sagg_forbidden{}, t, ht), has_none(x, s, hn), {==}})))
+    case A.clause_reading{A.clause_with{+pr}}:
+      SV.With{n, ctx, s, pr, out, proj_sound(s, pr, True{}, out, h), {==}}
+    case A.clause_reading{A.clause_call{call}}:
+      call_sound(n, ctx, s, call, out, h)
+    case A.clause_reading{A.clause_subquery{tokens}}:
+      hs(ctx, s, tokens, out, h)
+    case A.clause_updating{+u}:
+      SV.Updating{n, ctx, s, u, out, updates_sound([u], s, out, h), {==}}
