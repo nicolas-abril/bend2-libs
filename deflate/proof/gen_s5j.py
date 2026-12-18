@@ -560,6 +560,7 @@ HXP = ("+hl: {Nat.is_lt(Pk.lenn(" + RSW + "), Lk.Bd(d)) == True{} : Bool}, +hn2:
 HXA = "hl, hn2, hEd, hV, e1"
 
 def sub_rs(t):
+  t = t.replace("(R3)", "(Hb.rk(RSW, 3n, 3n, r))")
   return t.replace("RSW", RSW).replace("EWV", EWV).replace("OUTA", OUTA).replace("X46", X46)
 
 hd = []
@@ -741,9 +742,191 @@ def SLHF(""" + SLPX(SHF, SHP_) + ", " + HXP + """, +fin: Bool, +R: List<&2, Bool
       Bk.BF(z, k, zn, Q, Nat.add(I, Hb.rP(r)), Hb.rC(r), Hb.rbuf(r), Nat.add(I, Hb.rP(""" + R3 + """)), Hb.rC(""" + R3 + """), Hb.rbuf(""" + R3 + """), L, dF1, FL, 288, dF2, FD, 30, fin, hX, hC8, hPa, t2)
 """))
 
+# the dynamic header's six pieces in front of x, nested and flat
+DYP = ["[fin, False{}, True{}]", "S.bitsn(5n, U32.from_nat(Nat.sub(nl, 257n)))", "S.bitsn(5n, U32.from_nat(Nat.sub(nd, 1n)))", "S.bitsn(4n, U32.from_nat(Nat.sub(nc, 4n)))", "St.enccl(nc, 0n, cl)", "St.encr(cl, rle)"]
+def nest(ps, x):
+  for a in reversed(ps):
+    x = "S.app(" + a + ", " + x + ")"
+  return x
+def flat(ps):
+  x = ps[-1]
+  for a in reversed(ps[:-1]):
+    x = "S.app(" + a + ", " + x + ")"
+  return x
+def nst_def(n):
+  vs = ["a%d" % i for i in range(n)]
+  ps = ", ".join("+" + v + ": List<&2, Bool>" for v in vs)
+  lhs = "S.app(" + flat(vs) + ", x)"
+  rhs = nest(vs, "x")
+  if n == 2:
+    body = "RB.app.assoc(a0, a1, x)"
+  else:
+    rest = vs[1:]
+    mid = "S.app(a0, S.app(" + flat(rest) + ", x))"
+    body = ("Equal.trans(List<&2, Bool>, " + lhs + ", " + mid + ", " + rhs + ", RB.app.assoc(a0, " + flat(rest) + ", x), "
+      "Equal.cong(List<&2, Bool>, List<&2, Bool>, w => S.app(a0, w), S.app(" + flat(rest) + ", x), " + nest(rest, "x") + ", NST%d(%s, x)))" % (n - 1, ", ".join(rest)))
+  return "def NST%d(%s, +x: List<&2, Bool>) -> {%s == %s : List<&2, Bool>}:\n  %s\n\n" % (n, ps, lhs, rhs, body)
+hd.append("""
+# a nested prefix is the flat prefix's append
+""" + "".join(nst_def(n) for n in range(2, 7)))
+
+R6 = "Hd.rlR(Hd.ann(rle), RSW, cl, Hd.clr(nc, RSW, Hb.rk(RSW, 4n, 4n, Hb.rk(RSW, 5n, 5n, Hb.rk(RSW, 5n, 5n, Hb.rk(RSW, 3n, 3n, r))))))"
+NU1 = "(U32.from_nat(Nat.sub(nl, 257n)) + 257 : U32)"
+NU2 = "(U32.from_nat(Nat.sub(nd, 1n)) + 1 : U32)"
+T1 = "Hh.Tr(9n, Hd.rlS(Hd.ann(rle), [], 0))"
+T2 = "Hh.Tr(5n, Hh.spf(U32.to_nat(" + NU2 + "), 9n, " + T1 + ", [], U32.to_nat(" + NU1 + ")))"
+SUD = "Ws.SU{" + R6 + ", lit, dst, [], fin, o, fs, ps, 9n, " + T1 + ", " + NU1 + ", 5n, " + T2 + ", " + NU2 + "}"
+WZD = WZ("I", "N", "n", "os", "pos", SUD, "Ws.KL{}")
+DYA = "d, hd, 29n, {==}, RSW, hl, n, hn2, EWV, hEd, r, hr, Q, hQ, fin, nl, nd, nc, cl, rle, lit, dst, rest, hR, hvd, hwd"
+FP = flat(DYP)
+hd.append(sub_rs("""
+# a dynamic block's header: 3 bits, the counts, the code lengths' code and
+# the run lengths; the slice is in the block (its built tables), RT there
+# gives RT here (s5bk's BD)
+def SLHD(""" + SLPX(SHF, SHP_) + ", " + HXP + """, +fin: Bool, +nl: Nat, +nd: Nat, +nc: Nat, +cl: List<&2, Nat>, +rle: List<&2, St.Rt>, +lit: List<&2, Nat>, +dst: List<&2, Nat>, +rest: List<&2, Bool>, +hR: {Nat.is_lt(S.blen(rest), 128n) == False{} : Bool}, +hvd: {Hb.rview(RSW, EWV, r) == """ + nest(DYP, "rest") + """ : List<&2, Bool>}, +hwd: {Hd.dbw(nl, nd, nc, cl, rle, lit, dst, Q) == True{} : Bool}, +h287: {Nat.is_lt(nl, 287n) == True{} : Bool}, +hr16: {St.r16(rle) == True{} : Bool}) -> """ + RTS("I", "L", SHF) + """:
+  match j:
+    case JW{""" + JF + """}:
+      +eqW = Wdy.WDHg(d, hd, 29n, {==}, RSW, hl, n, hn2, EWV, hEd, r, hr, e, os, pos, Q, hQ, fin, nl, nd, nc, cl, rle, lit, dst, rest, hR, hvd, hwd, h287, hr16)
+      +eqA = Equal.trans(W.Wz, """ + SLC_OF(SHF) + """, """ + SHT + """, """ + WZD + """, e1, eqW)
+      +hv2 = DDE(p, """ + AFT(RUN("q", SLC_OF(SHF))) + """, """ + AFT(RUN("q", WZD)) + """, Equal.cong(W.Wz, Wd.Ds, y => """ + AFT(RUN("q", "y")) + """, """ + SLC_OF(SHF) + """, """ + WZD + """, eqA), z, zn, cin, lim, hv)
+      +hr6 = Wdy.WDH.ig(""" + DYA + """)
+      +eR = Wdy.WDH.vg(""" + DYA + """)
+      +hR6 = Equal.trans(Bool, Nat.is_lt(S.blen(Hb.rview(RSW, EWV, """ + R6 + """)), 128n), Nat.is_lt(S.blen(rest), 128n), False{}, Equal.cong(List<&2, Bool>, Bool, x => Nat.is_lt(S.blen(x), 128n), Hb.rview(RSW, EWV, """ + R6 + """), rest, eR), hR)
+      +hP6 = Wr.PIN(RSW, EWV, Hb.rP(""" + R6 + """), Hb.rC(""" + R6 + """), Hb.rbuf(""" + R6 + """), Hb.ri.c33(""" + R6 + """, hr6), hR6)
+      +hvn = Equal.trans(List<&2, Bool>, Hb.rview(RSW, EWV, r), """ + nest(DYP, "rest") + """, """ + nest(DYP, "Hb.rview(RSW, EWV, " + R6 + ")") + """, hvd, Equal.cong(List<&2, Bool>, List<&2, Bool>, x => """ + nest(DYP, "x") + """, rest, Hb.rview(RSW, EWV, """ + R6 + """), Equal.sym(List<&2, Bool>, Hb.rview(RSW, EWV, """ + R6 + """), rest, eR)))
+      +hvw = Equal.trans(List<&2, Bool>, Hb.rview(RSW, EWV, r), """ + nest(DYP, "Hb.rview(RSW, EWV, " + R6 + ")") + """, S.app(""" + FP + """, Hb.rview(RSW, EWV, """ + R6 + """)), hvn, Equal.sym(List<&2, Bool>, S.app(""" + FP + """, Hb.rview(RSW, EWV, """ + R6 + """)), """ + nest(DYP, "Hb.rview(RSW, EWV, " + R6 + ")") + """, NST6(""" + ", ".join(DYP) + """, Hb.rview(RSW, EWV, """ + R6 + """))))
+      +hX = Tr.HT(eof, z, k, I, N, HEO(eof, Nat.is_eq(Nat.add(I, N), Pk.lenn(z)), hE), hzI, Hb.rP(r), Hb.rC(r), Hb.rbuf(r), Wh.HPX(k, eof, N, Hb.rP(r), Nt.nlt.le(Hb.rP(r), EWV, hPw)), Hb.rP(""" + R6 + """), Hb.rC(""" + R6 + """), Hb.rbuf(""" + R6 + """), Wh.HPX(k, eof, N, Hb.rP(""" + R6 + """), Nt.nlt.le(Hb.rP(""" + R6 + """), EWV, hP6)), """ + FP + """, hvw)
+      +ZV6 = S5r.zv(z, k, Nat.add(I, Hb.rP(""" + R6 + """)), Hb.rC(""" + R6 + """), Hb.rbuf(""" + R6 + """))
+      +hXn = Equal.trans(List<&2, Bool>, S5r.zv(z, k, Nat.add(I, Hb.rP(r)), Hb.rC(r), Hb.rbuf(r)), S.app(""" + FP + """, ZV6), """ + nest(DYP, "ZV6") + """, hX, NST6(""" + ", ".join(DYP) + """, ZV6))
+      +hPa = PEZ(eof, z, k, I, N, Hb.rP(r), hzI, hE, hPw)
+      +hPa6 = PEZ(eof, z, k, I, N, Hb.rP(""" + R6 + """), hzI, hE, hP6)
+      +hC6 = C8V(z, k, Nat.add(I, Hb.rP(r)), Hb.rC(r), Hb.rbuf(r), """ + FP + """, Nat.add(I, Hb.rP(""" + R6 + """)), Hb.rC(""" + R6 + """), Hb.rbuf(""" + R6 + """), hX, hC8, hPa, hPa6)
+      +hT1 = Wdy.WDH.tlg(""" + DYA + """)
+      +hT2 = Wdy.WDH.tdg(""" + DYA + """)
+      t = ih(os, pos, """ + SUD + """, Ws.KL{}, L, JW{hn, hi, hzI, hE, hNB, mf, hr6, hat, hO, hC6, hP6, (hT1, hT2), {==}}, hL, hv2, rec)
+      Bk.BD(z, k, zn, Q, Nat.add(I, Hb.rP(r)), Hb.rC(r), Hb.rbuf(r), Nat.add(I, Hb.rP(""" + R6 + """)), Hb.rC(""" + R6 + """), Hb.rbuf(""" + R6 + """), L, 9n, """ + T1 + """, """ + NU1 + """, 5n, """ + T2 + """, """ + NU2 + """, fin, nl, nd, nc, cl, rle, lit, dst, hXn, hwd, h287, hr16, hC8, hPa, t)
+"""))
+
+# the stored header's pieces
+O1 = "So.o1(RSW, Hb.rpos(R3), Hb.rbuf(R3), Hb.rcnt(R3), Hb.rP(R3), Hb.rC(R3))"
+O2 = "So.o2(RSW, Hb.rpos(R3), Hb.rbuf(R3), Hb.rcnt(R3), Hb.rP(R3), Hb.rC(R3))"
+SLN = "So.slen(RSW, Hb.rpos(R3), Hb.rbuf(R3), Hb.rcnt(R3), Hb.rP(R3), Hb.rC(R3))"
+NLN = "U32.and(Rd.mbuf(" + O2 + "), Rd.mask(16n))"
+P2S = "Rd.mP(" + O2 + ")"
+PBS = "S.bitsn(U32.to_nat(U32.mod(Hb.rcnt(R3), 8)), Hb.rbuf(R3))"
+SGS = "S.bbits(So.seg2(RSW, EWV, " + P2S + "))"
+STP = ["[fin, False{}, False{}]", PBS, "S.bitsn(16n, " + SLN + ")", "S.bitsn(16n, " + NLN + ")"]
+BR3 = "D.Br{Arr.AR.toArr(Pk.packr(d, RSW)), Rd.mpos(" + O2 + "), n, 0, 0}"
+RS2 = "Hb.RS{Rd.mpos(" + O2 + "), 0, 0, " + P2S + ", 0n}"
+SH2 = "Ws.SH{" + RS2 + ", o, fs, ps, fin}"
+SS2 = "Ws.SS{Rd.mpos(" + O2 + "), " + P2S + ", [], fin, o, fs, ps, " + SLN + "}"
+ZV2 = "S5r.zv(z, k, Nat.add(I, " + P2S + "), 0n, 0)"
+WHG = "W.wh_go(c, " + BR3 + ", OUTA, pos, " + SLN + ", fin)"
+# the facts both stored cases take
+STF = ("+hi3: {Hb.rinv(" + RS2 + ") == True{} : Bool}, +hP2w: {Nat.is_lt(EWV, " + P2S + ") == False{} : Bool}, "
+  "+hval: {S.val(S.bitsn(16n, " + SLN + ")) == U32.to_nat(" + SLN + ") : Nat}, +hN: {" + NLN + " == U32.xor(" + SLN + ", 65535) : U32}, +hPb: {Nat.is_lt(S.blen(" + PBS + "), 8n) == True{} : Bool}, "
+  "+hv0: {S5r.zv(z, k, Nat.add(I, Hb.rP(r)), Hb.rC(r), Hb.rbuf(r)) == " + nest(STP, ZV2) + " : List<&2, Bool>}, +hPa: {Nat.is_lt(Nat.add(Pk.lenn(Lk.rev_onto(z, [])), k), Nat.add(I, Hb.rP(r))) == False{} : Bool}, +hPa2: {Nat.is_lt(Nat.add(Pk.lenn(Lk.rev_onto(z, [])), k), Nat.add(I, " + P2S + ")) == False{} : Bool}")
+STA = "hi3, hP2w, hval, hN, hPb, hv0, hPa, hPa2"
+hd.append(sub_rs("""
+# a 16-bit value with no higher bits reads back
+def V16(+x: U32, +hz: {U32.shrn(x, 16n) == 0 : U32}) -> {S.val(S.bitsn(16n, x)) == U32.to_nat(x) : Nat}:
+  Equal.trans(Nat, S.val(S.bitsn(16n, x)), S.val(S.app(S.bitsn(16n, x), S.zeros(16n))), U32.to_nat(x),
+    Equal.sym(Nat, S.val(S.app(S.bitsn(16n, x), S.zeros(16n))), S.val(S.bitsn(16n, x)), RB.val.zeros(S.bitsn(16n, x), 16n)),
+    Equal.trans(Nat, S.val(S.app(S.bitsn(16n, x), S.zeros(16n))), S.val(S.bitsn(32n, x)), U32.to_nat(x),
+      Equal.cong(List<&2, Bool>, Nat, l => S.val(l), S.app(S.bitsn(16n, x), S.zeros(16n)), S.bitsn(32n, x), Equal.sym(List<&2, Bool>, S.bitsn(Nat.add(16n, 16n), x), S.app(S.bitsn(16n, x), S.zeros(16n)), RB.hi(16n, 16n, x, hz))),
+      RB.val.u32(x)))
+
+# a stored header read, NLEN right: LEN 0 goes to the next header (s5bk's
+# BSZ), else to the bytes (BSH)
+def SLHT.g(c: Bool, """ + SLPX(SHF, SHP_) + ", " + HXP + """, +fin: Bool, """ + STF + """, +ec: {U32.is_eq(""" + SLN + """, 0) == c : Bool}, +eo: {""" + SLC_OF(SHF) + """ == """ + WHG + """ : W.Wz}) -> """ + RTS("I", "L", SHF) + """:
+  match c:
+    case True{}:
+      match j:
+        case JW{""" + JF + """}:
+          +hv2 = DDE(p, """ + AFT(RUN("q", SLC_OF(SHF))) + """, """ + AFT(RUN("q", WZ("I", "N", "n", "os", "pos", SH2, "Ws.KL{}"))) + """, Equal.cong(W.Wz, Wd.Ds, y => """ + AFT(RUN("q", "y")) + """, """ + SLC_OF(SHF) + """, """ + WZ("I", "N", "n", "os", "pos", SH2, "Ws.KL{}") + """, eo), z, zn, cin, lim, hv)
+          t = ih(os, pos, """ + SH2 + """, Ws.KL{}, L, JW{hn, hi, hzI, hE, hNB, mf, hi3, hat, hO, {==}, hP2w, {==}, {==}}, hL, hv2, rec)
+          Bk.BSZ(z, k, zn, Q, Nat.add(I, Hb.rP(r)), Hb.rC(r), Hb.rbuf(r), Nat.add(I, """ + P2S + """), L, fin, """ + SLN + """, """ + NLN + """, """ + PBS + """, Nt.ueq(""" + SLN + """, 0, ec), hval, hN, hPb, hv0, hC8, hPa, hPa2, t)
+    case False{}:
+      match j:
+        case JW{""" + JF + """}:
+          +hv2 = DDE(p, """ + AFT(RUN("q", SLC_OF(SHF))) + """, """ + AFT(RUN("q", WZ("I", "N", "n", "os", "pos", SS2, "Ws.KL{}"))) + """, Equal.cong(W.Wz, Wd.Ds, y => """ + AFT(RUN("q", "y")) + """, """ + SLC_OF(SHF) + """, """ + WZ("I", "N", "n", "os", "pos", SS2, "Ws.KL{}") + """, eo), z, zn, cin, lim, hv)
+          t = ih(os, pos, """ + SS2 + """, Ws.KL{}, L, JW{hn, hi, hzI, hE, hNB, mf, hi3, hat, hO, {==}, hP2w, ec, {==}}, hL, hv2, rec)
+          Bk.BSH(z, k, zn, Q, Nat.add(I, Hb.rP(r)), Hb.rC(r), Hb.rbuf(r), Nat.add(I, """ + P2S + """), L, fin, """ + SLN + """, """ + NLN + """, """ + PBS + """, hval, hN, hPb, hv0, hC8, hPa, hPa2, t)
+
+# the stored header past its 3 bits: NLEN wrong (bad) or right
+def SLHT.s(""" + SLPX(SHF, SHP_) + ", " + HXP + """, +fin: Bool, +R: List<&2, Bool>, +hR: {Nat.is_lt(S.blen(R), 128n) == False{} : Bool}, +hes: {""" + SHT + """ == W.wh_stored(D.br_bitsx(16n, D.br_align(Hb.BR(d, RSW, n, """ + R3 + """))), OUTA, pos, fin) : W.Wz}, +hr3: {Hb.rinv(""" + R3 + """) == True{} : Bool}, +hR3: {Nat.is_lt(S.blen(Hb.rview(RSW, EWV, """ + R3 + """)), 128n) == False{} : Bool}, +eR: {R == Hb.rview(RSW, EWV, """ + R3 + """) : List<&2, Bool>}, +hvb: {Hb.rview(RSW, EWV, r) == S.app([fin, False{}, False{}], R) : List<&2, Bool>}, sd: Sh1.SD<""" + SLN + """, """ + NLN + """, """ + BR3 + """, OUTA, pos, fin, W.wh_stored(D.br_bitsx(16n, D.br_align(Hb.BR(d, RSW, n, """ + R3 + """))), OUTA, pos, fin)>) -> """ + RTS("I", "L", SHF) + """:
+  match j:
+    case JW{""" + JF + """}:
+      match sd:
+        case Sh1.SBad{+hN, +he2}:
+          +eb = Equal.trans(W.Wz, """ + SLC_OF(SHF) + """, """ + SHT + """, W.bad(""" + BR3 + """, OUTA, pos), e1, Equal.trans(W.Wz, """ + SHT + """, W.wh_stored(D.br_bitsx(16n, D.br_align(Hb.BR(d, RSW, n, """ + R3 + """))), OUTA, pos, fin), W.bad(""" + BR3 + """, OUTA, pos), hes, he2))
+          Sh.BADR(""" + RTS("I", "L", SHF) + """, q, p, """ + BR3 + """, OUTA, pos, inb, eof, z, zn, cin, ss, base, acc, lim, DDE(p, """ + AFT(RUN("q", SLC_OF(SHF))) + """, """ + AFT(RUN("q", "W.bad(" + BR3 + ", OUTA, pos)")) + """, Equal.cong(W.Wz, Wd.Ds, y => """ + AFT(RUN("q", "y")) + """, """ + SLC_OF(SHF) + """, W.bad(""" + BR3 + """, OUTA, pos), eb), z, zn, cin, lim, hv))
+        case Sh1.SOk{+hN, +he2}:
+          +eo = Equal.trans(W.Wz, """ + SLC_OF(SHF) + """, """ + SHT + """, """ + WHG.replace("W.wh_go(c,", "W.wh_go(U32.is_eq(" + SLN + ", 0),") + """, e1, Equal.trans(W.Wz, """ + SHT + """, W.wh_stored(D.br_bitsx(16n, D.br_align(Hb.BR(d, RSW, n, """ + R3 + """))), OUTA, pos, fin), """ + WHG.replace("W.wh_go(c,", "W.wh_go(U32.is_eq(" + SLN + ", 0),") + """, hes, he2))
+          +ev = Sh1.SST.v(RSW, EWV, """ + R3 + """, hr3, hR3)
+          +hvn = Equal.trans(List<&2, Bool>, Hb.rview(RSW, EWV, r), S.app([fin, False{}, False{}], R), """ + nest(STP, SGS) + """, hvb, Equal.cong(List<&2, Bool>, List<&2, Bool>, x => S.app([fin, False{}, False{}], x), R, """ + nest(STP[1:], SGS) + """, Equal.trans(List<&2, Bool>, R, Hb.rview(RSW, EWV, """ + R3 + """), """ + nest(STP[1:], SGS) + """, eR, ev)))
+          +hvw = Equal.trans(List<&2, Bool>, Hb.rview(RSW, EWV, r), """ + nest(STP, SGS) + """, S.app(""" + flat(STP) + """, """ + SGS + """), hvn, Equal.sym(List<&2, Bool>, S.app(""" + flat(STP) + """, """ + SGS + """), """ + nest(STP, SGS) + """, NST4(""" + ", ".join(STP) + """, """ + SGS + """)))
+          +sb = Sh1.SST.b(29n, RSW, EWV, hEd, """ + R3 + """, hr3, hR3)
+          +a1 = Sh1.SST.a(RSW, """ + R3 + """)
+          +adv2 = Rd.rbx.adv(RSW, Rd.mpos(""" + O1 + """), U32.shrn(Rd.mbuf(""" + O1 + """), 16n), (Rd.mcnt(""" + O1 + """) - U32.from_nat(16n) : U32), 16n, Rd.mP(""" + O1 + """), Nat.sub(Rd.mC(""" + O1 + """), 16n))
+          +hP2E = Nt.le.trans(""" + P2S + """, Nat.add(4n, Rd.mP(""" + O1 + """)), EWV, adv2, Nt.le.trans(Nat.add(4n, Rd.mP(""" + O1 + """)), Nat.add(8n, Hb.rP(""" + R3 + """)), EWV, a1, sb))
+          +hP2w = Nt.le.nlt(""" + P2S + """, EWV, hP2E)
+          +hX = Tr.HT(eof, z, k, I, N, HEO(eof, Nat.is_eq(Nat.add(I, N), Pk.lenn(z)), hE), hzI, Hb.rP(r), Hb.rC(r), Hb.rbuf(r), Wh.HPX(k, eof, N, Hb.rP(r), Nt.nlt.le(Hb.rP(r), EWV, hPw)), """ + P2S + """, 0n, 0, Wh.HPX(k, eof, N, """ + P2S + """, hP2E), """ + flat(STP) + """, hvw)
+          +hv0 = Equal.trans(List<&2, Bool>, S5r.zv(z, k, Nat.add(I, Hb.rP(r)), Hb.rC(r), Hb.rbuf(r)), S.app(""" + flat(STP) + """, """ + ZV2 + """), """ + nest(STP, ZV2) + """, hX, NST4(""" + ", ".join(STP) + """, """ + ZV2 + """))
+          +hPa = PEZ(eof, z, k, I, N, Hb.rP(r), hzI, hE, hPw)
+          +hPa2 = PEZ(eof, z, k, I, N, """ + P2S + """, hzI, hE, hP2w)
+          +hpo = Sh1.SST.p(29n, {==}, RSW, EWV, hEd, """ + R3 + """, hr3, hR3)
+          +hi3 = Hb.ri.mk(""" + RS2 + """, hpo, {==}, {==}, {==})
+          +hval = V16(""" + SLN + """, Fv.MKZ(Rd.mbuf(""" + O1 + """), 16n, 16n, {==}))
+          +hPb = Equal.trans(Bool, Nat.is_lt(S.blen(""" + PBS + """), 8n), Nat.is_lt(U32.to_nat(U32.mod(Hb.rcnt(""" + R3 + """), 8)), 8n), True{}, Equal.cong(Nat, Bool, x => Nat.is_lt(x, 8n), S.blen(""" + PBS + """), U32.to_nat(U32.mod(Hb.rcnt(""" + R3 + """), 8)), RB.bits.len(U32.to_nat(U32.mod(Hb.rcnt(""" + R3 + """), 8)), Hb.rbuf(""" + R3 + """))), Fh.PAD8(Hb.rcnt(""" + R3 + """)))
+          SLHT.g(U32.is_eq(""" + SLN + """, 0), q, p, """ + GAX + """, I, N, n, inb, eof, ss, base, acc, os, pos, r, o, fs, ps, L, JW{hn, hi, hzI, hE, hNB, mf, hr, hat, hO, hC8, hPw, hx, hk}, hL, hv, rec, ih, """ + HXA + """, fin, hi3, hP2w, hval, Nt.ueq(""" + NLN + """, U32.xor(""" + SLN + """, 65535), hN), hPb, hv0, hPa, hPa2, {==}, eo)
+
+# a stored block's header: 3 bits, the pad to a byte, LEN, NLEN; NLEN
+# wrong: the slice is bad (s5sh's BADR)
+def SLHT(""" + SLPX(SHF, SHP_) + ", " + HXP + """, +fin: Bool, +R: List<&2, Bool>, +hR: {Nat.is_lt(S.blen(R), 128n) == False{} : Bool}, +hvs: {Hb.rview(RSW, EWV, r) == S.app(S.bitsn(3n, D.b2u(fin)), R) : List<&2, Bool>}, +hes: {""" + SHT + """ == W.wh_stored(D.br_bitsx(16n, D.br_align(Hb.BR(d, RSW, n, """ + R3 + """))), OUTA, pos, fin) : W.Wz}) -> """ + RTS("I", "L", SHF) + """:
+  match j:
+    case JW{""" + JF + """}:
+      +h128 = V6.GE.tr(S.blen(Hb.rview(RSW, EWV, r)), X46, 128n, hV, {==})
+      +h131 = V6.GE.tr(S.blen(Hb.rview(RSW, EWV, r)), X46, 131n, hV, {==})
+      +hr3 = Sh1.SHB.ig(d, hd, 29n, {==}, RSW, hl, n, hn2, EWV, hEd, r, hr, h131)
+      +hvb = Equal.trans(List<&2, Bool>, Hb.rview(RSW, EWV, r), S.app(S.bitsn(3n, D.b2u(fin)), R), S.app([fin, False{}, False{}], R), hvs, Equal.cong(List<&2, Bool>, List<&2, Bool>, x => S.app(x, R), S.bitsn(3n, D.b2u(fin)), [fin, False{}, False{}], Wh.b2u.b3(fin)))
+      +eR = Tr.HV3(RSW, EWV, r, hr, h128, fin, False{}, False{}, R, hvb)
+      +hR3 = Equal.trans(Bool, Nat.is_lt(S.blen(Hb.rview(RSW, EWV, """ + R3 +""")), 128n), Nat.is_lt(S.blen(R), 128n), False{}, Equal.cong(List<&2, Bool>, Bool, x => Nat.is_lt(S.blen(x), 128n), Hb.rview(RSW, EWV, """ + R3 + """), R, Equal.sym(List<&2, Bool>, R, Hb.rview(RSW, EWV, """ + R3 + """), eR)), hR)
+      SLHT.s(q, p, """ + GAX + """, I, N, n, inb, eof, ss, base, acc, os, pos, r, o, fs, ps, L, JW{hn, hi, hzI, hE, hNB, mf, hr, hat, hO, hC8, hPw, hx, hk}, hL, hv, rec, ih, """ + HXA + """, fin, R, hR, hes, hr3, hR3, eR, hvb, Sh1.SSTg(d, hd, 29n, {==}, RSW, hl, n, hn2, EWV, hEd, """ + R3 + """, hr3, hR3, OUTA, pos, fin))
+"""))
+
+SLA = "q, p, " + GAX + ", I, N, n, inb, eof, ss, base, acc, os, pos, r, o, fs, ps, L, j, hL, hv, rec, ih"
+hd.append(sub_rs("""
+# the header's four answers (sh4's S3T)
+def SLHB.t(""" + SLPX(SHF, SHP_) + ", " + HXP + """, x: Sh4.S3T<d, RSW, n, EWV, r, Q, OUTA, pos, """ + SHT + """>) -> """ + RTS("I", "L", SHF) + """:
+  match x:
+    case Sh4.TBad{br, +hbd}:
+      +eb = Equal.trans(W.Wz, """ + SLC_OF(SHF) + """, """ + SHT + """, W.bad(br, OUTA, pos), e1, hbd)
+      Sh.BADR(""" + RTS("I", "L", SHF) + """, q, p, br, OUTA, pos, inb, eof, z, zn, cin, ss, base, acc, lim, DDE(p, """ + AFT(RUN("q", SLC_OF(SHF))) + """, """ + AFT(RUN("q", "W.bad(br, OUTA, pos)")) + """, Equal.cong(W.Wz, Wd.Ds, y => """ + AFT(RUN("q", "y")) + """, """ + SLC_OF(SHF) + """, W.bad(br, OUTA, pos), eb), z, zn, cin, lim, hv))
+    case Sh4.TSto{+fin, +R, +hR, +hvs, +hes}:
+      SLHT(""" + SLA + ", " + HXA + """, fin, R, hR, hvs, hes)
+    case Sh4.TFix{+fin, +R, +hR, +hv3}:
+      SLHF(""" + SLA + ", " + HXA + """, fin, R, hR, hv3)
+    case Sh4.TDyn{+fin, +nl, +nd, +nc, +cl, +rle, +lit, +dst, +rest, +hR, +hvd, +hwd, +h287, +hr16}:
+      SLHD(""" + SLA + ", " + HXA + """, fin, nl, nd, nc, cl, rle, lit, dst, rest, hR, hvd, hwd, h287, hr16)
+
+# Exported: a header with its budget (at least 1 byte at the input's end,
+# else 1024 past the reader): the view holds a whole header (VLH)
+def SLHB(""" + SLPX(SHF, SHP_) + """, +hb: {""" + BUDG + """ == True{} : Bool}) -> """ + RTS("I", "L", SHF) + """:
+  match j:
+    case JW{""" + JF + """}:
+      +hl = HLW(z, I, N, d, hzI, hNB)
+      +hn2 = Equal.trans(Nat, U32.to_nat(n), N, Pk.lenn(RSW), hn, Equal.sym(Nat, Pk.lenn(RSW), N, Wr.wlen(z, I, N, hzI)))
+      +hEd = HEW(eof, k, N, d, hd29, ek, hNB)
+      +h8 = Fcl.HN8(N, d, h2, Equal.trans(Bool, Nat.is_lt(Nat.add(N, 17n), 1n+Lk.Bd(d)), Nat.is_lt(Nat.add(17n, N), 1n+Lk.Bd(d)), True{}, Equal.cong(Nat, Bool, x => Nat.is_lt(x, 1n+Lk.Bd(d)), Nat.add(N, 17n), Nat.add(17n, N), Nt.add.comm(N, 17n)), hNB))
+      +hV = VLH(eof, z, I, N, n, hn, r, hr, k, ek, h8, hb)
+      +e1 = Equal.cong(Bool, W.Wz, c => W.sl_head(c, Hb.BR(d, RSW, n, r), OUTA, pos), """ + BUDG + """, True{}, hb)
+      SLHB.t(""" + SLA.replace(", j,", ", JW{hn, hi, hzI, hE, hNB, mf, hr, hat, hO, hC8, hPw, hx, hk},") + """, hl, hn2, hEd, hV, e1, Sh4.S3Hg(d, hd, 29n, {==}, RSW, hl, n, hn2, EWV, hEd, r, hr, Q, hQ, 320n, {==}, hV, OUTA, pos))
+"""))
+
 def gen_hd():
   h = SH_HEAD.replace("# Soundness S5, the slice steps (PROOF-PLAN xsd 26): one slice from a live", "# Soundness S5, a header slice with its budget (PROOF-PLAN xsd 27): one slice from a live")
-  h = h.replace("import ./s5j.bend as J", "import ./s5j.bend as J\nimport ./s5sh.bend as Sh\nimport ./s5tr.bend as Tr\nimport ./sv6.bend as V6\nimport ./sh1.bend as Sh1\nimport ./sh3.bend as Sh3\nimport ./sh4.bend as Sh4\nimport ./fhd.bend as Fh\nimport ./wdyn.bend as Wdy\nimport ./wslice.bend as Wsl\nimport ./fcall.bend as Fcl\nimport ./decoder.bend as Dc\nimport ./dsz.bend as Z")
+  h = h.replace("import ./s5j.bend as J", "import ./s5j.bend as J\nimport ./s5sh.bend as Sh\nimport ./s5tr.bend as Tr\nimport ./sv6.bend as V6\nimport ./sh1.bend as Sh1\nimport ./sh3.bend as Sh3\nimport ./sh4.bend as Sh4\nimport ./fhd.bend as Fh\nimport ./wdyn.bend as Wdy\nimport ./wslice.bend as Wsl\nimport ./fcall.bend as Fcl\nimport ./decoder.bend as Dc\nimport ./dsz.bend as Z\nimport ./header.bend as Hh\nimport ./hdyn.bend as Hd\nimport ./rbits.bend as RB\nimport ./reader.bend as Rd\nimport ./stored.bend as So\nimport ./fview.bend as Fv")
   return h + qj("".join(hd))
 
 import sys
