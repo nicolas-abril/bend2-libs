@@ -950,6 +950,38 @@ far induction tracks only the position and ends in D.bad or past n; with
 B0 = Bd(d) >= n + 17 the bits taken exceed 8n + 55, so S5's at <= |z|
 (dw_end) refutes done. Then S5 and window_sound (xsd 1's text).
 
+xsd 20: sf4c / sf5c done (pushed 012d641; stock deflate gate 79 s).
+fnear2.bend (hand-written): NR81 (near with |Y| >= 81), NSE / NSN (a
+token of at most 48 bits off Y ++ byt leaves Y's suffix, still near),
+TOK (the checked step's token on the input list's view W = Y ++ byt(rs)
+is the cyclic view's too: Vb = a ++ (suf(|a|, Y) ++ byt(cy))), ALE,
+RLXK (RLX for any K), LL20 / DL28 (a length's code + extra <= 20 bits,
+a distance's <= 28). gen_sf4.py c > sf4c.bend: G3 takes the split (c =
+|Y| < 81, hc) as parameters (no G3C: mutual recursion fails), carries Y
+and eY, stops in LFar{ts, Vf, q, Y, .., eY, hY: |Y| < 81, st: Flc.STT}
+(the loop state as it is), and LBad carries NR81. gen_sf5.py c >
+sf5c.bend: G4K / G4D move the exit to rs by fnear's XF (Y3 = Y less the
+length for the distance), run CSDg / DSDg there and refute each token
+on the cyclic view by TOK + RLB / REB / RCB / DWX; FFar passes LFar on;
+G4F (CYC) takes Y / eY. sf4.bend / sf5.bend unchanged (generators emit
+them byte-identical); the CYC outputs keep only differing defs
+(cycgen.reuse). Checker lesson: a match on a parameter after a match on
+an earlier one fails with an empty error: use one multi-match (`match p
+c:`); a G4B whose NR81 parameter followed the GR one failed the same
+way until hN came first.
+Next (d), not started: from FFar the far induction. At LFar the reader
+has taken 8 B0 - |Y| > 8 B0 - 81 bits (eY with the reader's view; PLE).
+To refute done it needs: fl_loop's remaining turns from STT never move
+the reader back (fz steps take bits, fl_out returns at most the buffer's
+whole bytes past 31 bits), and the same across the rest of the run:
+code_stepc / dist_symc, the block's end, the next headers (sl_head),
+stored blocks and, in streaming mode, dw_fill (inb + bp grows by what
+it shifts out). Shape: a position P(z) = inb + bp - bc/8 that every
+slice / drive step keeps or raises, or ends in D.bad; then with B0 =
+Bd(d) >= n + 17, P > n + 6 at LFar and dw_end's U64.le(at, zn) is
+False. The streaming case needs E (the cyclic list's end) past the
+refill: check how cin = 2^(d+2) bounds B0 first.
+
 The end check (xsd 10, for S5): the reader reads zeros past z, so a
 stream cut short whose missing bits are zeros used to end (Wd.run on [75]:
 done at 3, |z| = 1; no S.Inflate<[75], ..> exists). wdrive's dw_end now
