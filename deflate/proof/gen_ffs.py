@@ -49,7 +49,7 @@ import ../deflate.bend as D
 # x is bad, or a plain reader r whose view has c bits less than L0 (c <= K)
 type SR<''' + SRP + ''', -x: D.Cd> is Type:
   SBad{-br: D.Br, he: ''' + eq("x", "D.bad(br, out0, pos0, lit, dst, last)", "D.Cd") + '''}
-  SOk{r: Hb.RS, -out: Array<U32>, +cap: U32, +pos: U32, +done: Bool, +c: Nat, +hi: ''' + isT("Hb.rinv(r)") + ''', +hc: ''' + isT("Nat.is_lt(c, 1n+K)") + ''', +hL: ''' + eq(f"Nat.add(c, {BL(VW('r'))})", "L0", "Nat") + ''', he: ''' + eq("x", "D.Cd{D.Inf{Hb.BR(d, rs, n, r), out, cap, pos, last}, D.Hs{lit, dst}, done}", "D.Cd") + '''}
+  SOk{r: Hb.RS, out: Array<U32>, +cap: U32, +pos: U32, +done: Bool, +c: Nat, +hi: ''' + isT("Hb.rinv(r)") + ''', +hc: ''' + isT("Nat.is_lt(c, 1n+K)") + ''', +hL: ''' + eq(f"Nat.add(c, {BL(VW('r'))})", "L0", "Nat") + ''', he: ''' + eq("x", "D.Cd{D.Inf{Hb.BR(d, rs, n, r), out, cap, pos, last}, D.Hs{lit, dst}, done}", "D.Cd") + '''}
 
 def SR.tr(''' + SRP + ''', -x: D.Cd, -y: D.Cd, +q: ''' + eq("x", "y", "D.Cd") + ''', h: SR<d, rs, n, E, L0, K, out0, pos0, lit, dst, last, y>) -> SR<d, rs, n, E, L0, K, out0, pos0, lit, dst, last, x>:
   match h:
@@ -81,7 +81,7 @@ def LENR(+A: ''' + LB + ''', +R: ''' + LB + ''', +V: ''' + LB + ''', +W: ''' + L
 P(f'''# The distance
 # ------------
 # sv6's DSD: bad, or the copy (a code of <= 15 bits, <= 13 extra)
-def DPa({G}, {T1.replace("+dl1: Nat, +Lt1: Arr.D.BT, +l1: List<&2, Nat>, +nU1: U32, ", "").replace(", +ht1: " + isT("Hb.tbv(dl1, Lt1, l1, nU1, Q)"), "")}, {T2}, +r: Hb.RS, -lit: D.Huf, -out: Array<U32>, +cap: U32, +pos: U32, +len: U32, +last: Bool, +mb: U32, -x: D.Cd, ds: V6.DS<{VW("r")}, l2, d, rs, n, E, pos, mb, out, lit, {H2}, cap, len, last, x>) -> {SR(BL(VW("r")), "28n", "out", "pos", "lit", H2, "last", "x")}:
+def DPa({G}, {T1.replace("+dl1: Nat, +Lt1: Arr.D.BT, +l1: List<&2, Nat>, +nU1: U32, ", "").replace(", +ht1: " + isT("Hb.tbv(dl1, Lt1, l1, nU1, Q)"), "")}, {T2}, +r: Hb.RS, -lit: D.Huf, out: Array<U32>, +cap: U32, +pos: U32, +len: U32, +last: Bool, +mb: U32, -x: D.Cd, ds: V6.DS<{VW("r")}, l2, d, rs, n, E, pos, mb, out, lit, {H2}, cap, len, last, x>) -> {SR(BL(VW("r")), "28n", "out", "pos", "lit", H2, "last", "x")}:
   match ds:
     case V6.DBad{{br, he}}:
       SBad{{br, he}}
@@ -97,7 +97,7 @@ def DPa({G}, {T1.replace("+dl1: Nat, +Lt1: Arr.D.BT, +l1: List<&2, Nat>, +nU1: U
       SOk{{r4, D.cp_out(D.copy_pick(len, out, pos, DI, Bool.and(U32.is_ge(DI, 4), U32.is_ge(len, 4)))), cap, (pos + len : U32), False{{}}, Nat.add(S.blen(A1), S.blen(A2)), hi4, Nt.add.le(S.blen(A1), S.blen(A2), 15n, 13n, b1, b2), e2, he}}
 
 # Exported: dist_symc(huf_rdec(..)) on a view of at least 156 bits
-def DP({G}, {T1.replace("+dl1: Nat, +Lt1: Arr.D.BT, +l1: List<&2, Nat>, +nU1: U32, ", "").replace(", +ht1: " + isT("Hb.tbv(dl1, Lt1, l1, nU1, Q)"), "")}, {T2}, +r: Hb.RS, +hi: {isT("Hb.rinv(r)")}, +hV: {isF("Nat.is_lt(S.blen(" + VW("r") + "), 156n)")}, -lit: D.Huf, -out: Array<U32>, +cap: U32, +pos: U32, +len: U32, +last: Bool, +mb: U32) -> {SR(BL(VW("r")), "28n", "out", "pos", "lit", H2, "last", "D.dist_symc(D.huf_rdec(Hb.BR(d, rs, n, r), " + H2 + ", True{}), lit, out, cap, pos, len, last, mb)")}:
+def DP({G}, {T1.replace("+dl1: Nat, +Lt1: Arr.D.BT, +l1: List<&2, Nat>, +nU1: U32, ", "").replace(", +ht1: " + isT("Hb.tbv(dl1, Lt1, l1, nU1, Q)"), "")}, {T2}, +r: Hb.RS, +hi: {isT("Hb.rinv(r)")}, +hV: {isF("Nat.is_lt(S.blen(" + VW("r") + "), 156n)")}, -lit: D.Huf, out: Array<U32>, +cap: U32, +pos: U32, +len: U32, +last: Bool, +mb: U32) -> {SR(BL(VW("r")), "28n", "out", "pos", "lit", H2, "last", "D.dist_symc(D.huf_rdec(Hb.BR(d, rs, n, r), " + H2 + ", True{}), lit, out, cap, pos, len, last, mb)")}:
   DPa({GA}, Q, hQ, {T2A}, r, lit, out, cap, pos, len, last, mb, D.dist_symc(D.huf_rdec(Hb.BR(d, rs, n, r), {H2}, True{{}}), lit, out, cap, pos, len, last, mb), V6.DSDg(dl2, Lt2, l2, nU2, Q, hQ, ht2, d, hd, dE, hdE, rs, hl, n, hn, E, hEd, r, hi, hV, lit, out, cap, pos, len, last, mb))
 ''')
 
@@ -143,7 +143,7 @@ R2 = f"Hb.rk(rs, k, k, r1)"
 P(f"""# The code step
 # -------------
 # len_okc: bad, or the distance
-def CPd(ok: Bool, {G2}, +r2: Hb.RS, +hi2: {isT("Hb.rinv(r2)")}, +hV2: {isF("Nat.is_lt(S.blen(" + VW("r2") + "), 156n)")}, -lit: D.Huf, -out: Array<U32>, +cap: U32, +pos: U32, +len: U32, +last: Bool, +mb: U32) -> {SR(BL(VW("r2")), "28n", "out", "pos", "lit", H2, "last", "D.len_okc(ok, Hb.BR(d, rs, n, r2), lit, " + H2 + ", out, cap, pos, len, last, mb)")}:
+def CPd(ok: Bool, {G2}, +r2: Hb.RS, +hi2: {isT("Hb.rinv(r2)")}, +hV2: {isF("Nat.is_lt(S.blen(" + VW("r2") + "), 156n)")}, -lit: D.Huf, out: Array<U32>, +cap: U32, +pos: U32, +len: U32, +last: Bool, +mb: U32) -> {SR(BL(VW("r2")), "28n", "out", "pos", "lit", H2, "last", "D.len_okc(ok, Hb.BR(d, rs, n, r2), lit, " + H2 + ", out, cap, pos, len, last, mb)")}:
   match ok:
     case False{{}}:
       SBad{{Hb.BR(d, rs, n, r2), {{==}}}}
@@ -151,7 +151,7 @@ def CPd(ok: Bool, {G2}, +r2: Hb.RS, +hi2: {isT("Hb.rinv(r2)")}, +hV2: {isF("Nat.
       DP({GA}, Q, hQ, {T2A}, r2, hi2, hV2, lit, out, cap, pos, len, last, mb)
 
 # a length (payload below 2^14): its extra bits (at most 7), then len_okc
-def CPc(ok: Bool, {G2}, +r1: Hb.RS, +hi1: {isT("Hb.rinv(r1)")}, +hV1: {isF("Nat.is_lt(S.blen(" + VW("r1") + "), 165n)")}, -lit: D.Huf, -out: Array<U32>, +cap: U32, +pos: U32, +last: Bool, +mb: U32, +v: U32) -> {SR(BL(VW("r1")), "Nat.add(7n, 28n)", "out", "pos", "lit", H2, "last", "D.len_symc(ok, Hb.BR(d, rs, n, r1), lit, " + H2 + ", out, cap, pos, v, last, mb)")}:
+def CPc(ok: Bool, {G2}, +r1: Hb.RS, +hi1: {isT("Hb.rinv(r1)")}, +hV1: {isF("Nat.is_lt(S.blen(" + VW("r1") + "), 165n)")}, -lit: D.Huf, out: Array<U32>, +cap: U32, +pos: U32, +last: Bool, +mb: U32, +v: U32) -> {SR(BL(VW("r1")), "Nat.add(7n, 28n)", "out", "pos", "lit", H2, "last", "D.len_symc(ok, Hb.BR(d, rs, n, r1), lit, " + H2 + ", out, cap, pos, v, last, mb)")}:
   match ok:
     case False{{}}:
       SBad{{Hb.BR(d, rs, n, r1), {{==}}}}
@@ -171,7 +171,7 @@ def CPc(ok: Bool, {G2}, +r1: Hb.RS, +hi1: {isT("Hb.rinv(r1)")}, +hV1: {isF("Nat.
       SR.tr(d, rs, n, E, S.blen({VW("r1")}), Nat.add(7n, 28n), out, pos, lit, {H2}, last, D.len_finc(D.br_bits(k, Hb.BR(d, rs, n, r1)), lit, {H2}, out, cap, pos, U32.and(v, 511), v, last, mb), D.len_okc(Bool.or(U32.is_lt(v, 8192), U32.is_lt(X, 31)), Hb.BR(d, rs, n, {R2}), lit, {H2}, out, cap, pos, (U32.and(v, 511) + X : U32), last, mb), q, SR.up(d, rs, n, E, out, pos, lit, {H2}, last, S.blen({VW(R2)}), 28n, S.blen({VW("r1")}), S.blen(A), 7n, hA, e1, D.len_okc(Bool.or(U32.is_lt(v, 8192), U32.is_lt(X, 31)), Hb.BR(d, rs, n, {R2}), lit, {H2}, out, cap, pos, (U32.and(v, 511) + X : U32), last, mb), CPd(Bool.or(U32.is_lt(v, 8192), U32.is_lt(X, 31)), {G2A}, {R2}, i2, V6.GE.tr(S.blen({VW(R2)}), 158n, 156n, h158, {{==}}), lit, out, cap, pos, (U32.and(v, 511) + X : U32), last, mb)))
 
 # a literal, the end of block, or a length
-def CPb(lit_: Bool, eob: Bool, {G2}, +r1: Hb.RS, +hi1: {isT("Hb.rinv(r1)")}, +hV1: {isF("Nat.is_lt(S.blen(" + VW("r1") + "), 165n)")}, -lit: D.Huf, -out: Array<U32>, +cap: U32, +pos: U32, +last: Bool, +mb: U32, +v: U32) -> {SR(BL(VW("r1")), "Nat.add(7n, 28n)", "out", "pos", "lit", H2, "last", "D.sym_runc(lit_, eob, Hb.BR(d, rs, n, r1), lit, " + H2 + ", out, cap, pos, v, last, mb)")}:
+def CPb(lit_: Bool, eob: Bool, {G2}, +r1: Hb.RS, +hi1: {isT("Hb.rinv(r1)")}, +hV1: {isF("Nat.is_lt(S.blen(" + VW("r1") + "), 165n)")}, -lit: D.Huf, out: Array<U32>, +cap: U32, +pos: U32, +last: Bool, +mb: U32, +v: U32) -> {SR(BL(VW("r1")), "Nat.add(7n, 28n)", "out", "pos", "lit", H2, "last", "D.sym_runc(lit_, eob, Hb.BR(d, rs, n, r1), lit, " + H2 + ", out, cap, pos, v, last, mb)")}:
   match lit_ eob:
     case True{{}} k:
       SOk{{r1, D.inf_put(out, pos, v), cap, (pos + 1 : U32), False{{}}, 0n, hi1, {{==}}, {{==}}, {{==}}}}
@@ -181,7 +181,7 @@ def CPb(lit_: Bool, eob: Bool, {G2}, +r1: Hb.RS, +hi1: {isT("Hb.rinv(r1)")}, +hV
       CPc(U32.is_lt(v, 16384), {G2A}, r1, hi1, hV1, lit, out, cap, pos, last, mb, v)
 
 # huf_rdec's result (sv6's VDH): a miss is bad (sv5's LBX), a symbol's payload goes on
-def CPa({G}, {T1}, {T2}, +r: Hb.RS, +hi: {isT("Hb.rinv(r)")}, -out: Array<U32>, +cap: U32, +pos: U32, +last: Bool, +mb: U32, -x: D.Hd, +hx: {eq("x", "D.huf_rdec(Hb.BR(d, rs, n, r), " + H1 + ", False{})", "D.Hd")}, vd: V6.VD<d, rs, n, E, r, Lt1, l1, nU1, False{{}}, 165n, x>) -> {SR(BL(VW("r")), "Nat.add(15n, Nat.add(7n, 28n))", "out", "pos", H1, H2, "last", "D.sym_stepc(x, " + H2 + ", out, cap, pos, last, mb)")}:
+def CPa({G}, {T1}, {T2}, +r: Hb.RS, +hi: {isT("Hb.rinv(r)")}, out: Array<U32>, +cap: U32, +pos: U32, +last: Bool, +mb: U32, -x: D.Hd, +hx: {eq("x", "D.huf_rdec(Hb.BR(d, rs, n, r), " + H1 + ", False{})", "D.Hd")}, vd: V6.VD<d, rs, n, E, r, Lt1, l1, nU1, False{{}}, 165n, x>) -> {SR(BL(VW("r")), "Nat.add(15n, Nat.add(7n, 28n))", "out", "pos", H1, H2, "last", "D.sym_stepc(x, " + H2 + ", out, cap, pos, last, mb)")}:
   match vd:
     case V6.VMiss{{br, +he}}:
       SBad{{br, V5.LBX(x, br, {H1}, he, {H2}, out, cap, pos, last, mb)}}
@@ -199,7 +199,7 @@ def CPa({G}, {T1}, {T2}, +r: Hb.RS, +hi: {isT("Hb.rinv(r)")}, -out: Array<U32>, 
       SR.tr(d, rs, n, E, S.blen({VW("r")}), Nat.add(15n, Nat.add(7n, 28n)), out, pos, {H1}, {H2}, last, D.sym_stepc(x, {H2}, out, cap, pos, last, mb), D.sym_stepc(D.Hd{{Hb.BR(d, rs, n, r1), {H1}, v}}, {H2}, out, cap, pos, last, mb), Equal.cong(D.Hd, D.Cd, z => D.sym_stepc(z, {H2}, out, cap, pos, last, mb), x, D.Hd{{Hb.BR(d, rs, n, r1), {H1}, v}}, eX), SR.up(d, rs, n, E, out, pos, {H1}, {H2}, last, S.blen({VW("r1")}), Nat.add(7n, 28n), S.blen({VW("r")}), S.blen(A1), 15n, b1, e1, D.sym_stepc(D.Hd{{Hb.BR(d, rs, n, r1), {H1}, v}}, {H2}, out, cap, pos, last, mb), CPb(U32.is_lt(v, 256), U32.is_eq(v, 256), {G2A}, r1, i1, hV1, {H1}, out, cap, pos, last, mb, v)))
 
 # Exported: code_stepc on a plain reader of a view of at least 180 bits
-def CP({G}, {T1}, {T2}, +r: Hb.RS, +hi: {isT("Hb.rinv(r)")}, +hV: {isF("Nat.is_lt(S.blen(" + VW("r") + "), 180n)")}, -out: Array<U32>, +cap: U32, +pos: U32, +last: Bool, +mb: U32) -> {SR(BL(VW("r")), "Nat.add(15n, Nat.add(7n, 28n))", "out", "pos", H1, H2, "last", "D.code_stepc(D.Inf{Hb.BR(d, rs, n, r), out, cap, pos, last}, D.Hs{" + H1 + ", " + H2 + "}, mb)")}:
+def CP({G}, {T1}, {T2}, +r: Hb.RS, +hi: {isT("Hb.rinv(r)")}, +hV: {isF("Nat.is_lt(S.blen(" + VW("r") + "), 180n)")}, out: Array<U32>, +cap: U32, +pos: U32, +last: Bool, +mb: U32) -> {SR(BL(VW("r")), "Nat.add(15n, Nat.add(7n, 28n))", "out", "pos", H1, H2, "last", "D.code_stepc(D.Inf{Hb.BR(d, rs, n, r), out, cap, pos, last}, D.Hs{" + H1 + ", " + H2 + "}, mb)")}:
   CPa({GA}, {T1A}, {T2A}, r, hi, out, cap, pos, last, mb, D.huf_rdec(Hb.BR(d, rs, n, r), {H1}, False{{}}), {{==}}, V6.VDHg({T1A}, d, hd, dE, hdE, rs, hl, n, hn, E, hEd, r, hi, 165n, {{==}}, hV, False{{}}))
 """)
 print("".join(o).rstrip("\n"))
