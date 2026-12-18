@@ -830,8 +830,19 @@ def star_items_for_scope(
     star_items_from_env(rows_first_env(rows))
   )
 
+# the items other than `*` (RETURN *, a.x AS y: openCypher 9 "RETURN *")
+def projection_no_star(items: List<&2, A.CypherReturnItem>) -> List<&2, A.CypherReturnItem>:
+  match items:
+    case Nil{}:
+      Nil{}
+    case A.cypher_return_item{A.expr_star{}, _, _} <> rest:
+      projection_no_star(rest)
+    case item <> rest:
+      item <> projection_no_star(rest)
+
 # When no rows survive, star expansion falls back to the names still in scope
-# from the query clauses, so RETURN * still names the result columns.
+# from the query clauses, so RETURN * still names the result columns; the
+# other items follow the variables.
 def expand_projection_star_with_scope(
   +projection: A.CypherProjection,
   +rows: List<&2, List<&2, R.CypherBinding>>,
@@ -844,7 +855,7 @@ def expand_projection_star_with_scope(
         projection_has_star(items),
         A.cypher_projection{
           distinct,
-          star_items_for_scope(rows, scope),
+          List.append(&2, A.CypherReturnItem, star_items_for_scope(rows, scope), projection_no_star(items)),
           where_expr,
           order,
           skip,

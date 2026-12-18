@@ -632,19 +632,19 @@ def InOrder(order: List<&2, A.CypherSortItem>, +db: R.CypherDatabase, +p: S.Row(
     case A.cypher_sort_item{+e, d} <> rest:
       KeyThen(d, F.value(e, db, ea, p), F.value(e, db, eb, p), InOrder(rest, db, p, ea, eb))
 
-def Sorted.go(+order: List<&2, A.CypherSortItem>, +db: R.CypherDatabase, +p: S.Row(), +x: Projected, xs: List<&2, Projected>) -> Type:
+def Sorted.go(xs: List<&2, Projected>, +order: List<&2, A.CypherSortItem>, +db: R.CypherDatabase, +p: S.Row(), +x: Projected) -> Type:
   match xs:
     case Nil{}:
       Unit
     case +y <> rest:
-      InOrder(order, db, p, env_of(x), env_of(y)) & Sorted.go(order, db, p, y, rest)
+      InOrder(order, db, p, env_of(x), env_of(y)) & Sorted.go(rest, order, db, p, y)
 
 def Sorted(+order: List<&2, A.CypherSortItem>, +db: R.CypherDatabase, +p: S.Row(), xs: List<&2, Projected>) -> Type:
   match xs:
     case Nil{}:
       Unit
     case x <> rest:
-      Sorted.go(order, db, p, x, rest)
+      Sorted.go(rest, order, db, p, x)
 
 # SKIP and LIMIT: a non-negative integer, read before any row (openCypher 9;
 # TCK ReturnSkipLimit1-3); None: no bound
