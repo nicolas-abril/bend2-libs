@@ -900,6 +900,26 @@ the views' into PROOF-PAR4.bend or PROOF-PAR5.bend).
     the run's views (each RN / RG), and CRI at the run's end (HY at the
     last region's view and its stop, stk / nfc of the chain the run leaves,
     son = True); then (3), RO always RD.
+    **Step 6 (c), part 2, (2) begun (xpb 41; lht in root PROOF-PAR6).**
+    lht.bend (handwritten): RMK, the missing link: the chain's RI at
+    AMem{seen} with place's at && go (hdm(amem(at), ph) && !last, isgo(st))
+    gives RM's records (RMH) with the snapshot SH{r, oN, fs, ps, False},
+    KL (SHS / SHK: hdf(sph s) && !slast s forces SH not last). SGK / SGT:
+    a region spec_go found is at key 8 inb + k and its view runs (sx_if /
+    sx_fit / sx_of). QCS: not stk and 8 bp < 2^32 give ck_q + cnt = 8 bp;
+    HBK: at a hit (pq == 8 inb + k2) with rinv, P <= N and the view's end
+    below 2^32 (VX's hE2), HB3 = hX, hQC, hbn (k2 >> 3 < N, VX's hK2, as
+    ck_b < N via lkey2's KEYH: k2 = ck_q). RFF / HRN / HRC: rfl True gives
+    lful3's hr (not cut: okb && pos <= hist; cut: okb && hist <= hist), so
+    hck. HTD: ch_hit True at the flag True as HTO (HTN: HT.n's T0, TW and
+    ch_res / HTC: HT.c's), with eg and hck. HTI (CI case, lswp2's Cs
+    fields): CI + pat + pgo + rfl -> HTW = RMH's records, the chain at its
+    head (ec) and HTO. Left: the CJ case (CJ's RI over packr(e, os) gives
+    RMH by RMK, but ch_hit goes through lhy's HT.y on window y); FRN / FRC
+    from HTW + HB3 (EV / VC from VR); FIRST; VR walked; CRI son True.
+    To check for FRN / FRC: their lrg RN has out index rev_onto(J, []) ++
+    out (lcut's junk J first), not CRI's out; if so the run's CW / CRI at
+    its end must strip that prefix.
     **Checker note (mutants).** The stock checker prints an error with its
     expected/observed types and every hypothesis in scope in strong normal
     form (bend.ts err_show, term_snf). A closed U32.to_nat(32768),
