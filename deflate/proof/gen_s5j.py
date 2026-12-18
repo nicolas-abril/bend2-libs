@@ -445,6 +445,85 @@ def DRV(f: Nat, """ + GP + ", " + WP + ", " + P_ST + """, +L: Nat, j: """ + JT("
 """)
   return "".join(r)
 
+# s5sh.bend: the slice steps
+def qj(t):
+  for a, b in [("JW<", "J.JW<"), ("JW{", "J.JW{"), ("RTS(", "J.RTS("), ("{dd(", "{J.dd("), ("DDE(", "J.DDE("), ("DNO(", "J.DNO(")]:
+    t = t.replace(a, b)
+  return t
+
+def SLC_OF(s):
+  return SLC.replace("Ws.sph(s)", "Ws.sph(" + s + ")").replace("Ws.srd(s)", "Ws.srd(" + s + ")").replace("Ws.slast(s)", "Ws.slast(" + s + ")")
+
+# a slice step's parameters at the state s
+def SLP(s, extra=""):
+  return ("+q: Nat, +p: Nat, " + GP + ", " + WP + ", +os: List<&2, U32>, +pos: U32, " + extra + "+L: Nat, j: " + JT("I", "N", "n", "inb", "eof", "os", "pos", s, "Ws.KL{}") + ", +hL: " + LE("Pk.lenn(os)", "L")
+    + ", +hv: " + DD("p", AFT(RUN("q", SLC_OF(s)))) + ", rec: " + DCT("p") + ", ih: " + IHR("p", "q"))
+
+SH_HEAD = HEAD.split("\n# States\n")[0].replace("# Soundness S5, the drive's frame", "# Soundness S5, the slice steps").replace("import ./s5rest.bend as S5r", "import ./s5rest.bend as S5r\nimport ./s5bk.bend as Bk\nimport ./stream.bend as St\nimport ./whuf.bend as Wh\nimport ./s5j.bend as J").replace("import ../window.bend as W", "import ../window.bend as W\nimport ../deflate.bend as D")
+SH_HEAD = SH_HEAD.split("\n")
+i = [k for k, l in enumerate(SH_HEAD) if l.startswith("import")][0]
+SH_HEAD = "\n".join(["# Soundness S5, the slice steps (PROOF-PLAN xsd 26): one slice from a live",
+  "# state of the drive (s5j's JW), then the run with fuel q and the drive",
+  "# said done, gives RT at the state, from RT at the state after the slice",
+  "# (ih: the run's recursion) and s5bk's steps back."] + SH_HEAD[i:]) + "\n"
+
+SHL = "Ws.SH{r, o, fs, ps, True{}}"
+SHF = "Ws.SH{r, o, fs, ps, False{}}"
+SHP_ = "+r: Hb.RS, +o: Nat, +fs: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>, "
+sh = []
+sh.append("""
+# Headers
+# -------
+
+# a stopped state stays through a run
+def RSTOP(q: Nat, -br: D.Br, -out: Array<U32>, +pos: U32, -ph: W.Ph, -last: Bool, +lim: U32, +eof: Bool, +mb: U32) -> {W.run(q, W.Wz{br, out, pos, W.PIn{ph}, last}, lim, eof, mb) == W.Wz{br, out, pos, W.PIn{ph}, last} : W.Wz}:
+  match q:
+    case 0n:
+      {==}
+    case 1n+(+q2):
+      {==}
+
+def E1K() -> {Arr.AR.P2(10n) == 1024n : Nat}:
+  {==}
+
+# Exported: the header place with the last flag set: the slice ends the
+# stream (past the final block), RT there gives RT here (s5bk's BL)
+def SLHE(""" + SLP(SHL, SHP_) + """) -> """ + RTS("I", "L", SHL) + """:
+  match j:
+    case JW{""" + JF + """}:
+      Bk.BL(z, k, zn, Q, Nat.add(I, Hb.rP(r)), Hb.rC(r), Hb.rbuf(r), L, ih(os, pos, Ws.SE{r, o, ps}, Ws.KL{}, L, JW{hn, hi, hzI, hE, hNB, mf, hr, hat, hO, hC8, hPw, {==}, {==}}, hL, hv, rec))
+
+# the budget short before the input's end: fewer than 1024 bytes past the
+# reader
+def BSH(+p: U32, +n: U32, +P: Nat, +N: Nat, +hp: {U32.to_nat(p) == P : Nat}, +hn: {U32.to_nat(n) == N : Nat}, +hb: {U32.is_le(1024, We.xv(p, n)) == False{} : Bool}) -> {Nat.is_lt(Nat.sub(N, P), 1024n) == True{} : Bool}:
+  +h1 = We.NOTF(Nat.is_lt(U32.to_nat(We.xv(p, n)), U32.to_nat(1024)), Equal.trans(Bool, Bool.not(Nat.is_lt(U32.to_nat(We.xv(p, n)), U32.to_nat(1024))), U32.is_le(1024, We.xv(p, n)), False{}, Equal.sym(Bool, U32.is_le(1024, We.xv(p, n)), Bool.not(Nat.is_lt(U32.to_nat(We.xv(p, n)), U32.to_nat(1024))), Arr.BP.U.le(1024, We.xv(p, n))), hb))
+  +e = Equal.trans(Nat, U32.to_nat(1024), Arr.AR.P2(10n), 1024n, Wh.e1024(), E1K())
+  +h2 = Equal.trans(Bool, Nat.is_lt(U32.to_nat(We.xv(p, n)), 1024n), Nat.is_lt(U32.to_nat(We.xv(p, n)), U32.to_nat(1024)), True{}, Equal.cong(Nat, Bool, x => Nat.is_lt(U32.to_nat(We.xv(p, n)), x), 1024n, U32.to_nat(1024), Equal.sym(Nat, U32.to_nat(1024), 1024n, e)), h1)
+  We.LOW(p, n, P, N, hp, hn, h2)
+
+# the input short at the header: the slice stops (PIn); at the input's end
+# the drive ends not done, else the drive goes on from the same state
+def SLHS.m(eof: Bool, """ + SLP(SHF, SHP_).replace("+eof: Bool, ", "").replace(", +hv: " + DD("p", AFT(RUN("q", SLC_OF(SHF)))), "") + """, +hb: {U32.is_le(D.pick(eof, 1, 1024), Wh.bud(eof, Hb.rpos(r), n)) == False{} : Bool}, +hv1: """ + DD("p", AFT(RUN("q", WZ("I", "N", "n", "os", "pos", SHF, "Ws.KI{}")))) + """, +hv2: """ + DD("p", AFT(WZ("I", "N", "n", "os", "pos", SHF, "Ws.KI{}"))) + """) -> """ + RTS("I", "L", SHF) + """:
+  match eof:
+    case True{}:
+      DNO(""" + RTS("I", "L", SHF) + """, p, acc, U64.zero(), z, zn, cin, lim, hv2)
+    case False{}:
+      match j:
+        case JW{""" + JF + """}:
+          ih(os, pos, """ + SHF + """, Ws.KI{}, L, JW{hn, hi, hzI, hE, hNB, mf, hr, hat, hO, hC8, hPw, {==}, BSH(Hb.rpos(r), n, Hb.rP(r), N, Hb.ri.P(r, hr), hn, hb)}, hL, hv1, rec)
+
+# Exported: the input short at the header
+def SLHS(""" + SLP(SHF, SHP_) + """, +hb: {U32.is_le(D.pick(eof, 1, 1024), Wh.bud(eof, Hb.rpos(r), n)) == False{} : Bool}) -> """ + RTS("I", "L", SHF) + """:
+  +e1 = Equal.cong(Bool, W.Wz, c => W.sl_head(c, Hb.BR(d, Wp.win(z, I, N), n, r), Arr.AR.toArr(Pk.packr(e, os)), pos), U32.is_le(D.pick(eof, 1, 1024), Wh.bud(eof, Hb.rpos(r), n)), False{}, hb)
+  +e2 = Equal.trans(W.Wz, """ + RUN("q", SLC_OF(SHF)) + """, """ + RUN("q", WZ("I", "N", "n", "os", "pos", SHF, "Ws.KI{}")) + """, """ + WZ("I", "N", "n", "os", "pos", SHF, "Ws.KI{}") + """, Equal.cong(W.Wz, W.Wz, x => """ + RUN("q", "x") + """, """ + SLC_OF(SHF) + """, """ + WZ("I", "N", "n", "os", "pos", SHF, "Ws.KI{}") + """, e1), RSTOP(q, Hb.BR(d, Wp.win(z, I, N), n, r), Arr.AR.toArr(Pk.packr(e, os)), pos, W.PHead{}, False{}, lim, eof, 0))
+  +hv1 = DDE(p, """ + AFT(RUN("q", SLC_OF(SHF))) + """, """ + AFT(RUN("q", WZ("I", "N", "n", "os", "pos", SHF, "Ws.KI{}"))) + """, Equal.cong(W.Wz, Wd.Ds, y => """ + AFT(RUN("q", "y")) + """, """ + SLC_OF(SHF) + """, """ + WZ("I", "N", "n", "os", "pos", SHF, "Ws.KI{}") + """, e1), z, zn, cin, lim, hv)
+  +hv2 = DDE(p, """ + AFT(RUN("q", SLC_OF(SHF))) + """, """ + AFT(WZ("I", "N", "n", "os", "pos", SHF, "Ws.KI{}")) + """, Equal.cong(W.Wz, Wd.Ds, y => """ + AFT("y") + """, """ + RUN("q", SLC_OF(SHF)) + """, """ + WZ("I", "N", "n", "os", "pos", SHF, "Ws.KI{}") + """, e2), z, zn, cin, lim, hv)
+  SLHS.m(eof, q, p, """ + GA + """, I, N, n, inb, ss, base, acc, os, pos, r, o, fs, ps, L, j, hL, rec, ih, hb, hv1, hv2)
+""")
+
+def gen_sh():
+  return SH_HEAD + qj("".join(sh))
+
 import sys
 if __name__ == "__main__":
   if len(sys.argv) > 1 and sys.argv[1] == "drvstub":
@@ -454,5 +533,7 @@ if __name__ == "__main__":
     q = lambda t: t.replace("JW<", "J.JW<").replace("RTS(", "J.RTS(").replace("{dd(", "{J.dd(")
     sys.stdout.write("def SLICE" + q(SLICE_T()) + ":\n  ?h\n")
     sys.stdout.write(q(drv("SLICE")))
+  elif len(sys.argv) > 1 and sys.argv[1] == "sh":
+    sys.stdout.write(gen_sh())
   else:
     sys.stdout.write("".join(out))
