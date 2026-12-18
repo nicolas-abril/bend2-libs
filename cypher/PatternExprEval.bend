@@ -116,6 +116,82 @@ def shortest_rows(rows: List<&2, List<&2, R.CypherBinding>>) -> List<&2, List<&2
     case row <> rest:
       match_path(R.env_get(PE.shortest_path_name(), row), shortest_rows(rest))
 
+# --- Patterns in a pattern's conditions --------------------------------------------
+# A property map value or an inline WHERE that holds a pattern is tested as a
+# MATCH clause tests it (QueryEval): PatternEval.lift_conditions moves it out of
+# the pattern, and the rows of the rest of the pattern are kept where it is
+# true. It is evaluated by the evaluator of expressions, whose patterns are
+# answered by inner: patterns nested three deep in conditions are answered so;
+# deeper ones are unsupported.
+
+# (acc: newest first)
+def filter_rows(
+  ~inner: R.CypherDatabase -> List<&2, R.CypherBinding> -> E.CypherAsk -> List<&2, R.CypherBinding> -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>,
+  +cond: A.CypherExpr,
+  rows: List<&2, List<&2, R.CypherBinding>>,
+  +db: R.CypherDatabase,
+  +params: List<&2, R.CypherBinding>,
+  +acc: List<&2, List<&2, R.CypherBinding>>
+) -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>:
+  match rows:
+    case Nil{}:
+      R.eval_ok{List.reverse(&2, List<&2, R.CypherBinding>, acc)}
+    case +env <> rest:
+      R.eval_bind(
+        A.CypherValue,
+        List<&2, List<&2, R.CypherBinding>>,
+        E.eval_with(~inner, cond, db, env, params),
+        value => filter_rows(~inner, cond, rest, db, params, Bool.pick(List<&2, List<&2, R.CypherBinding>>, R.value_is_true(value), env <> acc, acc))
+      )
+
+def kept_rows(~inner: R.CypherDatabase -> List<&2, R.CypherBinding> -> E.CypherAsk -> List<&2, R.CypherBinding> -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>, cond: Maybe<&2, A.CypherExpr>, +rows: R.CypherEval<List<&2, List<&2, R.CypherBinding>>>, +db: R.CypherDatabase, +params: List<&2, R.CypherBinding>) -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>:
+  match cond:
+    case None{}:
+      rows
+    case Some{c}:
+      R.eval_bind(List<&2, List<&2, R.CypherBinding>>, List<&2, List<&2, R.CypherBinding>>, rows, found => filter_rows(~inner, c, found, db, params, Nil{}))
+
+# the matches of a pattern, its conditions that hold patterns tested by inner
+def lifted_rows(~inner: R.CypherDatabase -> List<&2, R.CypherBinding> -> E.CypherAsk -> List<&2, R.CypherBinding> -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>, +l: PE.CypherLifted, +db: R.CypherDatabase, +env: List<&2, R.CypherBinding>, +params: List<&2, R.CypherBinding>) -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>:
+  kept_rows(~inner, PE.lifted_condition(l), PE.match_pattern(PE.lifted_pattern(l), db, env, params), db, params)
+
+def pattern_rows(~inner: R.CypherDatabase -> List<&2, R.CypherBinding> -> E.CypherAsk -> List<&2, R.CypherBinding> -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>, +pattern: A.CypherPattern, +db: R.CypherDatabase, +env: List<&2, R.CypherBinding>, +params: List<&2, R.CypherBinding>) -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>:
+  +l = PE.lift_conditions(pattern)
+  R.eval_bind(List<&2, List<&2, R.CypherBinding>>, List<&2, List<&2, R.CypherBinding>>, lifted_rows(~inner, l, db, env, params), rows => R.eval_ok{PE.drop_hidden_names(PE.lifted_pattern(l), rows)})
+
+def shortest_rows_of(~inner: R.CypherDatabase -> List<&2, R.CypherBinding> -> E.CypherAsk -> List<&2, R.CypherBinding> -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>, +all: Bool, +pattern: A.CypherPattern, +db: R.CypherDatabase, +env: List<&2, R.CypherBinding>, +params: List<&2, R.CypherBinding>) -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>:
+  +l = PE.lift_conditions(shortest_call_pattern(all, first_chain(pattern)))
+  R.eval_bind(List<&2, List<&2, R.CypherBinding>>, List<&2, List<&2, R.CypherBinding>>, lifted_rows(~inner, l, db, env, params), rows => R.eval_ok{shortest_rows(PE.keep_shortest(PE.lifted_pattern(l), rows))})
+
+# answers with patterns n levels deep in conditions, no subquery
+def ask_deep0(+db: R.CypherDatabase, +params: List<&2, R.CypherBinding>, ask: E.CypherAsk, +env: List<&2, R.CypherBinding>) -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>:
+  match ask:
+    case E.ask_pattern{pattern}:
+      PE.match_pattern(pattern, db, env, params)
+    case E.ask_shortest{+all, pattern}:
+      +shortest = shortest_call_pattern(all, first_chain(pattern))
+      R.eval_bind(List<&2, List<&2, R.CypherBinding>>, List<&2, List<&2, R.CypherBinding>>, PE.match_pattern(shortest, db, env, params), rows => R.eval_ok{shortest_rows(PE.keep_shortest(shortest, rows))})
+    case _:
+      R.eval_error{R.runtime_unsupported_pattern{}}
+
+def ask_deep1(+db: R.CypherDatabase, +params: List<&2, R.CypherBinding>, ask: E.CypherAsk, +env: List<&2, R.CypherBinding>) -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>:
+  match ask:
+    case E.ask_pattern{pattern}:
+      pattern_rows(~(+d => +pp => a => +r => ask_deep0(d, pp, a, r)), pattern, db, env, params)
+    case E.ask_shortest{all, pattern}:
+      shortest_rows_of(~(+d => +pp => a => +r => ask_deep0(d, pp, a, r)), all, pattern, db, env, params)
+    case _:
+      R.eval_error{R.runtime_unsupported_pattern{}}
+
+def ask_deep2(+db: R.CypherDatabase, +params: List<&2, R.CypherBinding>, ask: E.CypherAsk, +env: List<&2, R.CypherBinding>) -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>:
+  match ask:
+    case E.ask_pattern{pattern}:
+      pattern_rows(~(+d => +pp => a => +r => ask_deep1(d, pp, a, r)), pattern, db, env, params)
+    case E.ask_shortest{all, pattern}:
+      shortest_rows_of(~(+d => +pp => a => +r => ask_deep1(d, pp, a, r)), all, pattern, db, env, params)
+    case _:
+      R.eval_error{R.runtime_unsupported_pattern{}}
+
 # (run: the hook's answer to a subquery, here)
 def ask_rows(
   +db: R.CypherDatabase,
@@ -126,15 +202,9 @@ def ask_rows(
 ) -> R.CypherEval<List<&2, List<&2, R.CypherBinding>>>:
   match ask:
     case E.ask_pattern{pattern}:
-      PE.match_pattern(pattern, db, env, params)
+      pattern_rows(~(+d => +pp => a => +r => ask_deep2(d, pp, a, r)), pattern, db, env, params)
     case E.ask_shortest{all, pattern}:
-      +shortest = shortest_call_pattern(all, first_chain(pattern))
-      R.eval_bind(
-        List<&2, List<&2, R.CypherBinding>>,
-        List<&2, List<&2, R.CypherBinding>>,
-        PE.match_pattern(shortest, db, env, params),
-        rows => R.eval_ok{shortest_rows(PE.keep_shortest(shortest, rows))}
-      )
+      shortest_rows_of(~(+d => +pp => a => +r => ask_deep2(d, pp, a, r)), all, pattern, db, env, params)
     case E.ask_exists{tokens}:
       hook_rows(run(subquery_exists{tokens}))
     case E.ask_count{tokens}:
