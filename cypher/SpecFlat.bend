@@ -29,7 +29,7 @@ def yes() -> MV():
 # --- Conditions ----------------------------------------------------------------------------------------------
 
 def value_some(m: MV(), h: {m == yes() : MV()}) -> {B.or_else(A.CypherValue, m, A.cypher_null{}) == A.cypher_bool{True{}} : A.CypherValue}:
-  %h : {B.or_else(A.CypherValue, _, A.cypher_null{}) == A.cypher_bool{True{}} : A.CypherValue}
+  %Equal.sym(MV(), m, yes(), h) : {B.or_else(A.CypherValue, _, A.cypher_null{}) == A.cypher_bool{True{}} : A.CypherValue}
   {==}
 
 # a value true is a truth true
