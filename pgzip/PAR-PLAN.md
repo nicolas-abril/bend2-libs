@@ -757,6 +757,32 @@ the views' into PROOF-PAR4.bend or PROOF-PAR5.bend).
     reported by this checker: both sides normalize to deep numerals.
 11. **`lrun`**: batches: the views tile the input, `next` moves on (each batch by
     K * cs >= 64 KiB), so `dec` ends. Uses: 10.
+    **xpb 35 (lbt, lbt2; root PROOF-PAR5).** lbt: `nreg` (NR.lo 0 < n,
+    NR.k n <= k + 1, NR.c n * cs <= size + cs), batch starts `PB<P, P2,
+    P3, S, C>` (P <= P2 <= P3, each step <= S + C; PB0, PBS) and PBB: P < S
+    gives P3 + (S + C) < S + 3 (S + C), so with 4 S + 3 C < 2^32 (|z| <
+    2^29, C = 2^19: below 2^32, not 2^31 as said above; enough, U32 adds do
+    not wrap) no read position wraps. Measure `mu(P, P2, P3, S) = (S - P) +
+    (S - P2) + (S - P3)` (truncated): MUS, it falls at each batch's last read
+    when P < S and P < P4. lbt2 on run.bend's states: BTP/PZP/NXP (starts of a
+    decoder between steps), PWP (a batch's reads: j read, L left, next at
+    P3 + j cs, j + 1 + L = nreg, 0 < cs <= C), SPP (next's answer), FR (a
+    read's answer). Proved: START, NEXTN (next at a batch's end: last, or
+    go -> the first read with P < S), FED1 (a read with reads left: the next
+    one at P3 + (j + 1) cs, no wrap, via NW), MORE/LAST/NXB (the step's Nx
+    keeps the decoder's starts, for any chain result r). **Blocked on the
+    stock checker**: `next` inside a batch (rest = Con) and the batch's last
+    read (fed at left = 0) unfold `run(.., fuel_of(cf))`; fuel_of's
+    `Nat.mul(U32.to_nat(65538), ..)` is compared one 1n+ at a time (two
+    copies of the same term, 65538 deep): "machine stack overflowed". Even
+    `{next(Pz{c, Con{x, t}, ..}) == SOut{more(run(Con{x, t}, c,
+    fuel_of(cf)), ..)}}` fails; it checks with the lazy-delta checker (fork
+    #70) or with run.bend's `fuel_of` as `Nat.add(8n,
+    Nat.mul(U32.to_nat(cf_size(cf)), 65538n))` (same value; all of NEXT,
+    FED0/FED2/FED were checked that way, kept out of the tree until one of
+    the two is approved). Next: NEXT, FED; a Drive induction keeping
+    PB + PZP/PWP; par_ends' measure (mu, then the reads left, then step 6's
+    rounds).
 12. **PROOF**: `par_complete` from 11 with `G.Gzip`; `par_rejects` from 11 with
     `Damaged`, by gzip-frame's argument for its reader (RI at the damage, then
     the failing step).
