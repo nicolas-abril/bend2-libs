@@ -33,44 +33,59 @@ law match_right:
 # property map that is not written out or a condition that holds a pattern
 # (refused before any matching), or one of its conditions, read in a row that
 # agrees with the incoming one (a match so far), has that error, or a value
-# that is no truth value where a WHERE must have one.
-def entry_values(items: List<&2, A.CypherMapEntryExpr>, rest: List<&2, A.CypherExpr>) -> List<&2, A.CypherExpr>:
+# that is no truth value where a WHERE must have one. A relationship
+# pattern's conditions read its name as the one relationship they test
+# (Spec.one_rel), so their row gives that name a relationship of the graph.
+
+# a condition: a value of a property map, or an inline WHERE, with the name
+# of the relationship pattern it is of (None for a node pattern's)
+type Condition is Data:
+  condition{name: Maybe<&2, String>, expr: A.CypherExpr}
+
+def entry_values(+name: Maybe<&2, String>, items: List<&2, A.CypherMapEntryExpr>, rest: List<&2, Condition>) -> List<&2, Condition>:
   match items:
     case Nil{}:
       rest
     case A.cypher_map_entry_expr{_, x} <> more:
-      x <> entry_values(more, rest)
+      condition{name, x} <> entry_values(name, more, rest)
 
-def props_values(props: Maybe<&2, A.CypherExpr>, rest: List<&2, A.CypherExpr>) -> List<&2, A.CypherExpr>:
+def maybe_condition(+name: Maybe<&2, String>, m: Maybe<&2, A.CypherExpr>, rest: List<&2, Condition>) -> List<&2, Condition>:
+  match m:
+    case None{}:
+      rest
+    case Some{x}:
+      condition{name, x} <> rest
+
+def props_values(+name: Maybe<&2, String>, props: Maybe<&2, A.CypherExpr>, rest: List<&2, Condition>) -> List<&2, Condition>:
   match props:
     case Some{A.expr_map{items}}:
-      entry_values(items, rest)
+      entry_values(name, items, rest)
     case _:
-      List.append(&2, A.CypherExpr, A.maybe_list(props), rest)
+      maybe_condition(name, props, rest)
 
-def node_conditions(chi: A.CypherNodePattern, rest: List<&2, A.CypherExpr>) -> List<&2, A.CypherExpr>:
+def node_conditions(chi: A.CypherNodePattern, rest: List<&2, Condition>) -> List<&2, Condition>:
   match chi:
     case A.cypher_node_pattern{_, _, props, where_expr}:
-      props_values(props, List.append(&2, A.CypherExpr, A.maybe_list(where_expr), rest))
+      props_values(None{}, props, maybe_condition(None{}, where_expr, rest))
 
-def rel_conditions(rho: A.CypherRelationshipPattern, rest: List<&2, A.CypherExpr>) -> List<&2, A.CypherExpr>:
+def rel_conditions(rho: A.CypherRelationshipPattern, rest: List<&2, Condition>) -> List<&2, Condition>:
   match rho:
-    case A.cypher_relationship_pattern{_, _, _, _, props, where_expr}:
-      props_values(props, List.append(&2, A.CypherExpr, A.maybe_list(where_expr), rest))
+    case A.cypher_relationship_pattern{_, +name, _, _, props, where_expr}:
+      props_values(name, props, maybe_condition(name, where_expr, rest))
 
-def segments_conditions(segments: List<&2, A.CypherRelationshipSegment>, rest: List<&2, A.CypherExpr>) -> List<&2, A.CypherExpr>:
+def segments_conditions(segments: List<&2, A.CypherRelationshipSegment>, rest: List<&2, Condition>) -> List<&2, Condition>:
   match segments:
     case Nil{}:
       rest
     case A.cypher_relationship_segment{rho, chi} <> more:
       rel_conditions(rho, node_conditions(chi, segments_conditions(more, rest)))
 
-def chain_conditions(chain: A.CypherPatternChain, rest: List<&2, A.CypherExpr>) -> List<&2, A.CypherExpr>:
+def chain_conditions(chain: A.CypherPatternChain, rest: List<&2, Condition>) -> List<&2, Condition>:
   match chain:
     case A.cypher_pattern_chain{chi, segments}:
       node_conditions(chi, segments_conditions(segments, rest))
 
-def parts_conditions(parts: List<&2, A.CypherPatternPart>) -> List<&2, A.CypherExpr>:
+def parts_conditions(parts: List<&2, A.CypherPatternPart>) -> List<&2, Condition>:
   match parts:
     case Nil{}:
       Nil{}
@@ -81,14 +96,26 @@ def parts_conditions(parts: List<&2, A.CypherPatternPart>) -> List<&2, A.CypherE
     case A.pattern_part_shortest{_, _, chain} <> rest:
       chain_conditions(chain, parts_conditions(rest))
 
-# e is the error of an expression x of the pattern (a value of a property map,
-# or an inline WHERE), in a row v that agrees with u
+# the row w a condition of the name is read in, from the row v
+def ReadIn(name: Maybe<&2, String>, +db: R.CypherDatabase, +v: S.Row(), +w: S.Row()) -> Type:
+  match name:
+    case None{}:
+      {w == v : S.Row()}
+    case Some{a}:
+      Sigma<&1, &1, A.CypherRelationshipValue, rel => S.In(A.CypherRelationshipValue, rel, S.rels_of(db)) & {w == S.one_rel(Some{a}, rel, v) : S.Row()}>
+
+# e is the error of the condition, or of its value where it is no truth value
+def FailsWith(c: Condition, +db: R.CypherDatabase, +p: S.Row(), +u: S.Row(), +e: R.CypherRuntimeError) -> Type:
+  match c:
+    case condition{name, x}:
+      Sigma<&1, &1, S.Row(), v => Sigma<&1, &1, S.Row(), w =>
+        S.Same(S.dom(u), u, v) & ReadIn(name, db, v, w)
+          & Either<&1, &1, {E.eval(x, db, w, p) == R.eval_error{e} : R.CypherEval<A.CypherValue>}, Sigma<&1, &1, A.CypherValue, val => {E.eval(x, db, w, p) == R.eval_ok{val} : R.CypherEval<A.CypherValue>} & {e == R.runtime_non_boolean{R.value_type(val)} : R.CypherRuntimeError}>>>>
+
 def ErrorOf(+parts: List<&2, A.CypherPatternPart>, +db: R.CypherDatabase, +p: S.Row(), +u: S.Row(), +e: R.CypherRuntimeError) -> Type:
   Either<&1, &1,
     {PE.items_supported(PE.pattern_items(parts)) == False{} : Bool} & {e == R.runtime_unsupported_pattern{} : R.CypherRuntimeError},
-    Sigma<&1, &1, A.CypherExpr, x => Sigma<&1, &1, S.Row(), v =>
-      S.In(A.CypherExpr, x, parts_conditions(parts)) & S.Same(S.dom(u), u, v)
-        & Either<&1, &1, {E.eval(x, db, v, p) == R.eval_error{e} : R.CypherEval<A.CypherValue>}, Sigma<&1, &1, A.CypherValue, w => {E.eval(x, db, v, p) == R.eval_ok{w} : R.CypherEval<A.CypherValue>} & {e == R.runtime_non_boolean{R.value_type(w)} : R.CypherRuntimeError}>>>>>
+    Sigma<&1, &1, Condition, c => S.In(Condition, c, parts_conditions(parts)) & FailsWith(c, db, p, u, e)>>
 
 law match_error:
   for parts: List<&2, A.CypherPatternPart>
