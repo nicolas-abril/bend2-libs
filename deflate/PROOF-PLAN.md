@@ -982,6 +982,39 @@ Bd(d) >= n + 17, P > n + 6 at LFar and dw_end's U64.le(at, zn) is
 False. The streaming case needs E (the cyclic list's end) past the
 refill: check how cin = 2^(d+2) bounds B0 first.
 
+xsd 21: (d) part 1 done (pushed 20454a7, 88263d3; stock deflate gate 71 s).
+Streaming mode: eof False windows never read past n (Huffman k <=
+(av-16)/6, a header needs budget >= 1024, stored m <= av): B0 = E = n
+makes byt(cy, n, n) empty, so Y = V and LFar cannot happen (refuting FFar
+formally needs hR, |Vf| >= W48(1+q), added to LFar / FFar by gen_sf4.py /
+gen_sf5.py c). The eof True window is the last one (no dw_fill after it)
+and inb + n = |z|; B0 = Bd(d) >= n + 17 in both modes, no other B0. The
+cyclic list's end: slow steps do not decrement fl_loop's left (fl_stop 2
+/ 3 keep it), so codes(k) reads <= 52 k + 50 (1 + k) bits (< 52 KB for k
+<= 4064): E = Bd(d) + 2^17 (< 2^31). Past n + 8 the eof budget is 0, so
+no symbol or header follows: positions stay below E.
+ffs.bend (gen_ffs.py): the checked step's reader on any bits: CP
+(code_stepc, view >= 180 bits) / DP (dist_symc(huf_rdec), >= 156) end in
+D.bad or a plain reader whose view is c <= 50 (28) bits shorter (SR).
+ffz.bend (gen_ffz.py): FZ1, one fz step from WF(cy) with >= 180 bits
+takes <= 52 bits whatever the fast tables hold (TG: a table holds some
+entry; TKG: take T <= 31 bits; Z0..Z3 by stop); FZW, fz_loop with p
+fuel: c + 52 left <= 52 p (ZW, W0..W3). ffl.bend (gen_ffl.py): FLW,
+fl_loop with f turns from a plain reader with room 200 + 52 left + 80 f
+bits ends in D.bad (FBad) or a plain reader c bits on (FOk, c + |view| =
+L0): lengths only (VXL: a view on cy and on rs are equally long), fl_in
+by INc, fl_out by OUTc, slow steps by CP / DP. Mutants: a 51-bit step
+(ADB fails), a 49-bit turn slack (OXS2 fails), DP's extra bound 12 (DPa
+fails): all real.
+Next (d) part 2: from FFar (sf5c) into FLW: LA form directly (SP), LB
+form by FZW + EXW (ffl) on the loop state (out is Fo.pks(...): generic);
+room from |Vf| = |Y| + 8 (E - B0) with E = Bd(d) + 2^17. Then codes ->
+sl_huf -> run -> drive: headers (S3Hg TBad / TSto / TFix / TDyn), stored
+(bp > n + 8: budget 0, m = 0), later Huffman blocks by FLW again; each
+slice keeps P = 8 bp - cnt (L = C + 8 (E - P)) or ends bad; dw_end's at
+= inb + bp - cnt/8 > n + 6 + inb = |z| + 6 refutes U64.le(at, zn). Then
+S5 proper (backward induction, sw1's INFP) and window_sound.
+
 The end check (xsd 10, for S5): the reader reads zeros past z, so a
 stream cut short whose missing bits are zeros used to end (Wd.run on [75]:
 done at 3, |z| = 1; no S.Inflate<[75], ..> exists). wdrive's dw_end now
