@@ -32,6 +32,11 @@ import ./lrg.bend as Lrg
 import ./lvr.bend as Lvr
 import ./lhf.bend as Lhf
 import ./lhr.bend as Lhr
+import ./lrun1.bend as Lrn1
+import ./lja.bend as Lj
+import ./lfin.bend as Lfin
+import ./ljr1.bend as Ljr
+import ../../../deflate/proof/wout.bend as Wo
 
 # Exported: the state's views
 def czv(+cz: Lcr2.Cz) -> List<&2, Lrg.Vd>:
@@ -133,3 +138,16 @@ def ROUNDT(+cz: Lcr2.Cz, +h: Bool, +K: R4.Km, +z: List<&2, U32>, +e: Nat, +lim: 
                                   RTK(ok2, K, z, e, lim, Q, out, Wb, ml, e0, Pv, Q6, e32, B, fuel, hk, hB0, h1, e15, h15, hQ, p, hp, hp32, h32e, w, j, d, I, N, n, eof, P, v, base, stop, G, m, hy, hcw, hsk, hnf, hdn, vt, inb2, Sx, hs, hib, hst, hSN, hr, N2, d2, n2, eof2, hN, he, P2, vv2, stop2, hy2, hB, key, hyk, pv, h, k2, vs2, (%hvd : Lcr2.SGE(Lrg.vsx(z, _, ml, e0), Arr.AR.toArr(Pk.packr(d2, Wp.win(z, Nat.add(I, Sx), N2))), n2, inb2, eof2, stop2, key); hsg),
                                     (%hvd : {Lcr2.hitv(Lrg.vsx(z, _, ml, e0), Lcw2.chw(w, d, z, I, N, n, e), base, lim, e) == True{} : Bool}; (%ev : {Lcr2.hitr(Lcr2.Cz{w, j, d, I, N, n, eof, P, v, base, stop, G, m, False{}, _}, z, e, lim, ml, e0) == True{} : Bool}; hh)),
                                     (%hvd : {Lhf.hflv(Lrg.vsx(z, _, ml, e0), Lcw2.chw(w, d, z, I, N, n, e), base, lim, e) == True{} : Bool}; (%ev : {Lhf.hflr(Lcr2.Cz{w, j, d, I, N, n, eof, P, v, base, stop, G, m, False{}, _}, z, e, lim, ml, e0) == True{} : Bool}; hf)), vx)
+
+# The measure
+# -----------
+
+# Exported: a run takes at least one view: B + mesv(rvt(r)) <= mesv(vds)
+def RVM(+B: Nat, -K: R4.Km, -out: List<&2, U32>, -z: List<&2, U32>, -Q: Nat, -lim: U32, -e0: Nat, -m: Nat, -P: Nat, -Q6: Nat, -T0: Arr.D.BT, -W0: List<&2, U32>, -G0: List<&2, U32>, -done0: List<&2, U32>, -D0: List<&2, U32>, -kc: U32, -rs0: List<&2, Ljr.Rg>, -vds: List<&2, Lrg.Vd>, r: Lrg.RN<K, out, z, Q, lim, e0, m, P, Q6, T0, W0, G0, done0, D0, kc, rs0, vds>) -> {Nat.is_lt(Nat.add(B, Lcr2.mesv(B, Lrn1.rvt(K, out, z, Q, lim, e0, m, P, Q6, T0, W0, G0, done0, D0, kc, rs0, vds, r))), 1n+Lcr2.mesv(B, vds)) == True{} : Bool}:
+  match r:
+    case Lrg.RS{+I, +N, +n, +d, +ok, +k, +inb, +eof, +vs, +stop, +vt, +evd, +x, +ks, +ms, +kk, +hs, +hk, +hW0, +ev, +T, +W, +G, +os, +done1, +D1, +done, +Dz, +cs, +hT, +hr, +hO, +hB, +hat, +ps, +jl, +key, +T2, +hT2, +jr, +es, +xm, +xa, +en}:
+      %Equal.sym(List<&2, Lrg.Vd>, vds, Con{Lrg.Vd{I, N, n, d, ok, k, inb, eof, vs, stop}, vt}, evd) : {Nat.is_lt(Nat.add(B, Lcr2.mesv(B, vt)), 1n+Lcr2.mesv(B, _)) == True{} : Bool}
+      Nt.le.refl(Nat.add(B, Lcr2.mesv(B, vt)))
+    case Lrg.RX{+I, +N, +n, +d, +ok, +k, +inb, +eof, +vs, +stop, +vt, +evd, +x, +ks, +ms, +kk, +hs, +hk, +hW0, +ev, +T, +W, +G, +os, +done1, +D1, +done, +Dz, +cs, +hT, +hr, +hO, +hB, +hat, +ps, +jl, +key, +T2, +hT2, +jr, +es, +xm, +xa, +hb, +pv}:
+      %Equal.sym(List<&2, Lrg.Vd>, vds, Con{Lrg.Vd{I, N, n, d, ok, k, inb, eof, vs, stop}, vt}, evd) : {Nat.is_lt(Nat.add(B, Lcr2.mesv(B, Lrn1.rvt(K, out, z, Q, lim, e0, m, P, Q6, T2, Lk.lapp(Wo.tk(Q, os), []), Lk.lapp(Wo.dp(Q, os), G), done, Dz, Lfin.xq(x, inb), Con{Ljr.Rg{jl, Lj.JX{x, T, ms, key, I, N, n, d, inb, eof, vs}}, rs0}, vt, pv))), 1n+Lcr2.mesv(B, _)) == True{} : Bool}
+      Nt.le.trans(Nat.add(B, Lcr2.mesv(B, Lrn1.rvt(K, out, z, Q, lim, e0, m, P, Q6, T2, Lk.lapp(Wo.tk(Q, os), []), Lk.lapp(Wo.dp(Q, os), G), done, Dz, Lfin.xq(x, inb), Con{Ljr.Rg{jl, Lj.JX{x, T, ms, key, I, N, n, d, inb, eof, vs}}, rs0}, vt, pv))), Lcr2.mesv(B, vt), Nat.add(B, Lcr2.mesv(B, vt)), RVM(B, K, out, z, Q, lim, e0, m, P, Q6, T2, Lk.lapp(Wo.tk(Q, os), []), Lk.lapp(Wo.dp(Q, os), G), done, Dz, Lfin.xq(x, inb), Con{Ljr.Rg{jl, Lj.JX{x, T, ms, key, I, N, n, d, inb, eof, vs}}, rs0}, vt, pv), Nt.le.addl(B, Lcr2.mesv(B, vt)))

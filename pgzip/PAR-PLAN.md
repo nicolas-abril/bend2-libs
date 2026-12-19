@@ -1014,8 +1014,9 @@ the views' into PROOF-PAR4.bend or PROOF-PAR5.bend).
     Left (step 6): the chain FTO leaves to CRI with son = True: RCR gives
     the view (base = inb, the rest Con{SOn{vs}, ..}, halt False, CW), but
     CRI also needs HY at that view, stk / nfc of the chain and VR over
-    rvt(r) at obn(out', Wb', Q) with the measure down by B (r's views are
-    fewer: rvt(r) is a suffix of vds past at least the hit view); lrun3's
+    rvt(r) at obn(out', Wb', Q), the measure down by B (lhu's RVM: B +
+    mesv(B, rvt(r)) <= mesv(B, vds), a run takes the hit view at least,
+    proved); lrun3's
     CF does not yet tie its existentials to r's last view (gen_lrg.py's
     CE / CF would carry them). Then (3): ROUNDS with RO always RD and the
     whole-chain lemma with the junk relation, the final strip by ljk's UNJ
