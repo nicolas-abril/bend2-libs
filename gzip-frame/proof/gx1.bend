@@ -9,6 +9,8 @@
 #   (SPEC.bend's trailer: gsj's TA): ISIZE is checked (SZE) and so is the
 #   CRC32 (CRE), each by st_trl's own branches (no forward lemma of the
 #   step is used, SZX unfolds st_trl itself);
+# - ENDI: the reader says RDone at a member boundary only at eof with its
+#   byte at the window's end (so every byte of z was read);
 # - HDM: at a member's start, going on means its first bytes pass gzwf's
 #   hd_ok (ID1 ID2, CM 8, FLG's reserved bits clear; gzwf's MAGF reads the
 #   word), and HD4 spells them out as SPEC.bend's header begins them.
@@ -276,4 +278,68 @@ def HD4.f(t: List<&2, U32>, +hb: {Sp.is_bytes(t) == True{} : Bool}, +hl: {Nat.is
                   +hx3 = Arr.BP.and.l(U32.is_lt(x3, 256), Sp.is_bytes(r), Arr.BP.and.r(U32.is_lt(x2, 256), Sp.is_bytes(Con{x3, r}), Arr.BP.and.r(U32.is_lt(x1, 256), Sp.is_bytes(Con{x2, Con{x3, r}}), Arr.BP.and.r(U32.is_lt(x0, 256), Sp.is_bytes(Con{x1, Con{x2, Con{x3, r}}}), hb))))
                   +m3 = Nt.M255(x3, hx3)
                   Equal.trans(Bool, U32.is_lt(U32.and(x3, 255), 32), U32.is_lt(x3, 32), True{}, Equal.cong(U32, Bool, u => U32.is_lt(u, 32), U32.and(x3, 255), x3, m3), Arr.BP.and.r(U32.is_eq(x2, 8), U32.is_lt(x3, 32), hB))
+
+# The end
+# -------
+
+# the reader says every member was read and checked (status RDone)
+def RDN(r: Rr.Rd) -> Bool:
+  match r:
+    case Rr.Rd{z, crc, cnt, total, from, at, eof, st}:
+      match st:
+        case Rr.RDone{}:
+          True{}
+        case _:
+          False{}
+
+# past a member's start, every answer is RGo or damage, never RDone
+def HCN(r: Array<U32> & Bool, out: Array<U32>, +p: U32, +q: U32, +pos: U32, +n: U32, +total: U32, +eof: Bool, at: Rr.At) -> {RDN(Rr.hd_hc(r, out, p, q, pos, n, total, eof, at)) == False{} : Bool}:
+  match r:
+    case (a, ok):
+      match ok:
+        case True{}:
+          {==}
+        case False{}:
+          {==}
+
+def HSN(r: Array<U32> & U32, out: Array<U32>, +p: U32, +pos: U32, +n: U32, +total: U32, +eof: Bool) -> {RDN(Rr.hd_scan(r, out, p, pos, n, total, eof)) == False{} : Bool}:
+  match r:
+    case (a, f):
+      {==}
+
+def HON(ok: Bool, a: Array<U32>, out: Array<U32>, +p: U32, +q: U32, +pos: U32, +n: U32, +total: U32, +eof: Bool, at: Rr.At) -> {RDN(Rr.hd_ok(ok, a, out, p, q, pos, n, total, eof, at)) == False{} : Bool}:
+  match ok:
+    case True{}:
+      HCN(Gz.hcrc_at(a, p, q), out, p, q, pos, n, total, eof, at)
+    case False{}:
+      HSN(Words.byte_at(a, (p + 3 : U32)), out, p, pos, n, total, eof)
+
+def HFN(r: Array<U32> & U32, out: Array<U32>, +p: U32, +pos: U32, +n: U32, +total: U32, +eof: Bool, at: Rr.At) -> {RDN(Rr.hd_fits(r, out, p, pos, n, total, eof, at)) == False{} : Bool}:
+  match r:
+    case (a, +q):
+      HON(eof || U32.is_le((q + 1024 : U32), n) && U32.is_le(p, q), a, out, p, q, pos, n, total, eof, at)
+
+def HMN(r: Array<U32> & Bool, out: Array<U32>, +p: U32, +pos: U32, +n: U32, +total: U32, +eof: Bool, at: Rr.At) -> {RDN(Rr.hd_magic(r, out, p, pos, n, total, eof, at)) == False{} : Bool}:
+  match r:
+    case (a, ok):
+      match ok:
+        case True{}:
+          HFN(Gz.gz_body_at(a, p, n), out, p, pos, n, total, eof, at)
+        case False{}:
+          {==}
+
+def ENDB(end: Bool, room: Bool, a: Array<U32>, out: Array<U32>, +p: U32, +pos: U32, +n: U32, +total: U32, +eof: Bool, +hv: {RDN(Rr.hd_at(end, room, a, out, p, pos, n, total, eof, Rr.AHdr{}, Rr.RDone{})) == True{} : Bool}) -> {end == True{} : Bool}:
+  match end, room:
+    case True{}, k:
+      {==}
+    case False{}, True{}:
+      Nt.clash.ft({False{} == True{} : Bool}, Equal.trans(Bool, False{}, RDN(Rr.hd_magic(Gz.magic_at(a, p), out, p, pos, n, total, eof, Rr.AHdr{})), True{}, Equal.sym(Bool, RDN(Rr.hd_magic(Gz.magic_at(a, p), out, p, pos, n, total, eof, Rr.AHdr{})), False{}, HMN(Gz.magic_at(a, p), out, p, pos, n, total, eof, Rr.AHdr{})), hv))
+    case False{}, False{}:
+      Nt.clash.ft({False{} == True{} : Bool}, hv)
+
+# Exported: the reader says every member was read and checked (RDone) at a
+# member boundary (AHdr) only at the input's end: eof, and the reader's
+# byte p is the window's last, n (so no byte of z is left unread)
+def ENDI(a: Array<U32>, out: Array<U32>, +p: U32, +pos: U32, +n: U32, +total: U32, +eof: Bool, +hv: {RDN(Rr.st_hdr(Rr.at_byte(a, p, n, out, pos), total, eof, Rr.AHdr{}, Rr.RDone{})) == True{} : Bool}) -> {Bool.and(eof, U32.is_eq(p, n)) == True{} : Bool}:
+  ENDB(Bool.and(eof, U32.is_eq(p, n)), Bool.or(eof, Bool.and(U32.is_le((p + 4 : U32), n), U32.is_le(p, (p + 4 : U32)))), a, out, p, pos, n, total, eof, hv)
 

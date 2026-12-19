@@ -1438,14 +1438,19 @@ backwards, in gsj's window model (z's N bytes from I at depth d):
 - HDM: hd_magic on magic_at going on means gzwf's hd_ok(t) (MAGF);
   HD4.e / HD4.f: 4 bytes or more passing it are [31, 139, 8, f] ++ rest,
   f < 32 (SPEC.bend's header start and Member's hf).
+- ENDI: st_hdr at AHdr says RDone only when eof and the reader's byte is
+  the window's n (HMN..HCN: past a member's start the answer is RGo or
+  damage, never RDone).
 Mutants: st_trl's CRC test dropped -> rejected at gst STR.ok; with
 gst/gsj's forward trailer lemmas removed (mirrored), at gx1 TRI (CRE);
 ISIZE test dropped -> gst SZ; mirrored, gx1 SZX; hd_magic's bad-magic
-branch going on -> gx1 HDM.b. Gate gzip-frame/PROOF.bend 92 s.
+branch going on -> gx1 HDM.b; st_hdr's end test without p = n -> gx1
+ENDI. Gate gzip-frame/PROOF.bend 92 s.
 Left for source_sound: the header scanner (AScan, hs_loop across input
 windows) and the fast path's fields (skip_extra / skip_nul / hcrc_at)
-backwards to Member's fields; done (RDone) only at eof with p = n (st_hdr),
-so every member's bytes lie inside z; the member's deflate data at the
+backwards to Member's fields; ENDI's p = n carried back through the
+drive (positions only grow), so every member's bytes lie inside z; the
+member's deflate data at the
 reader's floor (the S5 twin above), the CRC and count as crc32(out) and
 |out| mod 2^32 (gsm / gsy forward facts, CRC laws); then the drive's
 backward induction over Dr.drive (gd9's step cases) to Members and Gzip.
