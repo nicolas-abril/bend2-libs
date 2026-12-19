@@ -1,3 +1,5 @@
+# Part of gen_lloop.py (exec'd by gen_lloop2.py), not a generator on its own:
+# python3 -I gen_lloop.py lloop.bend, from this directory.
 # what the cases give: base - 1, the largest extra, and their sum are below 2^15
 TN = lambda x: f"U32.to_nat({x})"
 B_, M_ = bb_("dc"), mm_("dc")

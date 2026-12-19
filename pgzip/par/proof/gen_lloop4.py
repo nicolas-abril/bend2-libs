@@ -1,3 +1,5 @@
+# Part of gen_lloop.py (exec'd by gen_lloop3.py), not a generator on its own:
+# python3 -I gen_lloop.py lloop.bend, from this directory.
 # ---- in the loop, after the length: the distance's entry
 XD = XX_("3", LEN)
 w(f'''def CT.X3({params(ctxC + [("w", "WS"), ("G", BT), ("hG", isT(OK("G", "os")))])}, h: {XR_("3", LEN, R2)}) -> {C.G(LPx("f", XD))}:

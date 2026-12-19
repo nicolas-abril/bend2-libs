@@ -1,3 +1,5 @@
+# Part of gen_lloop.py (exec'd by gen_lloop.py), not a generator on its own:
+# python3 -I gen_lloop.py lloop.bend, from this directory.
 # ================ a copy
 s1 = "Nat.add(257n, U32.to_nat(lc))"; k1 = "U32.to_nat(D.len_extra(lc))"; s2 = "U32.to_nat(dc)"; k2 = "U32.to_nat(D.dist_extra(dc))"
 b1 = f"S.hbits(l1, {s1})"; x1 = f"S.bitsn({k1}, lx)"; b2 = f"S.hbits(l2, {s2})"; x2 = f"S.bitsn({k2}, dx)"

@@ -190,7 +190,54 @@ huf("HSE", "W.PHead{}", "a Huffman slice past the block's tokens")
 
 # headers: none reads or writes the output
 ANY = lambda b: b.replace("Arr.AR.toArr(Pk.packr(e, os))", "Arr.AR.toArr(Ga)")
-b = ANY(block("WDH", WDY)).replace("+e: Nat, +os: List<&2, U32>, ", "+Ga: Arr.D.BT, ", 1)
+
+
+def top_args(t, i):
+    """t[i] is just past an opening paren: the top-level args and the index past the closing one"""
+    depth, cur, out = 0, "", []
+    while True:
+        ch = t[i]
+        if depth == 0 and ch == ")":
+            out.append(cur)
+            return out, i + 1
+        if ch in "({<[":
+            depth += 1
+        elif ch in ")}>]":
+            depth -= 1
+        if depth == 0 and ch == ",":
+            out.append(cur)
+            cur = ""
+        else:
+            cur += ch
+        i += 1
+
+
+def ungen(t):
+    """undo vgen.py on one def: NAMEg(.., +dE, +hdE, ..) at dE = d (xsd 16 left
+    wdyn's WDH a wrapper over WDHg; lhuf keeps WDH's own body, as before)"""
+    t = t.replace("+dE: Nat, +hdE: {Nat.is_lt(2n+dE, 32n) == True{} : Bool}", "+h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}", 1).replace("Lk.Bd(dE)", "Lk.Bd(d)")
+    changed = True
+    while changed:
+        changed = False
+        for m in re.finditer(r"(?<![\w.])([A-Za-z_][\w.]*)g\(", t):
+            args, j = top_args(t, m.end())
+            a = [x.strip() for x in args]
+            for k in range(len(a) - 1):
+                if a[k] == "dE" and a[k + 1] == "hdE":
+                    a[k:k + 2] = ["h2"]
+                    t = t[:m.start()] + m.group(1) + "(" + ", ".join(a) + ")" + t[j:]
+                    changed = True
+                    break
+            if changed:
+                break
+    assert "dE" not in t, "ungen left a dE"
+    return t
+
+
+wdh = block("WDH", WDY)
+if "WDHg(" in wdh:
+    wdh = ungen(block("WDHg", WDY).replace("def WDHg(", "def WDH(", 1))
+b = ANY(wdh).replace("+e: Nat, +os: List<&2, U32>, ", "+Ga: Arr.D.BT, ", 1)
 for m in sorted(re.findall(r"(?m)^def ([\w.]+)\(", WDY), key=len, reverse=True):
     b = re.sub(r"(?<![\w.])(?<!def )%s\(" % re.escape(m), "Wy.%s(" % m, b)
 w("\n# wdyn's WDH with any output array\n" + b)
