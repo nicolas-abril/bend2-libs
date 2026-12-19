@@ -1476,20 +1476,39 @@ end byte B = Pe - C/8 = ze (We.ENDC, UP.EQ), END.m splits the view from
 A (SGTM) and S5e.TOP.k runs on drop(A, z) (ISBD); the tail moves by
 Wp.ddrop. Mutant: MSTART.q's hdone as U64.le -> rejected at its use
 (expected U64.eq). Gate deflate/PROOF.bend 96 s, gzip-frame 95 s.
-Left for the member twin of the slice lemmas (gen_s5j.py member mode):
-(1) the continuation: S5's slice lemmas take wdrive's drive as the
-continuation (DD / AFT / rec / FDV); at a member it must be abstract:
-kv(Kx, y) = ko(y) && Kx(y) with Kx an erased caller predicate and ko the
-classifier (PEnd: last and end_at = ze; PFull: not (eof and far);
-PIn: not eof; PHead/PHuf/PSto: never). (2) the floor: Huffman copies
-check dist + mb <= pos, so the history bound becomes |os| <= L + mb.
-(3) the slack: gzip-frame fills to cin - 16 (gs_fill, run k =
+The member twins of the slice lemmas (group 2, gen_s5m.py rewriting
+gen_s5j.py's text; the floor-0 files stay byte-identical): s5jm (JW, RTS,
+DAF), s5shm, s5hdm, s5sdm, s5hum, s5drm (SLICE, RUNS, RUNK, RUNF; no DRV:
+the drive with its refills is the caller's) and s5mtop's MSOUND (RUNF at a
+fresh header state SH{RS{rp, 0, 0, P, 0}, o, fs, ps, False} with L = 0,
+then MSTART at A = I + P). (1) The continuation: J.mdrive(p, Ms{y, inb,
+eof}, .., Kx) = kv(Kx, y, inb, eof, ze): PEnd and last: end_at = ze and
+Kx(y); PEnd not last: False; PFull: not (eof and n + 4 < bp), and Kx(y);
+PIn: not eof, and Kx(y); PHead/PHuf/PSto: False. Kx is erased (ANDL takes
+the left of the and). At a stop (KF, KI live) RUNF's rec is the caller's
+post: from JW, HL, kst and kv at the stop state it gives RTS there; the
+drive's own recursion (DRV) is replaced by it. (2) The floor: the run is
+W.run(.., lim, eof, mb) and the history bound J.HL(os, L, mb) is |os| <=
+L + mb and mb <= |os|; sf5c's G4F/FR run at mfl = mb with Mo = Hc(|os| -
+mb) (HMO, HLC); HLT carries it over a slice's tokens (S5h.TSEMM at L +
+mb, Wme.tsem.add); s5sdm's stored copy by J.HLG. (3) The end: RTB.e / B17
+read hdone U64.eq (UP.EQ) and zn <= |z|. (4) The far walk at eof: a
+reader past the window's end can't satisfy kv (s5hum FKV over fwalk's
+FRUN: SEd's end_at is past n >= zn, NEQG; SFu's bp > n + 4 by FARP, U4;
+the rest are False outright). Mutants (all rejected): kend's U64.eq as
+U64.le (DAFL), kfull's n + 4 as n + 5 (FKV), HL's floor bound mb <=
+|os| + 1 (HLG), MSOUND's tail at zn + 1 (MSOUND).
+Left: (3') the slack: gzip-frame fills to cin - 16 (gs_fill, run k =
 clamp(n, cin - 16), inputs_ok n + 16 <= 4 2^d), wdrive to cin - 17, so
-N + 16 = Bd(d) is possible at a member while S5 assumes N + 17 <= Bd(d)
-(hNB). The far-walk refutation still works with B0 = N + 16 (KVF: |Y|
-< 81 bits against 12 bytes), so a slack-16 twin of the constants (s5hu
+N + 16 = Bd(d) is possible at a member while JW still assumes N + 17 <=
+Bd(d) (hNB). The far-walk refutation still works with B0 = N + 16 (KVF:
+|Y| < 81 bits against 12 bytes), so a slack-16 twin of the constants (s5hu
 eof path B0 / K17W / HKW / HRW / XW, fcall FENTL / FARD, fwalk KVF /
-SUBNK, JW hNB) is a proof change only, no program change.
+SUBNK, JW hNB) is a proof change only, no program change; or the frame
+shows N + 17 <= Bd(d) from the trailer's 8 bytes after ze. (5) The
+frame's side: Kx = the frame's own drive said done (gzip-frame's mem_ph),
+the refills as rec, and the frame's facts after the stream (the trailer's
+start = zn).
 
 ## Bounds (L8): why every fuel suffices
 

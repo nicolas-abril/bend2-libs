@@ -75,6 +75,13 @@ import ./proof/s5top.bend as S5top
 import ./proof/s5rm.bend as S5rm
 import ./proof/s5bkm.bend as S5bkm
 import ./proof/s5mst.bend as S5mst
+import ./proof/s5jm.bend as S5jm
+import ./proof/s5shm.bend as S5shm
+import ./proof/s5hdm.bend as S5hdm
+import ./proof/s5sdm.bend as S5sdm
+import ./proof/s5hum.bend as S5hum
+import ./proof/s5drm.bend as S5drm
+import ./proof/s5mtop.bend as S5mtop
 
 # The law: rtw's RTP is RT.lv, which splits on c = U32.is_eq(level, 0) (level 0: top0's
 # L0LAW.l; level != 0: entile11's LAW.gt0 with dfw4's PCKXQ and hb6's
