@@ -77,7 +77,7 @@ type XA<-K: R4.Km, -out: List<&2, U32>, -z: List<&2, U32>, -I: Nat, -N: Nat, -Q:
 def MAT(+K: R4.Km, +out: List<&2, U32>, +z: List<&2, U32>, +I: Nat, +N: Nat, +Q: Nat, +G: List<&2, U32>, +os: List<&2, U32>, +pos: U32, +s: Ws.Sp, +done: List<&2, U32>, +D: List<&2, U32>,
     +mt: Lg1.MT<K, out, z, I, N, Q, G, os, pos, s, done, D>) -> {U32.to_nat(pos) == Pk.lenn(os) : Nat}:
   match mt:
-    case Lg1.MT{+o, +tl, +o2, +pad, +B, +hI, +hpd, +hTT, +hBz, +hIB, +htl, +hob, +hD, +hout, +gz}:
+    case Lg1.MT{+o, +tl, +o2, +pad, +B, +hI, +hpd, +hTT, +hBz, +hIB, +htl, +hob, +hD, +hout, +gz, +hxm}:
       Ga.IAT(0, z, I, N, False{}, Gb.TM(pad, List.drop(&2, U32, z, B), z), Q, St.onto(o, St.onto(done, [])), G, os, pos, s, hI)
 
 # Exported: lar's RGD parts, JST's step from the jobs of rs0 at the

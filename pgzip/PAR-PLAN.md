@@ -1104,8 +1104,7 @@ the views' into PROOF-PAR4.bend or PROOF-PAR5.bend).
     of ROUNDS3 for the p rounds left at rev(J) ++ out / Wb ++ J, le / st
     the first round's measure). FCH0: run.bend's first chain call
     (C.chain(k, fuel, [], C.start(e), ..)) is Cr{sch(e), 0, [], False}.
-    Left to the caller (step 12): VR over the batch's views (with hxk, see
-    above) and FV for run.bend's first batch (first view at bit 0, base 0,
+    Left to the caller (step 12): VR over the batch's views and FV for run.bend's first batch (first view at bit 0, base 0,
     I = 0, CH(K, True, z, out) the member law), and the chain call's xs =
     vsxs(z, vds, ml, e0).
     **xpb 47: the Drive induction's skeleton (ldrv; root PROOF-PAR10).**
@@ -1143,6 +1142,20 @@ the views' into PROOF-PAR4.bend or PROOF-PAR5.bend).
     the RG view. Then gen_lcr2.py drops RG's hxk and its users (lhv's VHG,
     ljk, lvr, lhu RTK, lhf, gen_lfst.py's RGJ, which rebuilds the record
     for HTF) take it from the region facts.
+    **xpb 48: hxk derived (VR's hxk dropped).** lmk.bend: mid(r) = 8 rP <
+    rC; MONO (a view no longer, both readers at or below E: not mid-byte
+    stays), MID0 (rC = 0), MIDR / RKM (aseg's r0 restart reader, j < 8),
+    MIDU (as the code's U32s). gen_lmsegl.py -> lmsegl.bend: lseg's SEG on
+    lanes with lmseg's RQM (the view at the end no longer than at the
+    start) and a lane SAME (stopped lane slices keep the reader). lgr's MT
+    gets hxm: [!Lmk.mid(Ws.srd(s))!]: SEGM by MONO over Lml.SEG (rP <= N
+    from INV.P), a member's start (lmb: bc 0, MID0), restart snapshots
+    (lmt1 MTK, lmt4 MTKP: RKM with lkey's DEC8L), MTV takes it for the
+    moved reader (lnx2 MTX: RKV + RKM; lvf2 MTZ: rC 0); the others carry
+    it. lxk.bend XAK: lrs's XA (MT's hxm through MIDU, or a member's end:
+    bc 0) gives bstkw(xw x) False; lhv's VWB takes it from the run's
+    records (xa) into VH / VHG, so VR's RG has no hxk (lcr2, lfst, lhf,
+    lhu, ljk, lvr).
 11. **`lrun`**: batches: the views tile the input, `next` moves on (each batch by
     K * cs >= 64 KiB), so `dec` ends. Uses: 10.
     **xpb 35 (lbt, lbt2; root PROOF-PAR5).** lbt: `nreg` (NR.lo 0 < n,

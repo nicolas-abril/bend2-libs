@@ -7,7 +7,7 @@ R0 = [('T0','Arr.D.BT'),('W0','L'),('G0','L'),('done0','L'),('D0','L')]
 def p(s, v): return ', '.join('%s%s: %s' % (s, a, b) for a, b in v)
 def a(v): return ', '.join(x for x, _ in v)
 EV = 'hd h2 hn hzI hN15 hNd hN64 hNU hK hlim h3 hQ hQl em hm hh32 hQ6 hP hme hq hqp hPb hlE dF1 FL lf ef dF2 FD ld ed hh hF1 hF2'.split()
-MT = 'o tl o2 pad B hI hpd hT hBz hIB htl hob hD hout gz'.split()
+MT = 'o tl o2 pad B hI hpd hT hBz hIB htl hob hD hout gz hxm'.split()
 here = os.path.dirname(os.path.abspath(__file__))
 GB = open(os.path.join(here, '../../../gzip-frame/proof/gb1.bend')).read()
 def names(t):

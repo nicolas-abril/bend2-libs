@@ -150,7 +150,7 @@ def MTJ(+K: R4.Km, +out: L, +z: L, +I: Nat, +N: Nat, +Q: Nat, +os: L, +J: L, +po
     +hp2: {U32.to_nat(pos2) == Pk.lenn(Lk.lapp(os, J)) : Nat}, mt: Lg1.MT<K, out, z, I, N, Q, [], os, pos, @@SHS, done, D>)
     -> Lg1.MT<K, List.append(&2, U32, Lk.rev_onto(J, []), out), z, I, N, Q, [], Lk.lapp(os, J), pos2, @@SHS, @@DJ, D>:
   match mt:
-    case Lg1.MT{+o, +tl, +o2, +pad, +B, +inv, +hpd, +hT, +hBz, +hIB, +htl, +hob, +hD, +hout, +gz}:
+    case Lg1.MT{+o, +tl, +o2, +pad, +B, +inv, +hpd, +hT, +hBz, +hIB, +htl, +hob, +hD, +hout, +gz, +hxm}:
       +RJ = Lk.rev_onto(J, [])
       +W2 = List.append(&2, U32, o, o2)
       +hD2 = Equal.trans(L, Lk.lapp(Lk.lapp(os, J), []), Lk.lapp(Lk.lapp(os, []), J), St.onto(D, St.onto(@@DJ, [])), OJE(os, J),
@@ -158,4 +158,4 @@ def MTJ(+K: R4.Km, +out: L, +z: L, +I: Nat, +N: Nat, +Q: Nat, +os: L, +J: L, +po
           Equal.sym(L, St.onto(D, St.onto(@@DJ, [])), Lk.lapp(St.onto(D, St.onto(done, [])), J), FJE(J, done, D))))
       +ho2 = Equal.trans(L, List.append(&2, U32, RJ, out), List.append(&2, U32, RJ, List.append(&2, U32, done, W2)), List.append(&2, U32, @@DJ, W2), Equal.cong(L, L, l => List.append(&2, U32, RJ, l), out, List.append(&2, U32, done, W2), hout),
         Equal.sym(L, List.append(&2, U32, @@DJ, W2), List.append(&2, U32, RJ, List.append(&2, U32, done, W2)), Gwi.APPA(RJ, done, W2)))
-      Lg1.MT{o, tl, o2, pad, B, INVJ(z, I, N, False{}, Gb.TM(pad, List.drop(&2, U32, z, B), z), Q, St.onto(o, St.onto(done, [])), St.onto(o, St.onto(@@DJ, [])), os, J, pos, pos2, r, oN, fs, ps, last, hp2, FJE(J, done, o), inv), hpd, hT, hBz, hIB, htl, hob, hD2, ho2, gz}
+      Lg1.MT{o, tl, o2, pad, B, INVJ(z, I, N, False{}, Gb.TM(pad, List.drop(&2, U32, z, B), z), Q, St.onto(o, St.onto(done, [])), St.onto(o, St.onto(@@DJ, [])), os, J, pos, pos2, r, oN, fs, ps, last, hp2, FJE(J, done, o), inv), hpd, hT, hBz, hIB, htl, hob, hD2, ho2, gz, hxm}

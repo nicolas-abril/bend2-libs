@@ -157,7 +157,6 @@ import ./lround.bend as Lr
 import ./lplace.bend as Lp
 import ./ladvn.bend as Ladvn
 import ./lnfl.bend as Lnf
-import ./lstk.bend as Lsk
 import ./lview.bend as Lv
 import ./lswp2.bend as Lsw2
 import ./lwin.bend as Lw
@@ -229,7 +228,7 @@ type VR<-z: List<&2, U32>, -e: Nat, -lim: U32, -Q: Nat, -ml: Nat, -e0: Nat, -Pv:
   RE{{ev: {{vds == [] : List<&2, Lrg.Vd>}}}}
   RZ{{vd2: Lrg.Vd, vt: List<&2, Lrg.Vd>, ev: {{vds == Con{{vd2, vt}} : List<&2, Lrg.Vd>}}, hz: ZE({VSX}), pv: {VRI("I", "N", "eof", "base", "stop", "vt")}, zI: Nat, zN: Nat, zn: U32, zd: Nat, zk: U32, zinb: U32, zeof: Bool, zvs: U32, zstop: U32, hvd: {{vd2 == Lrg.Vd{{zI, zN, zn, zd, False{{}}, zk, zinb, zeof, zvs, zstop}} : Lrg.Vd}}}}
   RN{{vd2: Lrg.Vd, vt: List<&2, Lrg.Vd>, ev: {{vds == Con{{vd2, vt}} : List<&2, Lrg.Vd>}}, {NVT}, hsx: {{{VSX} == {SNONE} : C.Sx}}, hne: {{U32.is_eq(n2, 0) == False{{}} : Bool}}, pv: {VRI(I2, "N2", "eof2", "inb2", "stop2", "vt")}, ok2: Bool, k2: U32, vs2: U32, hvd: {{vd2 == Lrg.Vd{{{I2}, N2, n2, d2, ok2, k2, inb2, eof2, vs2, stop2}} : Lrg.Vd}}, vx: OX(ok2, z, Q, lim, e0, ml, Pv, Q6, e32, {I2}, Sx, N2, n2, d2, k2, inb2)}}
-  RG{{vd2: Lrg.Vd, vt: List<&2, Lrg.Vd>, ev: {{vds == Con{{vd2, vt}} : List<&2, Lrg.Vd>}}, {NVT}, key: U32, hyk: {HYK}, hsg: SGE({VSX}, {A2}, n2, inb2, eof2, stop2, key), hxk: {{Lsk.sxk({VSX}) == False{{}} : Bool}}, pv: {VRI(I2, "N2", "eof2", "inb2", "stop2", "vt")}, ok2: Bool, k2: U32, vs2: U32, hvd: {{vd2 == Lrg.Vd{{{I2}, N2, n2, d2, ok2, k2, inb2, eof2, vs2, stop2}} : Lrg.Vd}}, vx: OX(ok2, z, Q, lim, e0, ml, Pv, Q6, e32, {I2}, Sx, N2, n2, d2, k2, inb2)}}
+  RG{{vd2: Lrg.Vd, vt: List<&2, Lrg.Vd>, ev: {{vds == Con{{vd2, vt}} : List<&2, Lrg.Vd>}}, {NVT}, key: U32, hyk: {HYK}, hsg: SGE({VSX}, {A2}, n2, inb2, eof2, stop2, key), pv: {VRI(I2, "N2", "eof2", "inb2", "stop2", "vt")}, ok2: Bool, k2: U32, vs2: U32, hvd: {{vd2 == Lrg.Vd{{{I2}, N2, n2, d2, ok2, k2, inb2, eof2, vs2, stop2}} : Lrg.Vd}}, vx: OX(ok2, z, Q, lim, e0, ml, Pv, Q6, e32, {I2}, Sx, N2, n2, d2, k2, inb2)}}
 
 # The state
 # ---------
@@ -548,7 +547,7 @@ BODY = f"""match vr:
       case RN{{+vd2, +vt, +ev, {NVB}, +hsx, +hne, +pv, +ok2, +k2, +vs2, +hvd, +vx}}:
         {REW("Con{vd2, vt}")}
         RN1({GV}, {GHV}, {CVV}, {CRHV}, hdn, vd2, vt, {NVV}, hsx, hne, pv, h)
-      case RG{{+vd2, +vt, +ev, {NVB}, +key, +hyk, +hsg, +hxk, +pv, +ok2, +k2, +vs2, +hvd, +vx}}:
+      case RG{{+vd2, +vt, +ev, {NVB}, +key, +hyk, +hsg, +pv, +ok2, +k2, +vs2, +hvd, +vx}}:
         {REW("Con{vd2, vt}")}
         ROUNDG({VSX}, {GV}, {GHV}, {CVV}, {CRHV}, hdn, vt, {NVV}, key, hyk, pv, h, hsg, (%ev : {{{HITR(CZ(son=F, vds="_"))} == False{{}} : Bool}}; hnh))"""
 ind = " " * (6 + 4 * 5)

@@ -356,7 +356,7 @@ FVPAR = ("+I: Nat, +N: Nat, +n: U32, +d: Nat, +ok: Bool, +k: U32, +inb: U32, +eo
 RECN = ("+vd2, +vt, +ev, +inb2, +Sx, +hs, +hib, +hst, +hSN, +hr, +N2, +d2, +n2, +eof2, +hN, +he, +P2, +vv2, +stop2, +hy2, +hB, "
         "+hsx, +hne, +pv, +ok2, +k2, +vs2, +hvd, +vx")
 RECG = ("+vd2, +vt, +ev, +inb2, +Sx, +hs, +hib, +hst, +hSN, +hr, +N2, +d2, +n2, +eof2, +hN, +he, +P2, +vv2, +stop2, +hy2, +hB, "
-        "+key, +hyk, +hsg, +hxk, +pv, +ok2, +k2, +vs2, +hvd, +vx")
+        "+key, +hyk, +hsg, +pv, +ok2, +k2, +vs2, +hvd, +vx")
 RECZ = "+vd2, +vt, +ev, +hz, +pv, +zI, +zN, +zn, +zd, +zk, +zinb, +zeof, +zvs, +zstop, +hvd"
 
 def ZFV():
@@ -369,9 +369,8 @@ def RNJ(h):
 
 def RGJ(h):
     hsg = f"(%hvd : Lcr2.SGE(Lrg.vsx(z, _, ml, e0), {AV0}, n2, inb2, eof2, stop2, key); hsg)"
-    hxk = "(%hvd : {Lsk.sxk(Lrg.vsx(z, _, ml, e0)) == False{} : Bool}; hxk)"
     vr1 = (f"Lcr2.RG{{{VD}, vt, {{==}}, inb2, Sx, hs, hib, hst, hSN, hr, N2, d2, n2, eof2, hN, he, P2, vv2, stop2, hy2, hB, key, hyk, "
-           f"{hsg}, {hxk}, pv, ok2, k2, vs2, {{==}}, vx}}")
+           f"{hsg}, pv, ok2, k2, vs2, {{==}}, vx}}")
     return (f"FRG(Lcr2.hitv({SV}, sch(e), base, lim, e), Lhf.hflv({SV}, sch(e), base, lim, e), {A0}, {V0A}, {h}, vt, inb2, Sx, N2, d2, n2, eof2, "
             f"P2, vv2, stop2, hy2, hB, key, hyk, pv, ok2, k2, vs2, vx, {hsg}, {FVX('FVP', VDF)}, hwb0, {FVX('FVC', VDF)}, {vr1}, {{==}}, {{==}})")
 

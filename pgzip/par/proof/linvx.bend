@@ -147,7 +147,7 @@ def MTJ(+K: R4.Km, +out: List<&2, U32>, +z: List<&2, U32>, +I: Nat, +N: Nat, +Q:
     +hp2: {U32.to_nat(pos2) == Pk.lenn(Lk.lapp(os, J)) : Nat}, mt: Lg1.MT<K, out, z, I, N, Q, [], os, pos, Ws.SH{r, oN, fs, ps, last}, done, D>)
     -> Lg1.MT<K, List.append(&2, U32, Lk.rev_onto(J, []), out), z, I, N, Q, [], Lk.lapp(os, J), pos2, Ws.SH{r, oN, fs, ps, last}, List.append(&2, U32, Lk.rev_onto(J, []), done), D>:
   match mt:
-    case Lg1.MT{+o, +tl, +o2, +pad, +B, +inv, +hpd, +hT, +hBz, +hIB, +htl, +hob, +hD, +hout, +gz}:
+    case Lg1.MT{+o, +tl, +o2, +pad, +B, +inv, +hpd, +hT, +hBz, +hIB, +htl, +hob, +hD, +hout, +gz, +hxm}:
       +RJ = Lk.rev_onto(J, [])
       +W2 = List.append(&2, U32, o, o2)
       +hD2 = Equal.trans(List<&2, U32>, Lk.lapp(Lk.lapp(os, J), []), Lk.lapp(Lk.lapp(os, []), J), St.onto(D, St.onto(List.append(&2, U32, Lk.rev_onto(J, []), done), [])), OJE(os, J),
@@ -155,4 +155,4 @@ def MTJ(+K: R4.Km, +out: List<&2, U32>, +z: List<&2, U32>, +I: Nat, +N: Nat, +Q:
           Equal.sym(List<&2, U32>, St.onto(D, St.onto(List.append(&2, U32, Lk.rev_onto(J, []), done), [])), Lk.lapp(St.onto(D, St.onto(done, [])), J), FJE(J, done, D))))
       +ho2 = Equal.trans(List<&2, U32>, List.append(&2, U32, RJ, out), List.append(&2, U32, RJ, List.append(&2, U32, done, W2)), List.append(&2, U32, List.append(&2, U32, Lk.rev_onto(J, []), done), W2), Equal.cong(List<&2, U32>, List<&2, U32>, l => List.append(&2, U32, RJ, l), out, List.append(&2, U32, done, W2), hout),
         Equal.sym(List<&2, U32>, List.append(&2, U32, List.append(&2, U32, Lk.rev_onto(J, []), done), W2), List.append(&2, U32, RJ, List.append(&2, U32, done, W2)), Gwi.APPA(RJ, done, W2)))
-      Lg1.MT{o, tl, o2, pad, B, INVJ(z, I, N, False{}, Gb.TM(pad, List.drop(&2, U32, z, B), z), Q, St.onto(o, St.onto(done, [])), St.onto(o, St.onto(List.append(&2, U32, Lk.rev_onto(J, []), done), [])), os, J, pos, pos2, r, oN, fs, ps, last, hp2, FJE(J, done, o), inv), hpd, hT, hBz, hIB, htl, hob, hD2, ho2, gz}
+      Lg1.MT{o, tl, o2, pad, B, INVJ(z, I, N, False{}, Gb.TM(pad, List.drop(&2, U32, z, B), z), Q, St.onto(o, St.onto(done, [])), St.onto(o, St.onto(List.append(&2, U32, Lk.rev_onto(J, []), done), [])), os, J, pos, pos2, r, oN, fs, ps, last, hp2, FJE(J, done, o), inv), hpd, hT, hBz, hIB, htl, hob, hD2, ho2, gz, hxm}

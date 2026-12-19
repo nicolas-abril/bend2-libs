@@ -56,6 +56,7 @@ import ../../../proof-kit/nat.bend as Nt
 import ../../../proof-kit/packed.bend as Pk
 import ../chain.bend as C
 import ./lgr.bend as Lg1
+import ./lmk.bend as Lmk
 import ./lseg.bend as Lg
 
 # where the header after a member's end starts: byte p = P of the view, at
@@ -110,7 +111,7 @@ def HGO.q($+KO, $+FX, +t: Arr.D.BT, +G: L, +os: L, +pos: U32, +dn: L, +Pb: Nat, 
               HG{q, Qt, fs, ps, Equal.cong(Rr.Rd, C.Gw, r => C.mb_rd(r, e, stop, crc, size, cs, ms), HRD(d, z, I, N, n, p, t, pos), Rr.Rd{W.Wz{D.Br{H2.AZ(d, Gj.ZW(z, I, N)), q, n, 0, 0}, @A(t), pos, W.PHead{}, False{}}, 0, 0, 0, pos, Rr.AMem{0}, False{}, Rr.RGo{}}, heq),
                 Lg1.MT{o, tl, o2, pad, Bb,
                   Gb.MS(z, I, N, False{}, Qt, q, hq, hQN, Gp.QZ(z, I, N, Qt, hzI, hQN), R, hr, n0, pad, fs, ps, hz0, hps, Q, hwf, hne, A, eA, os, G, pos, hat, hgk, St.onto(o, St.onto(dn, [])), Gs6.SF(fs, Q, hwf, o, hsem, os, G, dn, hD0), Nt.lt0(Pk.lenn(os))),
-                  hpdB, Gb.MT(pad, A, z, hA), Gs6.HBZ(z, Bb, R4.tc(K, tl, o), R4.ts(K, tl, o), tl, htlB), Nt.le.nlt(I, Bb, Nt.le.addr(I, Nat.add(Qt, n0))), htlB, hob, hD0, hout, gz}}
+                  hpdB, Gb.MT(pad, A, z, hA), Gs6.HBZ(z, Bb, R4.tc(K, tl, o), R4.ts(K, tl, o), tl, htlB), Nt.le.nlt(I, Bb, Nt.le.addr(I, Nat.add(Qt, n0))), htlB, hob, hD0, hout, gz, Lmk.MID0(Ws.srd(Gp.SHM(q, Qt, fs, ps)), {==})}}
 
 # A member's header
 # -----------------
@@ -511,7 +512,7 @@ type MEX<-K: R4.Km, -out: L, -z: L, -I: Nat, -N: Nat, -Q: Nat, -G: L, -os: L, -p
 
 def PEM($+KO, +z: L, +I: Nat, +N: Nat, +Q: Nat, +G: L, +os: L, +pos: U32, +r: Hb.RS, +oN: Nat, +ps: List<&2, List<&2, Bool>>, +done: L, +D: L, mt: Lg1.MT<K, out, z, I, N, Q, G, os, pos, Ws.SE{r, oN, ps}, done, D>) -> MEX<K, out, z, I, N, Q, G, os, pos, Gsz.TB(r), done, D>:
   match mt:
-    case Lg1.MT{+o, +tl, +o2, +pad, +B, +inv, +hpd, +hT, +hBz, +hIB, +htl, +hob, +hD, +hout, +gz}:
+    case Lg1.MT{+o, +tl, +o2, +pad, +B, +inv, +hpd, +hT, +hBz, +hIB, +htl, +hob, +hD, +hout, +gz, +hxm}:
       +eD = Gr.MO(@@GB, r, oN, ps, inv, D, St.onto(done, []), o, {==}, hD)
       +hD2 = Equal.trans(L, Lk.lapp(os, G), St.onto(D, St.onto(done, [])), St.onto(o, St.onto(done, [])), hD, Equal.cong(L, L, l => St.onto(l, St.onto(done, [])), D, o, eD))
       %Equal.sym(L, D, o, eD) : MEX<K, out, z, I, N, Q, G, os, pos, Gsz.TB(r), done, _>

@@ -37,6 +37,7 @@ import ./lchk.bend as Lck
 import ./lft.bend as Lft
 import ./lgr.bend as Lg1
 import ./lkey.bend as Lky
+import ./lmk.bend as Lmk
 import ./lmt1.bend as Lm1
 import ./lnx1.bend as Lx1
 import ./lnx2.bend as Lx2
@@ -188,7 +189,7 @@ def MTZ(+K: R4.Km, +out: List<&2, U32>, +z: List<&2, U32>, +I: Nat, +N: Nat, +Q:
       Equal.cong(Nat, Bool, v => Nat.is_lt(v, Nat.add(C2.halfk(3n, Hb.rC(r)), Sx)), Hb.rP(r), Bn, Equal.sym(Nat, Bn, Hb.rP(r), Hb.ri.P(r, hi))),
       Equal.cong(Nat, Bool, v => Nat.is_lt(Bn, Nat.add(C2.halfk(3n, v), Sx)), Hb.rC(r), 0n, erC0)),
     hgB)
-  +mtv = Lx1.MTV(K, out, z, I, N, Q, G, os, pos, Ws.SH{r, oN, fs, ps, False{}}, done, D, Sx, N2, sw, hs, hN, hq0, mt)
+  +mtv = Lx1.MTV(K, out, z, I, N, Q, G, os, pos, Ws.SH{r, oN, fs, ps, False{}}, done, D, Sx, N2, sw, hs, hN, hq0, Lmk.MID0(Wf.rsh(r, sw, Sx), erC0), mt)
   +ebuf = Equal.trans(U32, Hb.rbuf(r), U32.shrn(Hb.rbuf(r), Hb.rC(r)), 0, Equal.cong(Nat, U32, v => U32.shrn(Hb.rbuf(r), v), 0n, Hb.rC(r), Equal.sym(Nat, Hb.rC(r), 0n, erC0)), Hb.ri.z(r, hi))
   +ecnt = Nt.uinj(cnt, 0, Equal.trans(Nat, U32.to_nat(cnt), 0n, U32.to_nat(0), hc0, {==}))
   +hck2 = Equal.trans(Bool, Lck.okb(Pk.packr(d2, Wp.win(z, Nat.add(I, Sx), N2)), bp2, Hb.rbuf(r), cnt), Lck.okb(Pk.packr(d2, Wp.win(z, Nat.add(I, Sx), N2)), bp2, 0, 0), True{},

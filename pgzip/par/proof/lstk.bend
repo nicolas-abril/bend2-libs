@@ -3,7 +3,7 @@
 # fco at lhit2's crx) is the stk of the run's last region end, nx(x) (xstk:
 # a stored or Huffman end keeps hblock's reader, a member's end is at a
 # byte); xstk(nx(x)) is False when the region's view (lft's gsx at lgr's
-# xw(x)) is not mid-byte (sxk, lcr2's VR field hxk). Also the chain is not
+# xw(x)) is not mid-byte (sxk; lxk's XAK gives it from a run's records). Also the chain is not
 # at RFull (lnfl's nfc).
 import Base
 import ../../../deflate/deflate.bend as D

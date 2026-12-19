@@ -52,6 +52,8 @@ import ./ltab.bend as Tb
 import ./lnext.bend as Ln
 import ./lseg.bend as Lg
 import ./lchunk.bend as Lc
+import ./lmk.bend as Lmk
+import ./lmsegl.bend as Lml
 
 # The model
 # ---------
@@ -70,7 +72,7 @@ type MT<-K: R4.Km, -out: L, -z: L, -I: Nat, -N: Nat, -Q: Nat, -G: L, -os: L, -po
      hI: Ws.INV(8n, z, I, N, False{}, Gb.TM(pad, List.drop(&2, U32, z, B), z), Q, St.onto(o, St.onto(done, [])), G, os, pos, s),
      hpd: [[Nat.is_lt(S.blen(pad), 8n)]], hT: [!Nat.is_lt(S.blen(Gb.TM(pad, List.drop(&2, U32, z, B), z)), 128n)!], hBz: [!Nat.is_lt(Pk.lenn(z), B)!], hIB: [!Nat.is_lt(B, I)!],
      htl: {List.drop(&2, U32, z, B) == BL.app(Gj.T8(R4.tc(K, tl, o), R4.ts(K, tl, o)), tl) : L}, hob: [[Sp.is_bytes(o)]], hD: {Lk.lapp(os, G) == St.onto(D, St.onto(done, [])) : L},
-     hout: {out == List.append(&2, U32, done, List.append(&2, U32, o, o2)) : L}, gz: R4.NX(K, o, tl, o2)}
+     hout: {out == List.append(&2, U32, done, List.append(&2, U32, o, o2)) : L}, gz: R4.NX(K, o, tl, o2), hxm: [!Lmk.mid(Ws.srd(s))!]}
 
 # the members that end in a chunk (latest first), from the bytes os0 (of the
 # member done0, D0) to os (done, D): bytes more, or a member's end
@@ -153,15 +155,16 @@ type SGO<$-KO, $-FX, -x: W.Wz, -T: Arr.D.BT, -G: L, -os: L, -stop: U32, -done: L
 def SEGM.k($+KO, $+FX, -x: W.Wz, +T: Arr.D.BT, +G: L, +os: L, +stop: U32, +done: L, +D: L, +hB: [!Nat.is_lt(Pk.lenn(os), Q)!], +o: L, +tl: L, +o2: L, +pad: List<&2, Bool>, +B: Nat,
     +hpd: [[Nat.is_lt(S.blen(pad), 8n)]], +hT: [!Nat.is_lt(S.blen(Gb.TM(pad, List.drop(&2, U32, z, B), z)), 128n)!], +hBz: [!Nat.is_lt(Pk.lenn(z), B)!], +hIB: [!Nat.is_lt(B, I)!],
     +htl: {List.drop(&2, U32, z, B) == BL.app(Gj.T8(R4.tc(K, tl, o), R4.ts(K, tl, o)), tl) : L}, +hob: [[Sp.is_bytes(o)]], +hD: {Lk.lapp(os, G) == St.onto(D, St.onto(done, [])) : L},
-    +hout: {out == List.append(&2, U32, done, List.append(&2, U32, o, o2)) : L}, +gz: R4.NX(K, o, tl, o2),
-    r: Sigma<&2, &2, Ws.Rr, y => Lg.RQS(8n, x, z, I, N, n, d, False{}, 1n+e0, T, Q, Gb.TM(pad, List.drop(&2, U32, z, B), z), St.onto(o, St.onto(done, [])), G, lim, stop, os, y)>) -> SGO<$KO, $FX, x, T, G, os, stop, done, D>:
+    +hout: {out == List.append(&2, U32, done, List.append(&2, U32, o, o2)) : L}, +gz: R4.NX(K, o, tl, o2), +s0: Ws.Sp, +hxm: [!Lmk.mid(Ws.srd(s0))!], +hA: [[Nat.is_lt(Hb.rP(Ws.srd(s0)), 1n+N)]],
+    r: Sigma<&2, &2, Ws.Rr, y => Lml.RQM(8n, x, z, I, N, n, d, False{}, 1n+e0, T, Q, Gb.TM(pad, List.drop(&2, U32, z, B), z), St.onto(o, St.onto(done, [])), G, lim, stop, os, s0, y)>) -> SGO<$KO, $FX, x, T, G, os, stop, done, D>:
   match r:
     case (Ws.Rr{+os2, +pos2, +s2, +k}, ry):
       match ry:
-        case ((+t, (+hx, +hr)), (+inv, (+hf, (+hO, (+Y, +eY))))):
+        case (((+t, (+hx, +hr)), (+inv, (+hf, (+hO, (+Y, +eY))))), +hle):
+          +hB2 = Nt.nlt.le(Hb.rP(Ws.srd(s2)), N, Ws.INV.P(8n, z, I, N, False{}, Gb.TM(pad, List.drop(&2, U32, z, B), z), Q, St.onto(o, St.onto(done, [])), os2, G, pos2, s2, inv))
           SGO{Y, t, pos2, s2, k, hx, rep.o(T, 1n+e0, t, os2, Lk.lapp(Y, os), eY, hr), le.o(os2, Lk.lapp(Y, os), eY, 1n+U32.to_nat(lim), hO), Lg.app.hB(Y, os, Q, hB), hf,
             MT{o, tl, o2, pad, B, INV.o(z, I, N, Gb.TM(pad, List.drop(&2, U32, z, B), z), Q, St.onto(o, St.onto(done, [])), G, os2, Lk.lapp(Y, os), eY, pos2, s2, inv), hpd, hT, hBz, hIB, htl, hob,
-              Gx.MD(os, G, D, St.onto(done, []), hD, Y, Lk.lapp(Y, os), {==}), hout, gz}}
+              Gx.MD(os, G, D, St.onto(done, []), hD, Y, Lk.lapp(Y, os), {==}), hout, gz, Lmk.MONO(@WN, N, Ws.srd(s0), Ws.srd(s2), hle, hxm, hA, hB2)}}
 
 # Exported: a segment on lanes that stand for os
 def SEGM($+KO, $+FX, ev: EV<$FX>, +T: Arr.D.BT, +W: L, +hTW: [[Tb.TW(T, W)]], +G: L, +os: L, +pos: U32, +s: Ws.Sp, +stop: U32, +done: L, +D: L, +t: Arr.D.BT, +hr: [[Bool.and(Arr.AR.perf(1n+e0, t), R.rep(T, 1n+e0, t, os))]], +hO: [[Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim))]], +hB: [!Nat.is_lt(Pk.lenn(os), Q)!], mt: MT<K, out, z, I, N, Q, G, os, pos, s, done, D>)
@@ -170,8 +173,9 @@ def SEGM($+KO, $+FX, ev: EV<$FX>, +T: Arr.D.BT, +W: L, +hTW: [[Tb.TW(T, W)]], +G
     case EV{$EV{+}} MT{$MT{+}}:
       +TT = Gb.TM(pad, List.drop(&2, U32, z, B), z)
       +F = St.onto(o, St.onto(done, []))
-      SEGM.k($KO, $FX, P.seg(Rr.fuel(n, lim), Lg.lwz(d, @WN, n, t, pos, s, Ws.KL{}), lim, False{}, stop), T, G, os, stop, done, D, hB, o, tl, o2, pad, B, hpd, hT, hBz, hIB, htl, hob, hD, hout, gz,
-        Lg.SEG(Wd.wfuel(n, lim), 8n, {==}, z, I, N, n, d, False{}, 1n+e0, lim, Q, TT, F, G, hd, h2, hn, hzI, {==}, hNd, Pk.lt.pred(1n+e0, 32n, Pk.lt.pred(2n+e0, 32n, h3)), h3, hlim, hQ, hT, T, Lc.TW.ids(T, W, hTW), dF1, FL, lf, ef, dF2, FD, ld, ed, hh, hF1, hF2, hN64, stop, os, pos, t, hr, hB, s, hI, hO,
+      SEGM.k($KO, $FX, P.seg(Rr.fuel(n, lim), Lg.lwz(d, @WN, n, t, pos, s, Ws.KL{}), lim, False{}, stop), T, G, os, stop, done, D, hB, o, tl, o2, pad, B, hpd, hT, hBz, hIB, htl, hob, hD, hout, gz, s, hxm,
+        Nt.nlt.le(Hb.rP(Ws.srd(s)), N, Ws.INV.P(8n, z, I, N, False{}, TT, Q, F, os, G, pos, s, hI)),
+        Lml.SEG(Wd.wfuel(n, lim), 8n, {==}, z, I, N, n, d, False{}, 1n+e0, lim, Q, TT, F, G, hd, h2, hn, hzI, {==}, hNd, Pk.lt.pred(1n+e0, 32n, Pk.lt.pred(2n+e0, 32n, h3)), h3, hlim, hQ, hT, T, Lc.TW.ids(T, W, hTW), dF1, FL, lf, ef, dF2, FD, ld, ed, hh, hF1, hF2, hN64, stop, os, pos, t, hr, hB, s, hI, hO,
           Wv.VB(8n, {==}, z, I, N, False{}, n, hn, lim, Ws.srd(s), Ws.INV.R(8n, z, I, N, False{}, TT, Q, F, os, G, pos, s, hI))))
 
 # The next chunk
@@ -234,7 +238,7 @@ def MTN($+KO, +z: L, +I: Nat, +N: Nat, +Q: Nat, +hh: {U32.to_nat(32768) == Q : N
       MT{o, tl, o2, pad, B, Gd6.OSLX(0, 0, 8n, z, I, N, False{}, Gb.TM(pad, List.drop(&2, U32, z, B), z), Q, St.onto(o, St.onto(done, [])), G, os, pos, s, hI, Q, 32768, Equal.trans(Nat, U32.to_nat(32768), Q, Pk.lenn(a), hh, Equal.sym(Nat, Pk.lenn(a), Q, eL)), hB2, Mf.MWZ.dn(Ws.smod(s), os, a, Q, Mf.P15(Q, hh), hB2, Mf.INV.m(0, 8n, z, I, N, False{}, Gb.TM(pad, List.drop(&2, U32, z, B), z), Q, St.onto(o, St.onto(done, [])), G, os, pos, s, hI))),
         hpd, hT, hBz, hIB, htl, hob, 
         Equal.trans(L, Lk.lapp(a, Lk.lapp(b, G)), Lk.lapp(Lk.lapp(a, b), G), St.onto(D, St.onto(done, [])), Equal.sym(L, Lk.lapp(Lk.lapp(a, b), G), Lk.lapp(a, Lk.lapp(b, G)), Lk.lapp.assoc(a, b, G)),
-          Equal.trans(L, Lk.lapp(Lk.lapp(a, b), G), Lk.lapp(os, G), St.onto(D, St.onto(done, [])), Equal.cong(L, L, l => Lk.lapp(l, G), Lk.lapp(a, b), os, Wo.tk.dp(Q, os)), hD)), hout, gz}
+          Equal.trans(L, Lk.lapp(Lk.lapp(a, b), G), Lk.lapp(os, G), St.onto(D, St.onto(done, [])), Equal.cong(L, L, l => Lk.lapp(l, G), Lk.lapp(a, b), os, Wo.tk.dp(Q, os)), hD)), hout, gz, hxm}
 
 def MTP($+KO, +z: L, +I: Nat, +N: Nat, +Q: Nat, +G: L, +os: L, +pos: U32, +s: Ws.Sp, +done: L, +D: L, mt: MT<K, out, z, I, N, Q, G, os, pos, s, done, D>) -> {U32.to_nat(pos) == Pk.lenn(os) : Nat}:
   match mt:

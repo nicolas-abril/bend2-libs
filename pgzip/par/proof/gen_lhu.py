@@ -237,7 +237,7 @@ def ROUNDT(+cz: Lcr2.Cz, +h: Bool, {GP}, {GH}, {XP}, +hh: {{Lcr2.hitr(cz, z, e, 
                                 case Lcr2.RN{{+vd2, +vt, +ev, +inb2, +Sx, +hs, +hib, +hst, +hSN, +hr, +N2, +d2, +n2, +eof2, +hN, +he, +P2, +vv2, +stop2, +hy2, +hB, +hsx, +hne, +pv, +ok2, +k2, +vs2, +hvd, +vx}}:
                                   %Equal.sym(List<&2, Lrg.Vd>, vds, Con{{vd2, vt}}, ev) : {RT(CZ(son="False{}", vds="_"))}
                                   Nt.clash.ft({RT(CZ(son="False{}", vds="Con{vd2, vt}"))}, (%hsx : {{Lcr2.hitv(_, {CW0}, base, lim, e) == True{{}} : Bool}}; (%ev : {{Lcr2.hitr({CZ(son="False{}", vds="_")}, z, e, lim, ml, e0) == True{{}} : Bool}}; hh)))
-                                case Lcr2.RG{{+vd2, +vt, +ev, +inb2, +Sx, +hs, +hib, +hst, +hSN, +hr, +N2, +d2, +n2, +eof2, +hN, +he, +P2, +vv2, +stop2, +hy2, +hB, +key, +hyk, +hsg, +hxk, +pv, +ok2, +k2, +vs2, +hvd, +vx}}:
+                                case Lcr2.RG{{+vd2, +vt, +ev, +inb2, +Sx, +hs, +hib, +hst, +hSN, +hr, +N2, +d2, +n2, +eof2, +hN, +he, +P2, +vv2, +stop2, +hy2, +hB, +key, +hyk, +hsg, +pv, +ok2, +k2, +vs2, +hvd, +vx}}:
                                   %Equal.sym(List<&2, Lrg.Vd>, vds, Con{{vd2, vt}}, ev) : {RT(CZ(son="False{}", vds="_"))}
                                   %Equal.sym(Lrg.Vd, vd2, {VDL}, hvd) : {RT(CZ(son="False{}", vds="Con{_, vt}"))}
                                   RTK(ok2, {GV}, {GHV}, {XV}, {V1V}, {V2V}, k2, vs2, (%hvd : Lcr2.SGE(Lrg.vsx(z, _, ml, e0), {A2}, n2, inb2, eof2, stop2, key); hsg),

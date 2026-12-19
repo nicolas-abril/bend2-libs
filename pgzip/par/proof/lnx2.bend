@@ -26,6 +26,8 @@ import ../../chk.bend as CK
 import ../../proof/aseg.bend as As
 import ./lgr.bend as Lg1
 import ./lchk.bend as Lck
+import ./lkey.bend as Lky
+import ./lmk.bend as Lmk
 import ./lmt1.bend as Lm1
 import ./lview.bend as Lv
 import ./lnx1.bend as Lx1
@@ -177,5 +179,5 @@ def MTX(+K: R4.Km, +out: List<&2, U32>, +z: List<&2, U32>, +I: Nat, +N: Nat, +n:
     mt: Lg1.MT<K, out, z, I, N, Q, G, os, pos, Ws.SH{r, oN, fs, ps, False{}}, done, D>)
     -> Lg1.MT<K, out, z, Nat.add(I, Sx), N2, Q, Lk.lapp(Wo.dp(Q, os), G), Lk.lapp(Wo.tk(Q, os), []), p, Ws.SH{As.r0((CK.ck_b(Hb.rpos(r), Hb.rcnt(r)) - sw : U32), U32.to_nat((CK.ck_b(Hb.rpos(r), Hb.rcnt(r)) - sw : U32)), CK.ck_j(Hb.rpos(r), Hb.rcnt(r)), U32.to_nat((8 - CK.ck_j(Hb.rpos(r), Hb.rcnt(r)) : U32)), Pk.Sp(Wp.win(z, Nat.add(I, Sx), N2), U32.to_nat((CK.ck_b(Hb.rpos(r), Hb.rcnt(r)) - sw : U32)))), oN, fs, ps, False{}}, done, D>:
   %RKV(z, I, N, N2, Sx, sw, hs, r, oN, fs, ps, hge, hbn, hb2, e32, h32e, h32) : Lg1.MT<K, out, z, Nat.add(I, Sx), N2, Q, Lk.lapp(Wo.dp(Q, os), G), Lk.lapp(Wo.tk(Q, os), []), p, _, done, D>
-  Lx1.MTV(K, out, z, I, N, Q, Lk.lapp(Wo.dp(Q, os), G), Lk.lapp(Wo.tk(Q, os), []), p, Ws.SH{Lm1.rk(z, I, N, r), oN, fs, ps, False{}}, done, D, Sx, N2, sw, hs, hN, hq,
+  Lx1.MTV(K, out, z, I, N, Q, Lk.lapp(Wo.dp(Q, os), G), Lk.lapp(Wo.tk(Q, os), []), p, Ws.SH{Lm1.rk(z, I, N, r), oN, fs, ps, False{}}, done, D, Sx, N2, sw, hs, hN, hq, Equal.trans(Bool, Lmk.mid(Ws.srd(Wf.ssh(Ws.SH{Lm1.rk(z, I, N, r), oN, fs, ps, False{}}, sw, Sx))), Lmk.mid(Ws.srd(Ws.SH{As.r0((CK.ck_b(Hb.rpos(r), Hb.rcnt(r)) - sw : U32), U32.to_nat((CK.ck_b(Hb.rpos(r), Hb.rcnt(r)) - sw : U32)), CK.ck_j(Hb.rpos(r), Hb.rcnt(r)), U32.to_nat((8 - CK.ck_j(Hb.rpos(r), Hb.rcnt(r)) : U32)), Pk.Sp(Wp.win(z, Nat.add(I, Sx), N2), U32.to_nat((CK.ck_b(Hb.rpos(r), Hb.rcnt(r)) - sw : U32)))), oN, fs, ps, False{}})), False{}, Equal.cong(Ws.Sp, Bool, v => Lmk.mid(Ws.srd(v)), Wf.ssh(Ws.SH{Lm1.rk(z, I, N, r), oN, fs, ps, False{}}, sw, Sx), Ws.SH{As.r0((CK.ck_b(Hb.rpos(r), Hb.rcnt(r)) - sw : U32), U32.to_nat((CK.ck_b(Hb.rpos(r), Hb.rcnt(r)) - sw : U32)), CK.ck_j(Hb.rpos(r), Hb.rcnt(r)), U32.to_nat((8 - CK.ck_j(Hb.rpos(r), Hb.rcnt(r)) : U32)), Pk.Sp(Wp.win(z, Nat.add(I, Sx), N2), U32.to_nat((CK.ck_b(Hb.rpos(r), Hb.rcnt(r)) - sw : U32)))), oN, fs, ps, False{}}, RKV(z, I, N, N2, Sx, sw, hs, r, oN, fs, ps, hge, hbn, hb2, e32, h32e, h32)), Lmk.RKM((CK.ck_b(Hb.rpos(r), Hb.rcnt(r)) - sw : U32), CK.ck_j(Hb.rpos(r), Hb.rcnt(r)), Pk.Sp(Wp.win(z, Nat.add(I, Sx), N2), U32.to_nat((CK.ck_b(Hb.rpos(r), Hb.rcnt(r)) - sw : U32))), Lky.DEC8L(CK.ck_q(Hb.rpos(r), Hb.rcnt(r))))),
     Lx1.MTE(K, out, z, I, N, n, d, Q, G, os, pos, r, oN, fs, ps, done, D, hd, h2, h6, hn, hzI, hEd, e15, h15, hQ, hbn, hck, hB, p, hp, mt))

@@ -29,6 +29,8 @@ import ../../proof/aseg.bend as As
 import ./lgr.bend as Lg1
 import ./linvx.bend as Lix
 import ./lchk.bend as Lck
+import ./lkey.bend as Lky
+import ./lmk.bend as Lmk
 
 # Small facts
 # -----------
@@ -120,15 +122,15 @@ def INVF(+mfl: U32, +xb: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +eof: Bool, +
 def MT.gok(+K: R4.Km, +out: List<&2, U32>, +z: List<&2, U32>, +I: Nat, +N: Nat, +Q: Nat, +G: List<&2, U32>, +os: List<&2, U32>, +pos: U32, +s: Ws.Sp, +done: List<&2, U32>, +D: List<&2, U32>,
     +mt: Lg1.MT<K, out, z, I, N, Q, G, os, pos, s, done, D>) -> {Wh.gok(os, G, Q) == False{} : Bool}:
   match mt:
-    case Lg1.MT{+o, +tl, +o2, +pad, +B, +hI, +hpd, +hT, +hBz, +hIB, +htl, +hob, +hD, +hout, +gz}:
+    case Lg1.MT{+o, +tl, +o2, +pad, +B, +hI, +hpd, +hT, +hBz, +hIB, +htl, +hob, +hD, +hout, +gz, +hxm}:
       INV.gok(0, 8n, z, I, N, False{}, Gb.TM(pad, List.drop(&2, U32, z, B), z), Q, St.onto(o, St.onto(done, [])), G, os, pos, s, hI)
 
 # Exported: MT at another pos of the window's size
 def MTP(+K: R4.Km, +out: List<&2, U32>, +z: List<&2, U32>, +I: Nat, +N: Nat, +Q: Nat, +G: List<&2, U32>, +os: List<&2, U32>, +pos: U32, +pos2: U32, +s: Ws.Sp, +done: List<&2, U32>, +D: List<&2, U32>,
     +hp2: {U32.to_nat(pos2) == Pk.lenn(os) : Nat}, +mt: Lg1.MT<K, out, z, I, N, Q, G, os, pos, s, done, D>) -> Lg1.MT<K, out, z, I, N, Q, G, os, pos2, s, done, D>:
   match mt:
-    case Lg1.MT{+o, +tl, +o2, +pad, +B, +hI, +hpd, +hT, +hBz, +hIB, +htl, +hob, +hD, +hout, +gz}:
-      Lg1.MT{o, tl, o2, pad, B, INVP(0, 8n, z, I, N, False{}, Gb.TM(pad, List.drop(&2, U32, z, B), z), Q, St.onto(o, St.onto(done, [])), G, os, pos, pos2, s, hp2, hI), hpd, hT, hBz, hIB, htl, hob, hD, hout, gz}
+    case Lg1.MT{+o, +tl, +o2, +pad, +B, +hI, +hpd, +hT, +hBz, +hIB, +htl, +hob, +hD, +hout, +gz, +hxm}:
+      Lg1.MT{o, tl, o2, pad, B, INVP(0, 8n, z, I, N, False{}, Gb.TM(pad, List.drop(&2, U32, z, B), z), Q, St.onto(o, St.onto(done, [])), G, os, pos, pos2, s, hp2, hI), hpd, hT, hBz, hIB, htl, hob, hD, hout, gz, hxm}
 
 # The window filled to Q bytes
 # ----------------------------
@@ -195,4 +197,4 @@ def MTK(+K: R4.Km, +out: List<&2, U32>, +z: List<&2, U32>, +I: Nat, +N: Nat, +n:
   +i1 = Lck.RESTB(mfl, 8n, {==}, z, I, N, d, eof, Q, T, F, G, os, pos, r, oN, fs, ps, hd, h2, h6, hzI, hE, hEd, n, hn, hT, hI, hbn, hck)
   +i2 = Mf.INV.z(mfl, 8n, z, I, N, eof, T, Q, hQ, F, G, os, pos, Ws.SH{rk(z, I, N, r), oN, fs, ps, False{}}, i1)
   +i3 = INVF(0, 8n, z, I, N, eof, T, Q, F, G, os, pos, rk(z, I, N, r), oN, fs, ps, False{}, Nt.lt.nsucc(U32.to_nat(CK.ck_b(Hb.rpos(r), Hb.rcnt(r))), N, hbn), i2)
-  MTW(K, out, z, I, N, Q, G, os, pos, 32768, rk(z, I, N, r), oN, fs, ps, False{}, done, D, J, hl, H32(Q, hQ), Lg1.MT{o, tl, o2, pad, B, i3, hpd, hT, hBz, hIB, htl, hob, hD, hout, gz})
+  MTW(K, out, z, I, N, Q, G, os, pos, 32768, rk(z, I, N, r), oN, fs, ps, False{}, done, D, J, hl, H32(Q, hQ), Lg1.MT{o, tl, o2, pad, B, i3, hpd, hT, hBz, hIB, htl, hob, hD, hout, gz, Lmk.RKM(CK.ck_b(Hb.rpos(r), Hb.rcnt(r)), CK.ck_j(Hb.rpos(r), Hb.rcnt(r)), Pk.Sp(Wp.win(z, I, N), U32.to_nat(CK.ck_b(Hb.rpos(r), Hb.rcnt(r)))), Lky.DEC8L(CK.ck_q(Hb.rpos(r), Hb.rcnt(r))))})

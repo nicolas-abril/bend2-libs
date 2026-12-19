@@ -78,6 +78,7 @@ import ./lja.bend as Lj
 import ./lfin.bend as Lfin
 import ./ljr1.bend as Ljr
 import ./lstk.bend as Lsk
+import ./lxk.bend as Lxk
 """
 
 o = [f"""# The round at a hit whose `ready` flag is True, from CRI to CRI (PAR-PLAN.md
@@ -86,7 +87,7 @@ o = [f"""# The round at a hit whose `ready` flag is True, from CRI to CRI (PAR-P
 # RCR, at r's last region rlh(r)). VW walks lcr2's VR along r: each view of
 # the run is an SGot view (RG; RE, RZ and RN clash with lrg's RS/RX hs), and
 # the last one gives HY at its stop (vs: SGE against lft's gsx), hB, its
-# reader not mid-byte (hxk, lstk) and VR over the views after the run
+# reader not mid-byte (from the run's records: lxk's XAK) and VR over the views after the run
 # rvt(r). HTR: the chain left is CRI with son = True at out' = rev(J) ++
 # out, Wb' = Wb ++ J (lstk's xstk, obn kept), the measure below
 # B + mesv(rvt(r)) <= mesv(vds) (lhu's RVM). ROUNDHT: lcr2's round, with
@@ -249,18 +250,17 @@ def VHN({HRP}, {VDP}, {HRP2}, +vt: {VDS}, {IDXZ}, {V0P}, +hs: {{{VSXF} == {HSXF}
 
 def VHG({HRP}, {VDP}, {HRP2}, +vt: {VDS}, {IDXZ}, {V0P}, +hs: {{{VSXF} == {HSXF} : C.Sx}}, +vd2: Lrg.Vd, +vt2: {VDS}, +ev: {{Con{{{VDF}, vt}} == Con{{vd2, vt2}} : {VDS}}},
     +Sx: Nat, +N2: Nat, +d2: Nat, +n2: U32, +inb2: U32, +eof2: Bool, +P2: Nat, +vv2: Nat, +stop2: U32, +hy2: Lp.HY(d2, z, Nat.add(I0, Sx), N2, n2, eof2, e, lim, Q, P2, vv2, inb2, stop2),
-    +hB: {{Nat.is_lt(Nat.add(4n+N2, ob), B) == True{{}} : Bool}}, +key: U32, +hsg: Lcr2.SGE(Lrg.vsx(z, vd2, ml, e0), {A2}, n2, inb2, eof2, stop2, key), +hxk: {{Lsk.sxk(Lrg.vsx(z, vd2, ml, e0)) == False{{}} : Bool}},
+    +hB: {{Nat.is_lt(Nat.add(4n+N2, ob), B) == True{{}} : Bool}}, +key: U32, +hsg: Lcr2.SGE(Lrg.vsx(z, vd2, ml, e0), {A2}, n2, inb2, eof2, stop2, key), +hx: {{Lsk.bstkw({XW}) == False{{}} : Bool}},
     +pv: {VR("ob", "Nat.add(I0, Sx)", "N2", "eof2", "inb2", "stop2", "vt2")}, +ok2: Bool, +k2: U32, +vs2: U32, +hvd: {{vd2 == {VD2} : Lrg.Vd}}) -> {LV(HRF, "vt")}:
   +ev2 = Equal.trans(Lrg.Vd, {VD2}, vd2, {VDF}, Equal.sym(Lrg.Vd, vd2, {VD2}, hvd), {EHV})
   +ets = Equal.sym(U32, vs, stop2, GSE(x, z, I, N, n, d, {GSXA}, {A2}, n2, inb2, eof2, stop2, key, (%hs : Lcr2.SGE(_, {A2}, n2, inb2, eof2, stop2, key); (%{EHV} : Lcr2.SGE(Lrg.vsx(z, _, ml, e0), {A2}, n2, inb2, eof2, stop2, key); hsg))))
   +etv = Equal.cong({VDS}, {VDS}, l => vtl(l), Con{{vd2, vt2}}, Con{{{VDF}, vt}}, Equal.sym({VDS}, Con{{{VDF}, vt}}, Con{{vd2, vt2}}, ev))
-  +hx = Equal.trans(Bool, Lsk.bstkw({XW}), Lsk.sxk({HSXF}), False{{}}, Equal.sym(Bool, Lsk.sxk({HSXF}), Lsk.bstkw({XW}), GXK(x, z, I, N, n, d, {GSXA})), (%hs : {{Lsk.sxk(_) == False{{}} : Bool}}; (%{EHV} : {{Lsk.sxk(Lrg.vsx(z, _, ml, e0)) == False{{}} : Bool}}; hxk)))
   (P2, (vv2, ((%ets : Lp.HY(d, z, I, N, n, eof, e, lim, Q, P2, vv2, inb, _); (%VE.vdb(Nat.add(I0, Sx), N2, n2, d2, ok2, k2, inb2, eof2, vs2, stop2, I, N, n, d, ok, k, inb, eof, vs, stop, ev2) : Lp.HY(d, z, I, N, n, eof, e, lim, Q, P2, vv2, _, stop2); (%VE.vde(Nat.add(I0, Sx), N2, n2, d2, ok2, k2, inb2, eof2, vs2, stop2, I, N, n, d, ok, k, inb, eof, vs, stop, ev2) : Lp.HY(d, z, I, N, n, _, e, lim, Q, P2, vv2, inb2, stop2); (%VE.vdn(Nat.add(I0, Sx), N2, n2, d2, ok2, k2, inb2, eof2, vs2, stop2, I, N, n, d, ok, k, inb, eof, vs, stop, ev2) : Lp.HY(d, z, I, N, _, eof2, e, lim, Q, P2, vv2, inb2, stop2); (%VE.vdN(Nat.add(I0, Sx), N2, n2, d2, ok2, k2, inb2, eof2, vs2, stop2, I, N, n, d, ok, k, inb, eof, vs, stop, ev2) : Lp.HY(d, z, I, _, n2, eof2, e, lim, Q, P2, vv2, inb2, stop2); (%VE.vdI(Nat.add(I0, Sx), N2, n2, d2, ok2, k2, inb2, eof2, vs2, stop2, I, N, n, d, ok, k, inb, eof, vs, stop, ev2) : Lp.HY(d, z, _, N2, n2, eof2, e, lim, Q, P2, vv2, inb2, stop2); (%VE.vdd(Nat.add(I0, Sx), N2, n2, d2, ok2, k2, inb2, eof2, vs2, stop2, I, N, n, d, ok, k, inb, eof, vs, stop, ev2) : Lp.HY(_, z, Nat.add(I0, Sx), N2, n2, eof2, e, lim, Q, P2, vv2, inb2, stop2); hy2))))))), ((%ev2 : NBV(_, ob, B); hB), (hx,
     (%etv : {VR("ob", "I", "N", "eof", "inb", "vs", "_")}; (%ets : {VR("ob", "I", "N", "eof", "inb", "_", "vt2")}; (%ev2 : VRV(_, stop2, vt2, {IDXA}); pv))))))))
 
 # Exported: VR at a run view (lrg's hs: its region is gsx at x) gives LV
 def VH({HRP}, {VDP}, {HRP2}, +vt: {VDS}, {IDXZ}, {V0P},
-    +hs: {{{VSXF} == {HSXF} : C.Sx}}, -vds: {VDS}, +evd: {{vds == Con{{{VDF}, vt}} : {VDS}}}, vr: {VR("ob", "I0", "N0", "eof0", "base0", "stop0", "vds")}) -> {LV(HRF, "vt")}:
+    +hs: {{{VSXF} == {HSXF} : C.Sx}}, +hx: {{Lsk.bstkw({XW}) == False{{}} : Bool}}, -vds: {VDS}, +evd: {{vds == Con{{{VDF}, vt}} : {VDS}}}, vr: {VR("ob", "I0", "N0", "eof0", "base0", "stop0", "vds")}) -> {LV(HRF, "vt")}:
   match vr:
     case Lcr2.RE{{+ev}}:
       Nt.clash.ft({LV(HRF, "vt")}, Equal.cong({VDS}, Bool, l => vnil(l), Con{{{VDF}, vt}}, [], Equal.trans({VDS}, Con{{{VDF}, vt}}, vds, [], Equal.sym({VDS}, vds, Con{{{VDF}, vt}}, evd), ev)))
@@ -268,8 +268,8 @@ def VH({HRP}, {VDP}, {HRP2}, +vt: {VDS}, {IDXZ}, {V0P},
       VHZ({VHA}, vd2, vt2, Equal.trans({VDS}, Con{{{VDF}, vt}}, vds, Con{{vd2, vt2}}, Equal.sym({VDS}, vds, Con{{{VDF}, vt}}, evd), ev), hz)
     case Lcr2.RN{{+vd2, +vt2, +ev, +inb2, +Sx, +hs2, +hib, +hst, +hSN, +hr, +N2, +d2, +n2, +eof2, +hN, +he, +P2, +vv2, +stop2, +hy2, +hB, +hsx, +hne, +pv, +ok2, +k2, +vs2, +hvd, +vx}}:
       VHN({VHA}, vd2, vt2, Equal.trans({VDS}, Con{{{VDF}, vt}}, vds, Con{{vd2, vt2}}, Equal.sym({VDS}, vds, Con{{{VDF}, vt}}, evd), ev), Sx, N2, d2, n2, inb2, eof2, stop2, hsx)
-    case Lcr2.RG{{+vd2, +vt2, +ev, +inb2, +Sx, +hs2, +hib, +hst, +hSN, +hr, +N2, +d2, +n2, +eof2, +hN, +he, +P2, +vv2, +stop2, +hy2, +hB, +key, +hyk, +hsg, +hxk, +pv, +ok2, +k2, +vs2, +hvd, +vx}}:
-      VHG({VHA}, vd2, vt2, Equal.trans({VDS}, Con{{{VDF}, vt}}, vds, Con{{vd2, vt2}}, Equal.sym({VDS}, vds, Con{{{VDF}, vt}}, evd), ev), Sx, N2, d2, n2, inb2, eof2, P2, vv2, stop2, hy2, hB, key, hsg, hxk, pv, ok2, k2, vs2, hvd)
+    case Lcr2.RG{{+vd2, +vt2, +ev, +inb2, +Sx, +hs2, +hib, +hst, +hSN, +hr, +N2, +d2, +n2, +eof2, +hN, +he, +P2, +vv2, +stop2, +hy2, +hB, +key, +hyk, +hsg, +pv, +ok2, +k2, +vs2, +hvd, +vx}}:
+      VHG({VHA}, vd2, vt2, Equal.trans({VDS}, Con{{{VDF}, vt}}, vds, Con{{vd2, vt2}}, Equal.sym({VDS}, vds, Con{{{VDF}, vt}}, evd), ev), Sx, N2, d2, n2, inb2, eof2, P2, vv2, stop2, hy2, hB, key, hsg, hx, pv, ok2, k2, vs2, hvd)
 
 # LV's VR
 def LVR({HRP}, {HRP2}, +inb: U32, +eof: Bool, +vs: U32, +vt: {VDS}, {IDXN}, +lv: {LV(HRF, "vt")}) -> {VR("ob", "I", "N", "eof", "inb", "vs", "vt")}:
@@ -293,11 +293,12 @@ VN = "+I, +N, +n, +d, +ok, +k, +inb, +eof, +vs, +stop, +vt, +evd"
 RSPAT = f"Lrg.RS{{{VN}, {REG}, +en}}"
 RXPAT = f"Lrg.RX{{{VN}, {REG}, +hb, +pv}}"
 PVI = "K, out, T2, Lk.lapp(Wo.tk(Q, os), []), Lk.lapp(Wo.dp(Q, os), G), done, Dz, Lfin.xq(x, inb), Con{Ljr.Rg{jl, Lj.JX{x, T, ms, key, I, N, n, d, inb, eof, vs}}, rs0}, vt"
-VHC = f"VH(x, I, N, n, d, ok, k, inb, eof, vs, stop, ks, ms, kk, vt, {IDXA}, {V0}, hs, vds, evd, vr)"
+XAK = "Lxk.XAK(K, out, z, I, N, Q, x, G, os, done, Dz, n, d, xa)"
+VHC = f"VH(x, I, N, n, d, ok, k, inb, eof, vs, stop, ks, ms, kk, vt, {IDXA}, {V0}, hs, {XAK}, vds, evd, vr)"
 o.append(f"""
 # VR after a run view
-def VWT({HRP}, {VDP}, {HRP2}, +vt: {VDS}, {IDXZ}, {V0P}, +hs: {{{VSXF} == {HSXF} : C.Sx}}, -vds: {VDS}, +evd: {{vds == Con{{{VDF}, vt}} : {VDS}}}, vr: {VR("ob", "I0", "N0", "eof0", "base0", "stop0", "vds")}) -> {VR("ob", "I", "N", "eof", "inb", "vs", "vt")}:
-  LVR(x, I, N, n, d, ks, ms, kk, inb, eof, vs, vt, {IDXA}, VH({VHA}, vds, evd, vr))
+def VWT({HRP}, {VDP}, {HRP2}, +vt: {VDS}, {IDXZ}, {V0P}, +hs: {{{VSXF} == {HSXF} : C.Sx}}, +hx: {{Lsk.bstkw({XW}) == False{{}} : Bool}}, -vds: {VDS}, +evd: {{vds == Con{{{VDF}, vt}} : {VDS}}}, vr: {VR("ob", "I0", "N0", "eof0", "base0", "stop0", "vds")}) -> {VR("ob", "I", "N", "eof", "inb", "vs", "vt")}:
+  LVR(x, I, N, n, d, ks, ms, kk, inb, eof, vs, vt, {IDXA}, VH({VHA}, hx, vds, evd, vr))
 
 # Exported: VR over a run's views gives LV at the run's last region
 # LV behind an indexed type: the checker compares the indices (the region,
@@ -318,7 +319,7 @@ def VWB({IDXZ}, {V0P}, {RNP}, r: Lrg.RN<{RNI}>, vr: {VR("ob", "I0", "N0", "eof0"
     case {RSPAT}:
       MKB(x, I, N, n, d, ks, ms, kk, inb, eof, vs, vt, {IDXA}, {VHC})
     case {RXPAT}:
-      VWB({IDXA}, I, N, eof, inb, vs, {PVI}, pv, VWT(x, I, N, n, d, ok, k, inb, eof, vs, stop, ks, ms, kk, vt, {IDXA}, {V0}, hs, vds, evd, vr))
+      VWB({IDXA}, I, N, eof, inb, vs, {PVI}, pv, VWT(x, I, N, n, d, ok, k, inb, eof, vs, stop, ks, ms, kk, vt, {IDXA}, {V0}, hs, {XAK}, vds, evd, vr))
 
 def VW({IDXZ}, {V0P}, {RNP}, r: Lrg.RN<{RNI}>, vr: {VR("ob", "I0", "N0", "eof0", "base0", "stop0", "vds")}) -> {LV(f"Lrn1.rlh({RNI}, r)", f"Lrn1.rvt({RNI}, r)")}:
   UNB(Lrn1.rlh({RNI}, r), Lrn1.rvt({RNI}, r), {IDXA}, VWB({IDXA}, {V0}, {RNA}, r, vr))

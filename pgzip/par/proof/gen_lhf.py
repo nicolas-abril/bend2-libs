@@ -570,7 +570,7 @@ BODY = f"""match vr:
   case Lcr2.RN{{+vd2, +vt, +ev, {NVB}, +hsx, +hne, +pv, +ok2, +k2, +vs2, +hvd, +vx}}:
     {REW("Con{vd2, vt}")}
     Nt.clash.ft({RR(CZ(son=F, vds="Con{vd2, vt}"), "h")}, (%hsx : {{Lcr2.hitv(_, {CW0}, base, lim, e) == True{{}} : Bool}}; {HHF(0)}))
-  case Lcr2.RG{{+vd2, +vt, +ev, {NVB}, +key, +hyk, +hsg, +hxk, +pv, +ok2, +k2, +vs2, +hvd, +vx}}:
+  case Lcr2.RG{{+vd2, +vt, +ev, {NVB}, +key, +hyk, +hsg, +pv, +ok2, +k2, +vs2, +hvd, +vx}}:
     {REW("Con{vd2, vt}")}
     ROUNDHF({VSX}, {GV}, {GHV}, w, j, d, I, N, n, eof, P, v, base, stop, G, m, hy, hcw, hsk, hnf, hdn, vt, {NVV}, key, hyk, pv, h, hsg, {HHF(0)}, (%ev : {{{HFLR(CZ(son=F, vds="_"))} == False{{}} : Bool}}; hf))"""
 ind = " " * (10 + 4 * 5)

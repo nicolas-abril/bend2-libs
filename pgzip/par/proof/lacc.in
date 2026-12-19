@@ -97,7 +97,7 @@ def crd(+x: Lg1.Xd, O: Array<U32>, +crc: U32, +cnt: U32, +total: U32, +eof: Bool
 def RIL($+KO, @@VX, @@CR, @@HO, +t: Arr.D.BT, +pos: U32, +s: Ws.Sp, +k: Ws.Sk, mt: Lg1.MT<K, out, z, I, N, Q, G, os, pos, s, done, D>)
     -> Sigma<&2, &2, Nat, m => R4.RI(K, crd(Lg1.XL{t, pos, s, k}, @@WOS, crc, cnt, total, eof, z, I, N, n, d), d, z, I, N, n, eof, e, lim, Q, G, out, m)>:
   match mt:
-    case Lg1.MT{+o, +tl, +o2, +pad, +B, +inv, +hpd, +hT, +hBz, +hIB, +htl, +hob, +hD, +hout, +gz}:
+    case Lg1.MT{+o, +tl, +o2, +pad, +B, +inv, +hpd, +hT, +hBz, +hIB, +htl, +hob, +hD, +hout, +gz, +hxm}:
       +TT = Gb.TM(pad, List.drop(&2, U32, z, B), z)
       +F = St.onto(o, St.onto(done, []))
       (Nat.add(1n, Nat.sub(N, Nat.sub(B, I))), ({==}, ({==}, (os, (pos, (s, (done, (D, (o, (tl, (o2, (pad, (B, (Ws.KL{}, ({==}, ({==}, ({==}, ((Ga.IAT(z, I, N, False{}, TT, Q, F, G, os, pos, s, inv), (hO, R7.INV.K(8n, z, I, N, False{}, TT, Q, F, G, os, pos, s, inv))), (Mf.INV.re(0, Rr.mem_floor(pos, 32768), 8n, z, I, N, eof, TT, Q, F, G, os, pos, s, INVE(eof, z, I, N, TT, Q, F, G, os, pos, s, inv), Mf.SATM(Ws.smod(s), os, pos, 32768, Q, Equal.trans(Nat, U32.to_nat(32768), S.p2(15n), Q, Mf.U15(), hQ), hQ, Ga.IAT(0, z, I, N, False{}, TT, Q, F, G, os, pos, s, inv), Mf.INV.m(0, 8n, z, I, N, eof, TT, Q, F, G, os, pos, s, INVE(eof, z, I, N, TT, Q, F, G, os, pos, s, inv)))), (hpd, (hT, (hBz, (hIB, (htl, (hob, (hD, (hcr, (hcn, (hout, (gz, {==}))))))))))))))))))))))))))))))

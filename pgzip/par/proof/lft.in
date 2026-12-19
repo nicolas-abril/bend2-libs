@@ -276,7 +276,7 @@ type SG<$-KO, $-FX, $-R0, -vn: U32, -inb: U32, -eof: Bool, -vs: U32, -key: U32, 
 #@ SGE = SG<$KO, $FX, $R0, @@vf, C.sx_of(C.unview(_), @@vf, lim)>
 def rgfit($+KO, $+FX, $+R0, +x: Lg1.Xd, +ks: @@LC, +ms: @@LM, @@VF, rg: Lg1.RG<$KO, $FX, $R0, x, ks, ms>) -> {C.sx_of(C.unview(C.Ge{Lg1.xw(x, z, I, N, n, d), Lg1.arrs(ks), ms}), @@vf, lim) == gsx(Lg1.xw(x, z, I, N, n, d), ks, ms, @@vf) : C.Sx}:
   match rg:
-    case Lg1.RL{+t, +T, +G, +os, +pos, +s, +k, +done, +D, +hx, Lg1.CU{+W, +done1, +D1, +cs, +hT, +hr, +hO, +hB, +ps}, Lg1.MT{+o, +tl, +o2, +pad, +B, +hI, +hpd, +hTT, +hBz, +hIB, +htl, +hob, +hD, +hout, +gz}}:
+    case Lg1.RL{+t, +T, +G, +os, +pos, +s, +k, +done, +D, +hx, Lg1.CU{+W, +done1, +D1, +cs, +hT, +hr, +hO, +hB, +ps}, Lg1.MT{+o, +tl, +o2, +pad, +B, +hI, +hpd, +hTT, +hBz, +hIB, +htl, +hob, +hD, +hout, +gz, +hxm}}:
       %Equal.sym(Lg1.Xd, x, Lg1.XL{t, pos, s, k}, hx) : {C.sx_of(C.unview(C.Ge{Lg1.xw(_, z, I, N, n, d), Lg1.arrs(ks), ms}), @@vf, lim) == gsx(Lg1.xw(_, z, I, N, n, d), ks, ms, @@vf) : C.Sx}
       GOT(lim, @@AR, Hb.rpos(Ws.srd(s)), n, Hb.rbuf(Ws.srd(s)), Hb.rcnt(Ws.srd(s)), @A(t), pos, Ws.wrap(k, Ws.sph(s)), Ws.slast(s), ks, ms, @@vf,
         le.t(pos, lim, Nt.le.rw(@@P_, Pk.lenn(os), @@L_, Ga.IAT(z, I, N, False{}, Gb.TM(pad, List.drop(&2, U32, z, B), z), Q, St.onto(o, St.onto(done, [])), G, os, pos, s, hI), hO)), CSF(e0, lim, Q, $R0, ks, T, W, G, done1, D1, cs))

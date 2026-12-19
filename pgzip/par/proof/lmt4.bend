@@ -27,6 +27,8 @@ import ../../proof/aseg.bend as As
 import ./lgr.bend as Lg1
 import ./linvx.bend as Lix
 import ./lchk.bend as Lck
+import ./lkey.bend as Lky
+import ./lmk.bend as Lmk
 import ./lmt1.bend as Lm1
 import ../../../deflate/proof/hufflens.bend as Hl
 import ../chain.bend as C
@@ -61,7 +63,7 @@ def MTKP(+K: R4.Km, +out: List<&2, U32>, +z: List<&2, U32>, +I: Nat, +N: Nat, +n
   +i1 = Lck.RESTB(mfl, 8n, {==}, z, I, N, d, eof, Q, T, F, G, os, pos, r, oN, fs, ps, hd, h2, h6, hzI, hE, hEd, n, hn, hT, hI, hbn, hck)
   +i2 = Mf.INV.z(mfl, 8n, z, I, N, eof, T, Q, Q15(Q, e15, h15, hQ), F, G, os, pos, Ws.SH{Lm1.rk(z, I, N, r), oN, fs, ps, False{}}, i1)
   +i3 = Lm1.INVF(0, 8n, z, I, N, eof, T, Q, F, G, os, pos, Lm1.rk(z, I, N, r), oN, fs, ps, False{}, Nt.lt.nsucc(U32.to_nat(CK.ck_b(Hb.rpos(r), Hb.rcnt(r))), N, hbn), i2)
-  Lm1.MTW(K, out, z, I, N, Q, G, os, pos, p, Lm1.rk(z, I, N, r), oN, fs, ps, False{}, done, D, J, hl, hp, Lg1.MT{o, tl, o2, pad, B, i3, hpd, hT, hBz, hIB, htl, hob, hD, hout, gz})
+  Lm1.MTW(K, out, z, I, N, Q, G, os, pos, p, Lm1.rk(z, I, N, r), oN, fs, ps, False{}, done, D, J, hl, hp, Lg1.MT{o, tl, o2, pad, B, i3, hpd, hT, hBz, hIB, htl, hob, hD, hout, gz, Lmk.RKM(CK.ck_b(Hb.rpos(r), Hb.rcnt(r)), CK.ck_j(Hb.rpos(r), Hb.rcnt(r)), Pk.Sp(Wp.win(z, I, N), U32.to_nat(CK.ck_b(Hb.rpos(r), Hb.rcnt(r)))), Lky.DEC8L(CK.ck_q(Hb.rpos(r), Hb.rcnt(r))))})
 
 # Exported: MTS at the window's size p, spec_go's region sx
 def MTSP(+K: R4.Km, +out: List<&2, U32>, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +Q: Nat, +lim: U32, +e0: Nat, +m: Nat, +P: Nat, +Q6: Nat, +T0: Arr.D.BT, +ev: Lg1.EV<z, I, N, n, d, Q, lim, e0, m, P, Q6>, +h1: {Nat.is_lt(e0, 2n) == False{} : Bool}, +stop: U32, +inb: U32, +veof: Bool, +vs: U32,

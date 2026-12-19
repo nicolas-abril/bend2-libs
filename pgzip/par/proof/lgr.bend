@@ -52,6 +52,8 @@ import ./ltab.bend as Tb
 import ./lnext.bend as Ln
 import ./lseg.bend as Lg
 import ./lchunk.bend as Lc
+import ./lmk.bend as Lmk
+import ./lmsegl.bend as Lml
 
 # The model
 # ---------
@@ -70,7 +72,7 @@ type MT<-K: R4.Km, -out: List<&2, U32>, -z: List<&2, U32>, -I: Nat, -N: Nat, -Q:
      hI: Ws.INV(0, 8n, z, I, N, False{}, Gb.TM(pad, List.drop(&2, U32, z, B), z), Q, St.onto(o, St.onto(done, [])), G, os, pos, s),
      hpd: {Nat.is_lt(S.blen(pad), 8n) == True{} : Bool}, hT: {Nat.is_lt(S.blen(Gb.TM(pad, List.drop(&2, U32, z, B), z)), 128n) == False{} : Bool}, hBz: {Nat.is_lt(Pk.lenn(z), B) == False{} : Bool}, hIB: {Nat.is_lt(B, I) == False{} : Bool},
      htl: {List.drop(&2, U32, z, B) == BL.app(Gj.T8(R4.tc(K, tl, o), R4.ts(K, tl, o)), tl) : List<&2, U32>}, hob: {Sp.is_bytes(o) == True{} : Bool}, hD: {Lk.lapp(os, G) == St.onto(D, St.onto(done, [])) : List<&2, U32>},
-     hout: {out == List.append(&2, U32, done, List.append(&2, U32, o, o2)) : List<&2, U32>}, gz: R4.NX(K, o, tl, o2)}
+     hout: {out == List.append(&2, U32, done, List.append(&2, U32, o, o2)) : List<&2, U32>}, gz: R4.NX(K, o, tl, o2), hxm: {Lmk.mid(Ws.srd(s)) == False{} : Bool}}
 
 # the members that end in a chunk (latest first), from the bytes os0 (of the
 # member done0, D0) to os (done, D): bytes more, or a member's end
@@ -153,25 +155,27 @@ type SGO<-K: R4.Km, -out: List<&2, U32>, -z: List<&2, U32>, -I: Nat, -N: Nat, -n
 def SEGM.k(+K: R4.Km, +out: List<&2, U32>, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +Q: Nat, +lim: U32, +e0: Nat, +m: Nat, +P: Nat, +Q6: Nat, -x: W.Wz, +T: Arr.D.BT, +G: List<&2, U32>, +os: List<&2, U32>, +stop: U32, +done: List<&2, U32>, +D: List<&2, U32>, +hB: {Nat.is_lt(Pk.lenn(os), Q) == False{} : Bool}, +o: List<&2, U32>, +tl: List<&2, U32>, +o2: List<&2, U32>, +pad: List<&2, Bool>, +B: Nat,
     +hpd: {Nat.is_lt(S.blen(pad), 8n) == True{} : Bool}, +hT: {Nat.is_lt(S.blen(Gb.TM(pad, List.drop(&2, U32, z, B), z)), 128n) == False{} : Bool}, +hBz: {Nat.is_lt(Pk.lenn(z), B) == False{} : Bool}, +hIB: {Nat.is_lt(B, I) == False{} : Bool},
     +htl: {List.drop(&2, U32, z, B) == BL.app(Gj.T8(R4.tc(K, tl, o), R4.ts(K, tl, o)), tl) : List<&2, U32>}, +hob: {Sp.is_bytes(o) == True{} : Bool}, +hD: {Lk.lapp(os, G) == St.onto(D, St.onto(done, [])) : List<&2, U32>},
-    +hout: {out == List.append(&2, U32, done, List.append(&2, U32, o, o2)) : List<&2, U32>}, +gz: R4.NX(K, o, tl, o2),
-    r: Sigma<&2, &2, Ws.Rr, y => Lg.RQS(8n, x, z, I, N, n, d, False{}, 1n+e0, T, Q, Gb.TM(pad, List.drop(&2, U32, z, B), z), St.onto(o, St.onto(done, [])), G, lim, stop, os, y)>) -> SGO<K, out, z, I, N, n, d, Q, lim, e0, m, P, Q6, x, T, G, os, stop, done, D>:
+    +hout: {out == List.append(&2, U32, done, List.append(&2, U32, o, o2)) : List<&2, U32>}, +gz: R4.NX(K, o, tl, o2), +s0: Ws.Sp, +hxm: {Lmk.mid(Ws.srd(s0)) == False{} : Bool}, +hA: {Nat.is_lt(Hb.rP(Ws.srd(s0)), 1n+N) == True{} : Bool},
+    r: Sigma<&2, &2, Ws.Rr, y => Lml.RQM(8n, x, z, I, N, n, d, False{}, 1n+e0, T, Q, Gb.TM(pad, List.drop(&2, U32, z, B), z), St.onto(o, St.onto(done, [])), G, lim, stop, os, s0, y)>) -> SGO<K, out, z, I, N, n, d, Q, lim, e0, m, P, Q6, x, T, G, os, stop, done, D>:
   match r:
     case (Ws.Rr{+os2, +pos2, +s2, +k}, ry):
       match ry:
-        case ((+t, (+hx, +hr)), (+inv, (+hf, (+hO, (+Y, +eY))))):
+        case (((+t, (+hx, +hr)), (+inv, (+hf, (+hO, (+Y, +eY))))), +hle):
+          +hB2 = Nt.nlt.le(Hb.rP(Ws.srd(s2)), N, Ws.INV.P(0, 8n, z, I, N, False{}, Gb.TM(pad, List.drop(&2, U32, z, B), z), Q, St.onto(o, St.onto(done, [])), os2, G, pos2, s2, inv))
           SGO{Y, t, pos2, s2, k, hx, rep.o(T, 1n+e0, t, os2, Lk.lapp(Y, os), eY, hr), le.o(os2, Lk.lapp(Y, os), eY, 1n+U32.to_nat(lim), hO), Lg.app.hB(Y, os, Q, hB), hf,
             MT{o, tl, o2, pad, B, INV.o(z, I, N, Gb.TM(pad, List.drop(&2, U32, z, B), z), Q, St.onto(o, St.onto(done, [])), G, os2, Lk.lapp(Y, os), eY, pos2, s2, inv), hpd, hT, hBz, hIB, htl, hob,
-              Gx.MD(os, G, D, St.onto(done, []), hD, Y, Lk.lapp(Y, os), {==}), hout, gz}}
+              Gx.MD(os, G, D, St.onto(done, []), hD, Y, Lk.lapp(Y, os), {==}), hout, gz, Lmk.MONO(Wp.win(z, I, N), N, Ws.srd(s0), Ws.srd(s2), hle, hxm, hA, hB2)}}
 
 # Exported: a segment on lanes that stand for os
 def SEGM(+K: R4.Km, +out: List<&2, U32>, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +Q: Nat, +lim: U32, +e0: Nat, +m: Nat, +P: Nat, +Q6: Nat, ev: EV<z, I, N, n, d, Q, lim, e0, m, P, Q6>, +T: Arr.D.BT, +W: List<&2, U32>, +hTW: {Tb.TW(T, W) == True{} : Bool}, +G: List<&2, U32>, +os: List<&2, U32>, +pos: U32, +s: Ws.Sp, +stop: U32, +done: List<&2, U32>, +D: List<&2, U32>, +t: Arr.D.BT, +hr: {Bool.and(Arr.AR.perf(1n+e0, t), R.rep(T, 1n+e0, t, os)) == True{} : Bool}, +hO: {Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim)) == True{} : Bool}, +hB: {Nat.is_lt(Pk.lenn(os), Q) == False{} : Bool}, mt: MT<K, out, z, I, N, Q, G, os, pos, s, done, D>)
     -> SGO<K, out, z, I, N, n, d, Q, lim, e0, m, P, Q6, P.seg(Rr.fuel(n, lim), Lg.lwz(d, Wp.win(z, I, N), n, t, pos, s, Ws.KL{}), lim, False{}, stop), T, G, os, stop, done, D>:
   match ev mt:
-    case EV{+hd, +h2, +hn, +hzI, +hN15, +hNd, +hN64, +hNU, +hK, +hlim, +h3, +hQ, +hQl, +em, +hm, +hh32, +hQ6, +hP, +hme, +hq, +hqp, +hPb, +hlE, +dF1, +FL, +lf, +ef, +dF2, +FD, +ld, +ed, +hh, +hF1, +hF2} MT{+o, +tl, +o2, +pad, +B, +hI, +hpd, +hT, +hBz, +hIB, +htl, +hob, +hD, +hout, +gz}:
+    case EV{+hd, +h2, +hn, +hzI, +hN15, +hNd, +hN64, +hNU, +hK, +hlim, +h3, +hQ, +hQl, +em, +hm, +hh32, +hQ6, +hP, +hme, +hq, +hqp, +hPb, +hlE, +dF1, +FL, +lf, +ef, +dF2, +FD, +ld, +ed, +hh, +hF1, +hF2} MT{+o, +tl, +o2, +pad, +B, +hI, +hpd, +hT, +hBz, +hIB, +htl, +hob, +hD, +hout, +gz, +hxm}:
       +TT = Gb.TM(pad, List.drop(&2, U32, z, B), z)
       +F = St.onto(o, St.onto(done, []))
-      SEGM.k(K, out, z, I, N, n, d, Q, lim, e0, m, P, Q6, P.seg(Rr.fuel(n, lim), Lg.lwz(d, Wp.win(z, I, N), n, t, pos, s, Ws.KL{}), lim, False{}, stop), T, G, os, stop, done, D, hB, o, tl, o2, pad, B, hpd, hT, hBz, hIB, htl, hob, hD, hout, gz,
-        Lg.SEG(Wd.wfuel(n, lim), 8n, {==}, z, I, N, n, d, False{}, 1n+e0, lim, Q, TT, F, G, hd, h2, hn, hzI, {==}, hNd, Pk.lt.pred(1n+e0, 32n, Pk.lt.pred(2n+e0, 32n, h3)), h3, hlim, hQ, hT, T, Lc.TW.ids(T, W, hTW), dF1, FL, lf, ef, dF2, FD, ld, ed, hh, hF1, hF2, hN64, stop, os, pos, t, hr, hB, s, hI, hO,
+      SEGM.k(K, out, z, I, N, n, d, Q, lim, e0, m, P, Q6, P.seg(Rr.fuel(n, lim), Lg.lwz(d, Wp.win(z, I, N), n, t, pos, s, Ws.KL{}), lim, False{}, stop), T, G, os, stop, done, D, hB, o, tl, o2, pad, B, hpd, hT, hBz, hIB, htl, hob, hD, hout, gz, s, hxm,
+        Nt.nlt.le(Hb.rP(Ws.srd(s)), N, Ws.INV.P(0, 8n, z, I, N, False{}, TT, Q, F, os, G, pos, s, hI)),
+        Lml.SEG(Wd.wfuel(n, lim), 8n, {==}, z, I, N, n, d, False{}, 1n+e0, lim, Q, TT, F, G, hd, h2, hn, hzI, {==}, hNd, Pk.lt.pred(1n+e0, 32n, Pk.lt.pred(2n+e0, 32n, h3)), h3, hlim, hQ, hT, T, Lc.TW.ids(T, W, hTW), dF1, FL, lf, ef, dF2, FD, ld, ed, hh, hF1, hF2, hN64, stop, os, pos, t, hr, hB, s, hI, hO,
           Wv.VB(8n, {==}, z, I, N, False{}, n, hn, lim, Ws.srd(s), Ws.INV.R(0, 8n, z, I, N, False{}, TT, Q, F, os, G, pos, s, hI))))
 
 # The next chunk
@@ -226,7 +230,7 @@ def MARR(+z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +Q: Nat, +lim: U
 def MTN(+K: R4.Km, +out: List<&2, U32>, +z: List<&2, U32>, +I: Nat, +N: Nat, +Q: Nat, +hh: {U32.to_nat(32768) == Q : Nat}, +G: List<&2, U32>, +os: List<&2, U32>, +pos: U32, +s: Ws.Sp, +done: List<&2, U32>, +D: List<&2, U32>, +hB: {Nat.is_lt(Pk.lenn(os), Q) == False{} : Bool}, mt: MT<K, out, z, I, N, Q, G, os, pos, s, done, D>)
     -> MT<K, out, z, I, N, Q, Lk.lapp(Wo.dp(Q, os), G), Wo.tk(Q, os), 32768, s, done, D>:
   match mt:
-    case MT{+o, +tl, +o2, +pad, +B, +hI, +hpd, +hT, +hBz, +hIB, +htl, +hob, +hD, +hout, +gz}:
+    case MT{+o, +tl, +o2, +pad, +B, +hI, +hpd, +hT, +hBz, +hIB, +htl, +hob, +hD, +hout, +gz, +hxm}:
       +a = Wo.tk(Q, os)
       +b = Wo.dp(Q, os)
       +eL = Wo.tk.len(Q, os, hB)
@@ -234,11 +238,11 @@ def MTN(+K: R4.Km, +out: List<&2, U32>, +z: List<&2, U32>, +I: Nat, +N: Nat, +Q:
       MT{o, tl, o2, pad, B, Gd6.OSLX(0, 0, 8n, z, I, N, False{}, Gb.TM(pad, List.drop(&2, U32, z, B), z), Q, St.onto(o, St.onto(done, [])), G, os, pos, s, hI, Q, 32768, Equal.trans(Nat, U32.to_nat(32768), Q, Pk.lenn(a), hh, Equal.sym(Nat, Pk.lenn(a), Q, eL)), hB2, Mf.MWZ.dn(Ws.smod(s), os, a, Q, Mf.P15(Q, hh), hB2, Mf.INV.m(0, 8n, z, I, N, False{}, Gb.TM(pad, List.drop(&2, U32, z, B), z), Q, St.onto(o, St.onto(done, [])), G, os, pos, s, hI))),
         hpd, hT, hBz, hIB, htl, hob, 
         Equal.trans(List<&2, U32>, Lk.lapp(a, Lk.lapp(b, G)), Lk.lapp(Lk.lapp(a, b), G), St.onto(D, St.onto(done, [])), Equal.sym(List<&2, U32>, Lk.lapp(Lk.lapp(a, b), G), Lk.lapp(a, Lk.lapp(b, G)), Lk.lapp.assoc(a, b, G)),
-          Equal.trans(List<&2, U32>, Lk.lapp(Lk.lapp(a, b), G), Lk.lapp(os, G), St.onto(D, St.onto(done, [])), Equal.cong(List<&2, U32>, List<&2, U32>, l => Lk.lapp(l, G), Lk.lapp(a, b), os, Wo.tk.dp(Q, os)), hD)), hout, gz}
+          Equal.trans(List<&2, U32>, Lk.lapp(Lk.lapp(a, b), G), Lk.lapp(os, G), St.onto(D, St.onto(done, [])), Equal.cong(List<&2, U32>, List<&2, U32>, l => Lk.lapp(l, G), Lk.lapp(a, b), os, Wo.tk.dp(Q, os)), hD)), hout, gz, hxm}
 
 def MTP(+K: R4.Km, +out: List<&2, U32>, +z: List<&2, U32>, +I: Nat, +N: Nat, +Q: Nat, +G: List<&2, U32>, +os: List<&2, U32>, +pos: U32, +s: Ws.Sp, +done: List<&2, U32>, +D: List<&2, U32>, mt: MT<K, out, z, I, N, Q, G, os, pos, s, done, D>) -> {U32.to_nat(pos) == Pk.lenn(os) : Nat}:
   match mt:
-    case MT{+o, +tl, +o2, +pad, +B, +hI, +hpd, +hT, +hBz, +hIB, +htl, +hob, +hD, +hout, +gz}:
+    case MT{+o, +tl, +o2, +pad, +B, +hI, +hpd, +hT, +hBz, +hIB, +htl, +hob, +hD, +hout, +gz, +hxm}:
       Ga.IAT(0, z, I, N, False{}, Gb.TM(pad, List.drop(&2, U32, z, B), z), Q, St.onto(o, St.onto(done, [])), G, os, pos, s, hI)
 
 def NCH.n(+K: R4.Km, +out: List<&2, U32>, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +Q: Nat, +lim: U32, +e0: Nat, +m: Nat, +P: Nat, +Q6: Nat, +T0: Arr.D.BT, +W0: List<&2, U32>, +G0: List<&2, U32>, +done0: List<&2, U32>, +D0: List<&2, U32>, +ks: List<&2, Cr>, +ms: List<&2, C.Mk>, +q: U32, +t: Arr.D.BT, +T: Arr.D.BT, +G: List<&2, U32>, +os: List<&2, U32>, +pos: U32, +s: Ws.Sp, +done: List<&2, U32>, +D: List<&2, U32>, +Wc: List<&2, U32>, +done1: List<&2, U32>, +D1: List<&2, U32>, cs: CS<e0, lim, Q, T0, W0, G0, done0, D0, ks, T, Wc, G, done1, D1>, +hTw: {Tb.TW(T, Wc) == True{} : Bool}, +hr: {Bool.and(Arr.AR.perf(1n+e0, t), R.rep(T, 1n+e0, t, os)) == True{} : Bool}, +hO: {Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim)) == True{} : Bool}, +hB: {Nat.is_lt(Pk.lenn(os), Q) == False{} : Bool}, +hat: {U32.to_nat(pos) == Pk.lenn(os) : Nat}, ps: PS<Wc, done1, D1, ms, os, done, D>,
