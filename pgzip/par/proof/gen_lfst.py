@@ -338,7 +338,7 @@ def CRS(vs, h):
 def RRJT(cr, mo):
     return f"Lhv.RRJ(C.ch_round({cr}, fuel, lim, e), {mo}, False{{}}, K, z, e, lim, Q, out, Wb, ml, e0, Pv, Q6, e32, B)"
 
-VDF = "Nat.add(I0, Sx), N2, n2, d2, ok2, k2, inb2, eof2, vs2, stop2"
+VDF = "Nat.add(I0, Sx), N2, n2, d2, ok2, k2, inb2, eof2, stop2, vs2"
 VD = "Lrg.Vd{" + VDF + "}"
 SV = f"Lrg.vsx(z, {VD}, ml, e0)"
 AV0 = "Arr.AR.toArr(Pk.packr(d2, Wp.win(z, Nat.add(I0, Sx), N2)))"

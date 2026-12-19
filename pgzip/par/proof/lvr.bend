@@ -59,8 +59,8 @@ def VRC(-z: List<&2, U32>, -e: Nat, -lim: U32, -Q: Nat, -ml: Nat, -e0: Nat, -Pv:
       Lrg.VZ{zI, zN, zn, zd, zk, zinb, zeof, zvs, zstop, vt, Equal.trans(List<&2, Lrg.Vd>, vds, Con{vd2, vt}, Con{Lrg.Vd{zI, zN, zn, zd, False{}, zk, zinb, zeof, zvs, zstop}, vt}, ev, Equal.cong(Lrg.Vd, List<&2, Lrg.Vd>, x => Con{x, vt}, vd2, Lrg.Vd{zI, zN, zn, zd, False{}, zk, zinb, zeof, zvs, zstop}, hvd)),
         VRC(z, e, lim, Q, ml, e0, Pv, Q6, e32, ob, B, I, N, eof, base, stop, vt, pv, n, d, Ic, qI, bc, qb)}
     case Lcr2.RN{+vd2, +vt, +ev, +inb2, +Sx, +hs, +hib, +hst, +hSN, +hr, +N2, +d2, +n2, +eof2, +hN, +he, +P2, +vv2, +stop2, +hy2, +hB, +hsx, +hne, +pv, +ok2, +k2, +vs2, +hvd, +vx}:
-      VNX(ok2, z, e, lim, Q, ml, e0, Pv, Q6, e32, ob, B, I, N, n, d, base, vds, vd2, vt, ev, inb2, Sx, hs, hib, N2, d2, n2, eof2, hN, stop2, k2, vs2, hvd, vx, Ic, qI, bc, qb,
+      VNX(ok2, z, e, lim, Q, ml, e0, Pv, Q6, e32, ob, B, I, N, n, d, base, vds, vd2, vt, ev, inb2, Sx, hs, hib, N2, d2, n2, eof2, hN, vs2, k2, stop2, hvd, vx, Ic, qI, bc, qb,
         VRC(z, e, lim, Q, ml, e0, Pv, Q6, e32, ob, B, Nat.add(I, Sx), N2, eof2, inb2, stop2, vt, pv, n2, d2, Nat.add(Ic, Sx), Equal.cong(Nat, Nat, y => Nat.add(y, Sx), Ic, I, qI), inb2, {==}))
     case Lcr2.RG{+vd2, +vt, +ev, +inb2, +Sx, +hs, +hib, +hst, +hSN, +hr, +N2, +d2, +n2, +eof2, +hN, +he, +P2, +vv2, +stop2, +hy2, +hB, +key, +hyk, +hsg, +pv, +ok2, +k2, +vs2, +hvd, +vx}:
-      VNX(ok2, z, e, lim, Q, ml, e0, Pv, Q6, e32, ob, B, I, N, n, d, base, vds, vd2, vt, ev, inb2, Sx, hs, hib, N2, d2, n2, eof2, hN, stop2, k2, vs2, hvd, vx, Ic, qI, bc, qb,
+      VNX(ok2, z, e, lim, Q, ml, e0, Pv, Q6, e32, ob, B, I, N, n, d, base, vds, vd2, vt, ev, inb2, Sx, hs, hib, N2, d2, n2, eof2, hN, vs2, k2, stop2, hvd, vx, Ic, qI, bc, qb,
         VRC(z, e, lim, Q, ml, e0, Pv, Q6, e32, ob, B, Nat.add(I, Sx), N2, eof2, inb2, stop2, vt, pv, n2, d2, Nat.add(Ic, Sx), Equal.cong(Nat, Nat, y => Nat.add(y, Sx), Ic, I, qI), inb2, {==}))

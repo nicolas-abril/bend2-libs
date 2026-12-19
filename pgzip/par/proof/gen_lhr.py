@@ -183,14 +183,14 @@ WBN = f"Lk.lapp(Wb, {JN})"
 DNN = f"List.append(&2, U32, Lk.rev_onto({JN}, []), done)"
 W0N = f"Lk.lapp(os, {JN})"
 KC = f"(U32.shln(inb, 3n) + {CKQ} : U32)"
-VDK = f"Con{{Lrg.Vd{{I, N, n, d, True{{}}, {CKQ}, inb, eof, vs2, stop}}, vt}}"
-VDS2 = "Con{Lrg.Vd{I, N, n, d, True{}, k2, inb, eof, vs2, stop}, vt}"
+VDK = f"Con{{Lrg.Vd{{I, N, n, d, True{{}}, {CKQ}, inb, eof, stop, vs2}}, vt}}"
+VDS2 = "Con{Lrg.Vd{I, N, n, d, True{}, k2, inb, eof, stop, vs2}, vt}"
 TM = "Gb.TM(pad, List.drop(&2, U32, z, B), z)"
 FF = "St.onto(o, St.onto(done, []))"
 SH = "Ws.SH{r, oN, fs, ps, False{}}"
 MFL = "Rr.mem_floor(pos, seen)"
-SGK = f"C.spec_go(True{{}}, {A}, {CKQ}, n, inb, eof, vs2, stop, ml, e0)"
-SG2 = f"C.spec_go(True{{}}, {A}, k2, n, inb, eof, vs2, stop, ml, e0)"
+SGK = f"C.spec_go(True{{}}, {A}, {CKQ}, n, inb, eof, stop, vs2, ml, e0)"
+SG2 = f"C.spec_go(True{{}}, {A}, k2, n, inb, eof, stop, vs2, ml, e0)"
 RN1 = f"Lrg.RN<K, {OUTN}, z, Q, lim, e0, ml, Pv, Q6, T0, {W0N}, G, {DNN}, D, {KC}, [], {VDK}>"
 VSR = f"Lrg.vsxs(z, Lrn1.rvt(K, {OUTN}, z, Q, lim, e0, ml, Pv, Q6, T0, {W0N}, G, {DNN}, D, {KC}, [], {VDK}, r1), ml, e0)"
 LHN = f"Lrn1.rlh(K, {OUTN}, z, Q, lim, e0, ml, Pv, Q6, T0, {W0N}, G, {DNN}, D, {KC}, [], {VDK}, r1)"
@@ -217,7 +217,7 @@ FTNP = ("-xs: C.Xs, +K: R4.Km, +hok: {R4.isok(K) == True{} : Bool}, +out: List<&
 FTNV = ("xs, K, hok, out, Wb, z, Q, lim, e0, ml, Pv, Q6, h1, e15, h15, hQ, p, hp, hp32, e32, h32e, e, fuel, I, N, n, d, eof, inb, stop, key, k2, vs2, vt, P2, vv2, hy, ev, h6, hEdF, hV0, hX0, hK2, vc, hsg, "
         "seen, os, pos, r, oN, fs, ps, done, D, o, tl, o2, pad, B, crc, cnt, total, from, eofr, em, l, G, ow, hI, hpd, hT, hBz, hIB, htl, hob, hD, hc, hcn, hout, gz, hu, hem, hsk, hit, efp, eg, hck, T0, hT0, eq")
 FTOR = f"FTO({CHT}, K, z, e, lim, Q, out, Wb, ml, e0, Pv, Q6, {VDS2})"
-FTOK = f"FTO({CHT}, K, z, e, lim, Q, out, Wb, ml, e0, Pv, Q6, Con{{Lrg.Vd{{I, N, n, d, True{{}}, _, inb, eof, vs2, stop}}, vt}})"
+FTOK = f"FTO({CHT}, K, z, e, lim, Q, out, Wb, ml, e0, Pv, Q6, Con{{Lrg.Vd{{I, N, n, d, True{{}}, _, inb, eof, stop, vs2}}, vt}})"
 w(f"""
 # FTN with HB3 at the key
 def FTN2({FTNP}, +hb: Lht.HB3<r, inb, k2, N, e32>) -> {FTOR}:
@@ -237,13 +237,13 @@ def FTN2({FTNP}, +hb: Lht.HB3<r, inb, k2, N, e32>) -> {FTOR}:
               +hO = Nt.lt.succ(Pk.lenn(os), Lk.Bd(e), Nt.le.lt(Pk.lenn(os), U32.to_nat(lim), Lk.Bd(e), hol, Nt.le.lt(U32.to_nat(lim), Nat.add(U32.to_nat(lim), 15n), Lk.Bd(e), Nt.le.addr(U32.to_nat(lim), 15n), hlim)))
               +hemo = (%hpo : {{Nat.is_lt(_, U32.to_nat(em)) == False{{}} : Bool}}; hem)
               +hl = Lws.WSN.l(e, os, pos, C.hist(), 8192n, P2, Lws.HWP(P2, hPh), Q, hPQ, hOP)
-              +hsgk = (%ek : {{C.spec_go(True{{}}, {A}, _, n, inb, eof, vs2, stop, ml, e0) == {SG} : C.Sx}}; hsg)
+              +hsgk = (%ek : {{C.spec_go(True{{}}, {A}, _, n, inb, eof, stop, vs2, ml, e0) == {SG} : C.Sx}}; hsg)
               +hx = Equal.cong(C.Sx, List<&1, C.Sx>, s => Con{{s, {TV}}}, {SG}, {SGK}, Equal.sym(C.Sx, {SGK}, {SG}, hsgk))
               +hkey = Lk2.KEYQ(inb, key, {RP}, {RC}, e32, h32e, hit, hX, hQC)
-              +r1 = Lws.FRN(K, hok, out, z, Q, lim, e0, ml, Pv, Q6, h1, e15, h15, hQ, p, hp, hp32, e32, h32e, I, N, n, d, T0, ev, stop, inb, eof, vs2, {MFL}, eof, G, os, pos, r, oN, fs, ps, done, D, o, tl, o2, pad, B,
+              +r1 = Lws.FRN(K, hok, out, z, Q, lim, e0, ml, Pv, Q6, h1, e15, h15, hQ, p, hp, hp32, e32, h32e, I, N, n, d, T0, ev, vs2, inb, eof, stop, {MFL}, eof, G, os, pos, r, oN, fs, ps, done, D, o, tl, o2, pad, B,
                 Lrg.EV.hd({EVA}), Lrg.EV.h2({EVA}), h6, Lrg.EV.hn({EVA}), Lrg.EV.hzI({EVA}), hE, ENVD(z, I, N, n, d, eof, e, lim, Q, env), hI, hpd, hT, hBz, hIB, htl, hob, hD, hout, gz, hbn, hck,
                 e, P2, hPh, hPQ, hOP, hT0, {SGK}, {{==}}, vt, hEdF, hV0, vc)
-              +hn = Lrn6.HN(K, {OUTN}, z, Q, lim, e0, ml, Pv, Q6, T0, {W0N}, G, {DNN}, D, {KC}, {VDK}, r1, e32, h32e, I, N, n, d, True{{}}, {CKQ}, inb, eof, vs2, stop, vt, {{==}}, vc, hX0)
+              +hn = Lrn6.HN(K, {OUTN}, z, Q, lim, e0, ml, Pv, Q6, T0, {W0N}, G, {DNN}, D, {KC}, {VDK}, r1, e32, h32e, I, N, n, d, True{{}}, {CKQ}, inb, eof, stop, vs2, vt, {{==}}, vc, hX0)
               +bi0 = Ljk.BIJ({RP}, n, {RB_}, {RC}, Pk.packr(e, os), pos, D, total, from, eofr, em, inb, l, out, Wb, os, G, {JN}, e, Lm.BAP(e, os, hO), hpo, hemo, hu)
               +cf = Lrn4.FIRST(K, {OUTN}, z, Q, lim, e0, ml, Pv, Q6, T0, {W0N}, G, {DNN}, D, {VDK}, seen, {RP}, n, {RB_}, {RC}, Pk.packr(e, os), pos, crc, cnt, D, total, from, eofr, em, {OC}, inb, r1, {A}, n, eof, stop, xs, key, {TV}, fuel, lim, e, e32, h32e,
                 hn, hX, hQC, {{==}}, hc, hcn, C.hist(), {{==}}, Equal.trans(Nat, U32.to_nat(C.hist()), P2, Q, hPh, hPQ), e15, h15, hQ, {WBN}, bi0, hx, hkey)
@@ -261,7 +261,7 @@ def FTN({FTNP}) -> {FTOR}:
   +hE = Lp.ENV.hE(z, I, N, n, d, eof, e, lim, Q, env)
   +hRP = RPN(eof, {MFL}, z, I, N, {TM}, Q, {FF}, G, os, pos, {SH}, hI, hE, hT)
   +hri = Ws.INV.R({MFL}, 8n, z, I, N, eof, {TM}, Q, {FF}, os, G, pos, {SH}, hI)
-  +sk = Lht.SGK(True{{}}, {A}, k2, n, inb, eof, vs2, stop, ml, e0, C.Vw{{{A}, n, inb, eof, stop}}, xs, key, hsg)
+  +sk = Lht.SGK(True{{}}, {A}, k2, n, inb, eof, stop, vs2, ml, e0, C.Vw{{{A}, n, inb, eof, stop}}, xs, key, hsg)
   +hitk = (%sk : {{U32.is_eq(((({RP} + inb) << 3n) - {RC} : U32), _) == True{{}} : Bool}}; hit)
   FTN2({FTNV}, Lht.HBK(r, inb, k2, N, e32, h32e, hri, hRP, hV0, hsk, hK2, hitk))
 """)
@@ -278,7 +278,7 @@ L2 = "Con{Lp.Od{y, em, (pos - em : U32)}, l}"
 C0Y = CH(f"D.Br{{{A}, {RP}, n, {RB_}, {RC}}}", "Arr.AR.toArr(y)", "pos", "from", "em", OC)
 CHTY = f"C.ch_hit(True{{}}, {C0Y}, xs, n, inb, eof, stop, key, {TV}, fuel, lim, e)"
 FTORY = f"FTO({CHTY}, K, z, e, lim, Q, out, Wb, ml, e0, Pv, Q6, {VDS2})"
-FTOKY = f"FTO({CHTY}, K, z, e, lim, Q, out, Wb, ml, e0, Pv, Q6, Con{{Lrg.Vd{{I, N, n, d, True{{}}, _, inb, eof, vs2, stop}}, vt}})"
+FTOKY = f"FTO({CHTY}, K, z, e, lim, Q, out, Wb, ml, e0, Pv, Q6, Con{{Lrg.Vd{{I, N, n, d, True{{}}, _, inb, eof, stop, vs2}}, vt}})"
 OC2 = f"Lp.ocd({L2})"
 C1C = CH(f"D.Br{{Array.new(U32, 0n, 0), {RP}, n, {RB_}, {RC}}}", f"Arr.AR.toArr(Pk.packr(13n, {TK}))", "C.hist()", "C.hist()", "C.hist()", OC2)
 CRESC = f"C.ch_res(C.ja_loop(Con{{{SG}, {TV}}}, C.Ja{{[], Arr.AR.toArr(T0), key, True{{}}, []}}), {C1C}, inb, fuel, lim, e)"
@@ -344,13 +344,13 @@ def FTC2({FTCP}, +hb: Lht.HB3<r, inb, k2, N, e32>) -> {FTORY}:
               +hu2 = Lr.PUT(ey, y, os, hby, pos, em, {OC}, G, {DPG}, U32.to_nat(C.hist()), out, Wb, hpo, hemo, hG, sv, hu)
               +hlC = Lws.WSC.l(C.hist(), 8192n, os, P2, Lws.HWP(P2, hPh), Q, hPQ, hPO)
               +hgC = GKC({TK}, {DPG}, Q, Equal.trans(Nat, Pk.lenn({TK}), P2, Q, tl1, hPQ))
-              +hsgk = (%ek : {{C.spec_go(True{{}}, {A}, _, n, inb, eof, vs2, stop, ml, e0) == {SG} : C.Sx}}; hsg)
+              +hsgk = (%ek : {{C.spec_go(True{{}}, {A}, _, n, inb, eof, stop, vs2, ml, e0) == {SG} : C.Sx}}; hsg)
               +hx = Equal.cong(C.Sx, List<&1, C.Sx>, s => Con{{s, {TV}}}, {SG}, {SGK}, Equal.sym(C.Sx, {SGK}, {SG}, hsgk))
               +hkey = Lk2.KEYQ(inb, key, {RP}, {RC}, e32, h32e, hit, hX, hQC)
-              +r1 = Lws.FRC(K, hok, out, z, Q, lim, e0, ml, Pv, Q6, h1, e15, h15, hQ, p, hp, hp32, e32, h32e, I, N, n, d, T0, ev, stop, inb, eof, vs2, eof, G, os, r, oN, fs, ps, done, D, o, tl, o2, pad, B,
+              +r1 = Lws.FRC(K, hok, out, z, Q, lim, e0, ml, Pv, Q6, h1, e15, h15, hQ, p, hp, hp32, e32, h32e, I, N, n, d, T0, ev, vs2, inb, eof, stop, eof, G, os, r, oN, fs, ps, done, D, o, tl, o2, pad, B,
                 Lrg.EV.hd({EVA}), Lrg.EV.h2({EVA}), h6, Lrg.EV.hn({EVA}), Lrg.EV.hzI({EVA}), hE, ENVD(z, I, N, n, d, eof, e, lim, Q, env), seen, pos, hI, hpo, hpd, hT, hBz, hIB, htl, hob, hD, hout, gz, hbn, hck,
                 P2, hPh, hPQ, hPO, hT0, {SGK}, {{==}}, vt, hEdF, hV0, vc)
-              +hn = Lrn6.HN(K, {OUTC}, z, Q, lim, e0, ml, Pv, Q6, T0, {W0C}, {DPG}, {DNC}, D, {KC}, {VDK}, r1, e32, h32e, I, N, n, d, True{{}}, {CKQ}, inb, eof, vs2, stop, vt, {{==}}, vc, hX0)
+              +hn = Lrn6.HN(K, {OUTC}, z, Q, lim, e0, ml, Pv, Q6, T0, {W0C}, {DPG}, {DNC}, D, {KC}, {VDK}, r1, e32, h32e, I, N, n, d, True{{}}, {CKQ}, inb, eof, stop, vs2, vt, {{==}}, vc, hX0)
               +bi0 = Ljk.BIJ({RP}, n, {RB_}, {RC}, Pk.packr(13n, {TK}), C.hist(), D, total, C.hist(), eofr, C.hist(), inb, {L2}, out, Wb, {TK}, {DPG}, {JC}, 13n, Lm.BAP(13n, {TK}, hO13), hpT, hemT, OCU(y, em, pos, l, U32.to_nat(C.hist()), out, {DPG}, Wb, hu2))
               +cf = Lrn4.FIRST(K, {OUTC}, z, Q, lim, e0, ml, Pv, Q6, T0, {W0C}, {DPG}, {DNC}, D, {VDK}, seen, {RP}, n, {RB_}, {RC}, Pk.packr(13n, {TK}), C.hist(), crc, cnt, D, total, C.hist(), eofr, C.hist(), {OC2}, inb, r1, {A}, n, eof, stop, xs, key, {TV}, fuel, lim, e, e32, h32e,
                 hn, hX, hQC, {{==}}, hc, hcn, C.hist(), {{==}}, Equal.trans(Nat, U32.to_nat(C.hist()), P2, Q, hPh, hPQ), e15, h15, hQ, {WBC}, bi0, hx, hkey)
@@ -366,7 +366,7 @@ def FTC({FTCP}) -> {FTORY}:
   +hE = Lp.ENV.hE(z, I, N, n, d, eof, e, lim, Q, env)
   +hRP = RPN(eof, {MFL}, z, I, N, {TM}, Q, {FF}, G, os, pos, {SH}, hI, hE, hT)
   +hri = Ws.INV.R({MFL}, 8n, z, I, N, eof, {TM}, Q, {FF}, os, G, pos, {SH}, hI)
-  +sk = Lht.SGK(True{{}}, {A}, k2, n, inb, eof, vs2, stop, ml, e0, C.Vw{{{A}, n, inb, eof, stop}}, xs, key, hsg)
+  +sk = Lht.SGK(True{{}}, {A}, k2, n, inb, eof, stop, vs2, ml, e0, C.Vw{{{A}, n, inb, eof, stop}}, xs, key, hsg)
   +hitk = (%sk : {{U32.is_eq(((({RP} + inb) << 3n) - {RC} : U32), _) == True{{}} : Bool}}; hit)
   FTC2({FTCV}, Lht.HBK(r, inb, k2, N, e32, h32e, hri, hRP, hV0, hsk, hK2, hitk))
 """)

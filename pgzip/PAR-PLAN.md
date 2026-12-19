@@ -1156,6 +1156,32 @@ the views' into PROOF-PAR4.bend or PROOF-PAR5.bend).
     bc 0) gives bstkw(xw x) False; lhv's VWB takes it from the run's
     records (xa) into VH / VHG, so VR's RG has no hxk (lcr2, lfst, lhf,
     lhu, ljk, lvr).
+    **xpb 49: VR's view at the round's stop (fixed) and three findings.**
+    (a) Fixed (generators gen_lcr2/lhu/lhv/lfst/lhr, lvr): VR's RN / RG
+    `hvd` and lhr's view records put the round's stop (the Vw's stop, the
+    Vd's `vs`) in the Vd's `stop` slot, so with hsx / hsg VR forced vs ==
+    stop, false for every batch view but the last (vs = (p + cs) << 3, stop
+    = vss << 3): VR was empty for real batches. Now `Vd{.., eof2, stop2,
+    vs2}`; lhr's FRN / FRC take the two in their own places. (b) lvb.bend
+    (root PROOF-PAR11): the facts VR's RN / RG take of two consecutive
+    batch views p, p + cs in the input: hs (HSX), hib (HIB), hst (HST: vvs
+    = (p + cs) << 3), hSN (HSN), hr (HR: look >= 1027), he (HEO, lview's
+    EOK); hN is lvw0's HNV. (c) **Blocker (owner)**: run.bend runs the chain
+    at `lim() = pl_lim(1 + E0)` = 2^20 - 16 but its regions decode at e = E0
+    (pl_lim(E0) = 2^19 - 16). VR's vx (OX -> lgr's EV.hlE: pl_lim(e0) ==
+    lim) and lhr's FTN / FTC (RCX's / FIRST's lc := lim) use one lim for
+    both, so a VR with a keyed view is empty at run.bend's lim. Either
+    run.bend's `lim()` becomes `(U32.shln(4, C.E0()) - 16 : U32)`
+    (program), or lcr2 / lhr / lhu / lhv / lfst / lrd split the chain's lc
+    from the regions' lim as lrun2-4 do (proof; RI(lim) -> RI(lc >= lim)
+    through gs4's sok / RA). (d) VX's hP1 (0 < Sx) cannot hold at FIRST /
+    FROUNDS's head: the first view starts at base (FV's hz0), so Sx = 0.
+    Only VRC (tails) uses hP1; fix (proof): a VR index hd : Bool with hP1 :
+    or(hd, 0 < Sx), RN / RG's pv at hd = False, FIRST / FROUNDS at any hd.
+    (e) HY's `2 + v < 31` gives N + base < 2^28, but the draft laws' hz
+    allows |z| < 2^29: views past 2^28 - N get no HY. Likely fix (proof,
+    not tried): lplace's SH3 / ADV8 at `2 + v < 32` (x << 3 does not wrap
+    for x < 2^29).
 11. **`lrun`**: batches: the views tile the input, `next` moves on (each batch by
     K * cs >= 64 KiB), so `dec` ends. Uses: 10.
     **xpb 35 (lbt, lbt2; root PROOF-PAR5).** lbt: `nreg` (NR.lo 0 < n,

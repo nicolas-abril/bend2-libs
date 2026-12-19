@@ -49,12 +49,12 @@ V2P = (f"+vt: List<&2, Lrg.Vd>, +inb2: U32, +Sx: Nat, +hs: {{U32.to_nat((inb2 - 
        f"+hyk: Lp.HY(d2, z, {I2}, N2, n2, eof2, e, lim, Q, P2, vv2, inb2, key), +pv: Lcr2.VR<z, e, lim, Q, ml, e0, Pv, Q6, e32, Lcr2.obn(out, Wb, Q), B, {I2}, N2, eof2, inb2, stop2, vt>, +h: Bool")
 V2V = "vt, inb2, Sx, hs, hib, hst, hSN, hr, N2, d2, n2, eof2, hN, he, P2, vv2, stop2, hy2, hB, key, hyk, pv, h"
 # the hit view's facts FTN takes (lcr2's VX)
-SGK2 = f"C.spec_go(True{{}}, {A2}, k2, n2, inb2, eof2, vs2, stop2, ml, e0)"
+SGK2 = f"C.spec_go(True{{}}, {A2}, k2, n2, inb2, eof2, stop2, vs2, ml, e0)"
 VFP = (f"+k2: U32, +vs2: U32, +ev: Lg1.EV<z, {I2}, N2, n2, d2, Q, lim, e0, ml, Pv, Q6>, +h6: {{Nat.is_lt(6n+d2, 32n) == True{{}} : Bool}}, "
        f"+hEdF: {{Nat.is_lt(Wr.ew(8n, False{{}}, N2), Lk.Bd(d2)) == True{{}} : Bool}}, +hV0: {{Nat.is_lt(Rd.e8(Nat.add(U32.to_nat(inb2), N2)), Arr.C4.Nat.up(e32, 1n)) == True{{}} : Bool}}, "
        f"+hX0: {{Nat.is_lt(Rd.e8(U32.to_nat(inb2)), Arr.C4.Nat.up(e32, 1n)) == True{{}} : Bool}}, +hK2: {{Nat.is_lt(U32.to_nat(U32.shrn(k2, 3n)), N2) == True{{}} : Bool}}")
 VFV = "k2, vs2, ev, h6, hEdF, hV0, hX0, hK2"
-VDT = f"Con{{Lrg.Vd{{{I2}, N2, n2, d2, True{{}}, k2, inb2, eof2, vs2, stop2}}, vt}}"
+VDT = f"Con{{Lrg.Vd{{{I2}, N2, n2, d2, True{{}}, k2, inb2, eof2, stop2, vs2}}, vt}}"
 
 
 def FTO(lhs, vds=VDT):
@@ -180,8 +180,8 @@ def RTS(s: C.Sx, {GP}, {GH}, {XP}, {V1P}, {V2P}, {VFP}, +hs2: {{{SGK2} == s : C.
             (%ek : {{Lhf.hflv(C.SGot{{{VW2}, x, _}}, {CW0}, base, lim, e) == True{{}} : Bool}}; (%evw : {{Lhf.hflv(C.SGot{{_, x, k}}, {CW0}, base, lim, e) == True{{}} : Bool}}; hfl)))
 """)
 
-SGO = f"C.spec_go(ok2, {A2}, k2, n2, inb2, eof2, vs2, stop2, ml, e0)"
-VDO = f"Con{{Lrg.Vd{{{I2}, N2, n2, d2, ok2, k2, inb2, eof2, vs2, stop2}}, vt}}"
+SGO = f"C.spec_go(ok2, {A2}, k2, n2, inb2, eof2, stop2, vs2, ml, e0)"
+VDO = f"Con{{Lrg.Vd{{{I2}, N2, n2, d2, ok2, k2, inb2, eof2, stop2, vs2}}, vt}}"
 VXT = f"Lcr2.OX(ok2, z, Q, lim, e0, ml, Pv, Q6, e32, {I2}, Sx, N2, n2, d2, k2, inb2)"
 w(f"""
 # the hit view runs spec_go (ok2): its VX facts
@@ -196,7 +196,7 @@ def RTK(ok2: Bool, {GP}, {GH}, {XP}, {V1P}, {V2P}, +k2: U32, +vs2: U32, +hsg: Lc
 """)
 
 # ------------------------------------------------------------------ from CRI
-VDL = f"Lrg.Vd{{{I2}, N2, n2, d2, ok2, k2, inb2, eof2, vs2, stop2}}"
+VDL = f"Lrg.Vd{{{I2}, N2, n2, d2, ok2, k2, inb2, eof2, stop2, vs2}}"
 
 
 def RT(cz):
