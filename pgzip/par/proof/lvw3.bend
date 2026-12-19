@@ -112,10 +112,12 @@ def UTO(+z: List<&2, U32>, +spec: Bool, +size: U32, +look: U32, +cs: U32, +d: Na
 def LEAF(-r: C.Rg, -X: C.Sx, -Y: List<&1, C.Sx>, +l: Nat, +e: Nat, +h: {C.spec(r, l, e) == X : C.Sx}) -> {C.st_list(C.specs(C.RLeaf{r}, l, e), Y) == Con{X, Y} : List<&1, C.Sx>}:
   Equal.cong(C.Sx, List<&1, C.Sx>, x => Con{x, Y}, C.spec(r, l, e), X, h)
 
-# a leaf's region decoded is its view's, for its key k (lvw1's VWR)
-def VWK(+z: List<&2, U32>, +spec: Bool, +size: U32, +look: U32, +cs: U32, +d: Nat, +l: Nat, +e: Nat, +p: U32, +k: U32, +hk: {Lw1.fk(F.find(Lw1.vwa(z, p, Rn.vw_n(size, look, cs, p), d), 0, (Lw1.vss(spec, size, cs, p) << 3n : U32), Rn.vw_n(size, look, cs, p))) == k : U32}) -> {C.spec(Rn.region(spec, size, cs, p, Rn.vw_n(size, look, cs, p), Lw1.vwa(z, p, Rn.vw_n(size, look, cs, p), d)), l, e) == Lrg.vsx(z, Lw1.vdk(spec, size, look, cs, p, d, k), l, e) : C.Sx}:
-  Equal.trans(C.Sx, C.spec(Rn.region(spec, size, cs, p, Rn.vw_n(size, look, cs, p), Lw1.vwa(z, p, Rn.vw_n(size, look, cs, p), d)), l, e), Lrg.vsx(z, Lw1.vdk(spec, size, look, cs, p, d, Lw1.fk(F.find(Lw1.vwa(z, p, Rn.vw_n(size, look, cs, p), d), 0, (Lw1.vss(spec, size, cs, p) << 3n : U32), Rn.vw_n(size, look, cs, p)))), l, e), Lrg.vsx(z, Lw1.vdk(spec, size, look, cs, p, d, k), l, e), Lwr.VWR(z, spec, size, look, cs, p, d, l, e),
-    Equal.cong(U32, C.Sx, x => Lrg.vsx(z, Lw1.vdk(spec, size, look, cs, p, d, x), l, e), Lw1.fk(F.find(Lw1.vwa(z, p, Rn.vw_n(size, look, cs, p), d), 0, (Lw1.vss(spec, size, cs, p) << 3n : U32), Rn.vw_n(size, look, cs, p))), k, hk))
+# a leaf's region decoded is its view's, for its key k (lvw1's VWR). hk
+# is KT's own form and is used by a rewrite: given where the Equation is
+# expected, KT(TO) against it unfolds find on both sides (~23 s)
+def VWK(+z: List<&2, U32>, +spec: Bool, +size: U32, +look: U32, +cs: U32, +d: Nat, +l: Nat, +e: Nat, +p: U32, +k: U32, hk: KT(z, spec, size, look, cs, d, TO{p, k})) -> {C.spec(Rn.region(spec, size, cs, p, Rn.vw_n(size, look, cs, p), Lw1.vwa(z, p, Rn.vw_n(size, look, cs, p), d)), l, e) == Lrg.vsx(z, Lw1.vdk(spec, size, look, cs, p, d, k), l, e) : C.Sx}:
+  %hk : {C.spec(Rn.region(spec, size, cs, p, Rn.vw_n(size, look, cs, p), Lw1.vwa(z, p, Rn.vw_n(size, look, cs, p), d)), l, e) == Lrg.vsx(z, Lw1.vdk(spec, size, look, cs, p, d, _), l, e) : C.Sx}
+  Lwr.VWR(z, spec, size, look, cs, p, d, l, e)
 
 def SXP(+z: List<&2, U32>, +spec: Bool, +size: U32, +look: U32, +cs: U32, +d: Nat, +l: Nat, +e: Nat, +p: U32, +k: U32, +acc: List<&2, Lf>) -> {Con{Lrg.vsx(z, Lw1.vdk(spec, size, look, cs, p, d, k), l, e), sxs(z, spec, size, look, cs, d, l, e, acc)} == sxs(z, spec, size, look, cs, d, l, e, lvs(TO{p, k}, acc)) : List<&1, C.Sx>}:
   {==}

@@ -269,7 +269,16 @@ def spat(-A: Array<U32>, f: F.Fd, +n: U32, +inb: U32, +eof: Bool, +vs: U32, +sto
       Lb.BIND(C.Sx, C.Sx, s => SV(A, n, inb, eof, vs, s), s => SV(A, n, inb, eof, vs, s), x => C.tk_fst(x, C.tick(1n)), C.spec_go(U32.is_lt((key >> 3n : U32), n), a, key, n, inb, eof, vs, stop, l, e),
         SPGV(A, U32.is_lt((key >> 3n : U32), n), a, key, n, inb, eof, vs, stop, l, e, h), x => k => tkf(s => SV(A, n, inb, eof, vs, s), x, C.tick(1n), k))
 
+# Exported: spec unfolds to spec_at at the key find gives (every argument
+# a variable). The only place that unfolds spec: the checker evaluates
+# find's table on both sides (~23 s); SPECV rewrites by it and lvwr's
+# SPQ0 is it
+def SPU(-a: Array<U32>, +n: U32, +inb: U32, +eof: Bool, +vs: U32, +from: U32, +stop: U32, +l: Nat, +e: Nat)
+    -> {C.spec(C.Rg{C.Vw{a, n, inb, eof, vs}, from, stop}, l, e) == C.spec_at(F.find(a, from, stop, n), n, inb, eof, vs, D.pick(U32.is_eq(vs, 4294967295), vs, stop), l, e) : C.Sx}:
+  {==}
+
 # Exported: a region's work gives its view back
 def SPECV(a: Array<U32>, +n: U32, +inb: U32, +eof: Bool, +vs: U32, +from: U32, +stop: U32, +l: Nat, +e: Nat) -> Lb.VP(C.Sx, s => SV(a, n, inb, eof, vs, s), C.spec(C.Rg{C.Vw{a, n, inb, eof, vs}, from, stop}, l, e)):
+  %Equal.sym(C.Sx, C.spec(C.Rg{C.Vw{a, n, inb, eof, vs}, from, stop}, l, e), C.spec_at(F.find(a, from, stop, n), n, inb, eof, vs, D.pick(U32.is_eq(vs, 4294967295), vs, stop), l, e), SPU(a, n, inb, eof, vs, from, stop, l, e)) : Lb.VP(C.Sx, s => SV(a, n, inb, eof, vs, s), _)
   Lb.BIND(F.Fd, C.Sx, v => {kA(v) == a : Array<U32>}, s => SV(a, n, inb, eof, vs, s), f => C.spec_at(f, n, inb, eof, vs, D.pick(U32.is_eq(vs, 4294967295), vs, stop), l, e), F.find(a, from, stop, n), F_find.v(a, a, from, stop, n, {==}),
     f => k => spat(a, f, n, inb, eof, vs, D.pick(U32.is_eq(vs, 4294967295), vs, stop), l, e, k))

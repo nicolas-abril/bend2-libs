@@ -2,7 +2,8 @@
 # region of run.bend's tiling read with z's bytes decodes as lvw1's view:
 # spec is spec_go from find's key on the region's own array (lvk's F_find.v
 # gives the array back). Kept apart from lvw1 so that lvw2 and lvw5 do not
-# check it: SPQ0 unfolds find on both sides (~45 s, its table evaluated).
+# check it (SPQ0 was the second place that unfolds spec, ~45 s; it is
+# lvk's SPU now).
 import Base
 import ../../../deflate/deflate.bend as D
 import ../../../proof-kit/array.bend as Arr
@@ -31,10 +32,10 @@ def spf(-A: Array<U32>, -x: F.Fd, +n: U32, +inb: U32, +eof: Bool, +vs: U32, +sto
           %ev : {C.spec_at(_, n, inb, eof, vs, stop, l, e) == C.spec_go(U32.is_lt((Lw1.fk(_) >> 3n : U32), n), A, Lw1.fk(_), n, inb, eof, vs, stop, l, e) : C.Sx}
           SPF(A, v, n, inb, eof, vs, stop, l, e, hA)
 
-# spec unfolds to spec_at at the key find gives (every argument a variable)
+# spec unfolds to spec_at at the key find gives (lvk's SPU)
 def SPQ0(-a: Array<U32>, +n: U32, +inb: U32, +eof: Bool, +vs: U32, +from: U32, +stop: U32, +l: Nat, +e: Nat)
     -> {C.spec(C.Rg{C.Vw{a, n, inb, eof, vs}, from, stop}, l, e) == C.spec_at(F.find(a, from, stop, n), n, inb, eof, vs, D.pick(U32.is_eq(vs, 4294967295), vs, stop), l, e) : C.Sx}:
-  {==}
+  Lvk.SPU(a, n, inb, eof, vs, from, stop, l, e)
 
 def SPQ1(a: Array<U32>, +n: U32, +inb: U32, +eof: Bool, +vs: U32, +from: U32, +stop: U32, +st2: U32, +l: Nat, +e: Nat)
     -> {C.spec_at(F.find(a, from, stop, n), n, inb, eof, vs, st2, l, e) == C.spec_go(U32.is_lt((Lw1.fk(F.find(a, from, stop, n)) >> 3n : U32), n), a, Lw1.fk(F.find(a, from, stop, n)), n, inb, eof, vs, st2, l, e) : C.Sx}:

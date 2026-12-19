@@ -1048,6 +1048,24 @@ the views' into PROOF-PAR4.bend or PROOF-PAR5.bend).
     run.bend gives, or a region-level reader-monotonicity lemma (through
     lreg / lgr / lmb / lspec) has to replace it. `par_rejects` is not
     stated; the member-floor item stays open.
+    **Step 11's start is not a CRI state (xpb 46).** run.bend's first
+    chain call has xs = [] and ch_round at Nil keeps the chain, so the
+    first batch meets C.start's chain Ch{Rr.start(Array.new(U32, 0n, 0),
+    0, False, e), 0, []}: N = 0, eof = False, base = 0, and son False
+    (crz's rest must be vsxs of the batch's views, no SOn). Two of CRI's
+    fields are False there for every input whose first view is RN / RG:
+    dn(place(c, 0), stop) (place's at is False, AFirst not being AMem;
+    go is True, RGo) and VR's hr (Bool.or(False, not(0 < 3 + Sx +
+    1024))). So the first round needs its own lemma rather than CRI at
+    the start: the start swapped into the first view, C.swap(start, A1,
+    n1, inb1 - 0, eof1), is a fresh reader at AFirst on that view (P = 0,
+    G = [], done = [], orest = out, CH(K, True, drop(z, I1), out)), which
+    gives lcw2's SWW with no HQ (bp = bc = inb1 - base = 0); lcw2's
+    post-swap parts (RNONE3 / RGOT3 take SWW) then give CRI after round
+    1, but they are stated over a pre-swap chw(w, ..) with the old view's
+    HY, which the start chain (depth 0, N = 0) has not: they need a form
+    over any pre-swap chain. hxk is still carried, not derived (the
+    region-level route through lreg / lgr / lmb / lspec is not built).
     Checker notes: a transport whose motive must unfold to reach HY (e.g.
     a HYV(_, ..) that reduces to Lp.HY) overflows (HY holds
     Arr.C4.Nat.up(32n, 1n)): transport per field with declared reduced
@@ -1189,3 +1207,12 @@ PAR / PAR2 / PAR3 / BAD). PROOF-PAR4.bend and PROOF-PAR5.bend (xpb 28, step
 lvw2/lvw5 does not check lvk (SPECV, F_find.v) and lvwr's SPQ0, ~45 s each:
 xpb 28's gate 153 / 144 / 311 / 233 / 254 / 302 / 360 s (PROOF / PAR /
 PAR2 / PAR3 / BAD / PAR4 / PAR5).
+xpb 46: PROOF-PAR5 was 398 s with no root split that helps (lvw3's closure
+is all of it but lbt / lbt2 / lvw4). Its cost was three places where the
+stock checker unfolds find on both sides and evaluates its table (~23 s a
+side): lvw3's STE (KT(TO) given where its Equation is expected, now VWK
+takes KT(TO) and rewrites by it), lvwr's SPQ0 and lvk's SPECV (now one
+lemma, lvk's SPU; SPECV rewrites by it, SPQ0 is it). lvk's F_find.v
+(~24 s, generated from find's text) is left. xpb 46's gate: 190 / 144 /
+228 / 237 / 352 / 228 / 288 / 311 / 237 / 255 / 228 s (PROOF / PAR / PAR2
+/ PAR3 / BAD / PAR4 / PAR5 / PAR6 / PAR7 / PAR8 / PAR9).
