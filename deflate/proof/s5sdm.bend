@@ -179,9 +179,9 @@ def AVZ(c: Bool, +p: U32, +n: U32, +e: {U32.is_lt(p, n) == c : Bool}, +h: {U32.i
       +eS = We.SUB0(U32.to_nat(n), U32.to_nat(p), Nt.u.nlt(p, n, e))
       Equal.trans(Bool, Nat.is_lt(Nat.sub(U32.to_nat(n), U32.to_nat(p)), 1024n), Nat.is_lt(0n, 1024n), True{}, Equal.cong(Nat, Bool, x => Nat.is_lt(x, 1024n), Nat.sub(U32.to_nat(n), U32.to_nat(p)), 0n, eS), {==})
 
-# N + 64 < 2^32 (N + 17 <= Bd(d), d < 29)
-def N64B(+N: Nat, +d: Nat, +hd29: {Nat.is_lt(d, 29n) == True{} : Bool}, +hNB: {Nat.is_lt(Nat.add(17n, N), 1n+Lk.Bd(d)) == True{} : Bool}) -> {Nat.is_lt(Nat.add(N, 64n), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}:
-  +a1 = Nt.le.trans(N, Nat.add(17n, N), Lk.Bd(d), Nt.le.addl(17n, N), hNB)
+# N + 64 < 2^32 (N + 16 <= Bd(d), d < 29)
+def N64B(+N: Nat, +d: Nat, +hd29: {Nat.is_lt(d, 29n) == True{} : Bool}, +hNB: {Nat.is_lt(Nat.add(16n, N), 1n+Lk.Bd(d)) == True{} : Bool}) -> {Nat.is_lt(Nat.add(N, 64n), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}:
+  +a1 = Nt.le.trans(N, Nat.add(16n, N), Lk.Bd(d), Nt.le.addl(16n, N), hNB)
   +a2 = Nt.add.le.l(N, Lk.Bd(d), 64n, a1)
   +a3 = Nt.add.le.r(Lk.Bd(d), 64n, Arr.AR.P2(17n), K64())
   +hB = Nt.lelt(Nat.add(Lk.Bd(d), Arr.AR.P2(17n)), Lk.Bd(29n), Arr.C4.Nat.up(32n, 1n), Nt.lt.le1(Nat.add(Lk.Bd(d), Arr.AR.P2(17n)), Lk.Bd(29n), Fcl.HED(d, 29n, hd29, {==})), Lk.Bd.lt(29n, {==}))
@@ -257,7 +257,7 @@ def SLS.r(c1: Bool, c2: Bool, +q: Nat, +p: Nat, +z: List<&2, U32>, +k: Nat, +zn:
           +hNE = EWN(eof, k, N)
           +hPM = Nt.le.trans(Nat.add(P0, U32.to_nat(Wh.sm(eof, p0, n, left, pos, lim))), N, Wr.ew(k, eof, N), hPMN, hNE)
           +hP0E = Nt.nlt.le(P0, Wr.ew(k, eof, N), hPw)
-          +hNd = Nt.lt.le(Nat.add(17n, N), N, Lk.Bd(d), Nt.le.addl(16n, N), hNB)
+          +hNd = Nt.lt.le(Nat.add(16n, N), N, Lk.Bd(d), Nt.le.addl(15n, N), hNB)
           +hbi = Nt.le.lt(Nat.add(U32.to_nat(Wh.sm(eof, p0, n, left, pos, lim)), P0), N, Lk.Bd(d), Nt.le.rw(Nat.add(U32.to_nat(Wh.sm(eof, p0, n, left, pos, lim)), P0), Nat.add(P0, U32.to_nat(Wh.sm(eof, p0, n, left, pos, lim))), N, Nt.add.comm(U32.to_nat(Wh.sm(eof, p0, n, left, pos, lim)), P0), hPMN), hNd)
           +hMr = Nt.le.trans(U32.to_nat(Wh.sm(eof, p0, n, left, pos, lim)), U32.to_nat(W.min(left, W.room(pos, lim))), U32.to_nat(W.room(pos, lim)), Wsl.min.l(W.min(left, W.room(pos, lim)), Wh.sa(eof, p0, n)), Wsl.min.r(left, W.room(pos, lim)))
           +hMo = Wh.RMG(U32.is_lt(pos, lim), pos, lim, {==}, U32.to_nat(Wh.sm(eof, p0, n, left, pos, lim)), hMr, e1)

@@ -496,30 +496,30 @@ def MD8(x: Nat, +y: Nat) -> {Nat.mul(Nat.add(x, y), 8n) == Nat.add(Nat.mul(x, 8n
     case 1n+(+a):
       Equal.cong(Nat, Nat, t => Nat.add(8n, t), Nat.mul(Nat.add(a, y), 8n), Nat.add(Nat.mul(a, 8n), Nat.mul(y, 8n)), MD8(a, y))
 
-def SUBNK(N: Nat) -> {Nat.sub(Nat.add(N, 17n), Nat.add(N, 4n)) == 13n : Nat}:
+def SUBNK(N: Nat) -> {Nat.sub(Nat.add(N, 16n), Nat.add(N, 4n)) == 12n : Nat}:
   match N:
     case 0n:
       {==}
     case 1n+(+m):
       SUBNK(m)
 
-# Exported: FFar in the last window (B0 = Bd(d) >= N + 17, B0 <= E): the
+# Exported: FFar in the last window (B0 = Bd(d) >= N + 16, B0 <= E): the
 # view Vf = Y ++ byt(cy, E, B0) is a far bound, below 8 (E - (N + 4))
 def KVF(+X: List<&2, U32>, +E: Nat, +B0: Nat, +N: Nat, +Y: List<&2, Bool>, +Vf: List<&2, Bool>, +eY: {Vf == S.app(Y, Fv.byt(X, E, B0)) : List<&2, Bool>}, +hY: {Nat.is_lt(S.blen(Y), 81n) == True{} : Bool},
-    +hNB: {Nat.is_lt(Nat.add(N, 17n), 1n+B0) == True{} : Bool}, +hBE: {Nat.is_lt(B0, 1n+E) == True{} : Bool}) -> {Nat.is_lt(S.blen(Vf), Nat.mul(Nat.sub(E, Nat.add(N, 4n)), 8n)) == True{} : Bool}:
+    +hNB: {Nat.is_lt(Nat.add(N, 16n), 1n+B0) == True{} : Bool}, +hBE: {Nat.is_lt(B0, 1n+E) == True{} : Bool}) -> {Nat.is_lt(S.blen(Vf), Nat.mul(Nat.sub(E, Nat.add(N, 4n)), 8n)) == True{} : Bool}:
   +N4 = Nat.add(N, 4n)
-  +N17 = Nat.add(N, 17n)
+  +N16 = Nat.add(N, 16n)
   +m = Nat.mul(Nat.sub(E, B0), 8n)
-  +h417 = Nt.add.le.r(N, 4n, 17n, {==})
-  +h4B = Nt.le.trans(N4, N17, B0, h417, hNB)
+  +h416 = Nt.add.le.r(N, 4n, 16n, {==})
+  +h4B = Nt.le.trans(N4, N16, B0, h416, hNB)
   +eV = Equal.trans(Nat, S.blen(Vf), S.blen(S.app(Y, Fv.byt(X, E, B0))), Nat.add(S.blen(Y), m), Equal.cong(List<&2, Bool>, Nat, l => S.blen(l), Vf, S.app(Y, Fv.byt(X, E, B0)), eY),
     Equal.trans(Nat, S.blen(S.app(Y, Fv.byt(X, E, B0))), Nat.add(S.blen(Y), S.blen(Fv.byt(X, E, B0))), Nat.add(S.blen(Y), m), RB.app.len(Y, Fv.byt(X, E, B0)), Equal.cong(Nat, Nat, t => Nat.add(S.blen(Y), t), S.blen(Fv.byt(X, E, B0)), m, BYL(X, E, B0))))
   +k8 = Nat.mul(Nat.sub(B0, N4), 8n)
-  +e2 = Equal.trans(Nat, Nat.sub(B0, N4), Nat.add(Nat.sub(B0, N17), Nat.sub(N17, N4)), Nat.add(Nat.sub(B0, N17), 13n), Equal.sym(Nat, Nat.add(Nat.sub(B0, N17), Nat.sub(N17, N4)), Nat.sub(B0, N4), ADDSUB(N4, N17, B0, h417, hNB)),
-    Equal.cong(Nat, Nat, t => Nat.add(Nat.sub(B0, N17), t), Nat.sub(N17, N4), 13n, SUBNK(N)))
-  +ek = Equal.trans(Nat, k8, Nat.mul(Nat.add(Nat.sub(B0, N17), 13n), 8n), Nat.add(Nat.mul(Nat.sub(B0, N17), 8n), 104n), Equal.cong(Nat, Nat, t => Nat.mul(t, 8n), Nat.sub(B0, N4), Nat.add(Nat.sub(B0, N17), 13n), e2), MD8(Nat.sub(B0, N17), 13n))
-  +h104 = Nt.le.rwb(104n, Nat.add(Nat.mul(Nat.sub(B0, N17), 8n), 104n), k8, Equal.sym(Nat, k8, Nat.add(Nat.mul(Nat.sub(B0, N17), 8n), 104n), ek), Nt.le.addl(Nat.mul(Nat.sub(B0, N17), 8n), 104n))
-  +hYk = Nt.lt.le(104n, S.blen(Y), k8, Nt.lt.le(81n, S.blen(Y), 104n, hY, {==}), h104)
+  +e2 = Equal.trans(Nat, Nat.sub(B0, N4), Nat.add(Nat.sub(B0, N16), Nat.sub(N16, N4)), Nat.add(Nat.sub(B0, N16), 12n), Equal.sym(Nat, Nat.add(Nat.sub(B0, N16), Nat.sub(N16, N4)), Nat.sub(B0, N4), ADDSUB(N4, N16, B0, h416, hNB)),
+    Equal.cong(Nat, Nat, t => Nat.add(Nat.sub(B0, N16), t), Nat.sub(N16, N4), 12n, SUBNK(N)))
+  +ek = Equal.trans(Nat, k8, Nat.mul(Nat.add(Nat.sub(B0, N16), 12n), 8n), Nat.add(Nat.mul(Nat.sub(B0, N16), 8n), 96n), Equal.cong(Nat, Nat, t => Nat.mul(t, 8n), Nat.sub(B0, N4), Nat.add(Nat.sub(B0, N16), 12n), e2), MD8(Nat.sub(B0, N16), 12n))
+  +h96 = Nt.le.rwb(96n, Nat.add(Nat.mul(Nat.sub(B0, N16), 8n), 96n), k8, Equal.sym(Nat, k8, Nat.add(Nat.mul(Nat.sub(B0, N16), 8n), 96n), ek), Nt.le.addl(Nat.mul(Nat.sub(B0, N16), 8n), 96n))
+  +hYk = Nt.lt.le(96n, S.blen(Y), k8, Nt.lt.le(81n, S.blen(Y), 96n, hY, {==}), h96)
   +hs = Nt.lt.add2(S.blen(Y), k8, m, m, hYk, Nt.le.refl(m))
   +eE = Equal.trans(Nat, Nat.add(k8, m), Nat.add(m, k8), Nat.mul(Nat.sub(E, N4), 8n), Arr.C4.Nat.add_comm(k8, m),
     Equal.trans(Nat, Nat.add(m, k8), Nat.mul(Nat.add(Nat.sub(E, B0), Nat.sub(B0, N4)), 8n), Nat.mul(Nat.sub(E, N4), 8n), Equal.sym(Nat, Nat.mul(Nat.add(Nat.sub(E, B0), Nat.sub(B0, N4)), 8n), Nat.add(m, k8), MD8(Nat.sub(E, B0), Nat.sub(B0, N4))),

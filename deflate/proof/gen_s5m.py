@@ -478,14 +478,14 @@ def FKV(+d: Nat, +rs: List<&2, U32>, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(rs)
       KVT(Kx, y, W.Wz{Hb.BR(d, rs, n, r), out, pos, W.PIn{q}, last}, he, inb, zn, {==})
 
 def FARDW(+f: Nat, +p: Nat, +d: Nat, +hd29: {Nat.is_lt(d, 29n) == True{} : Bool}, +rs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(rs), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(rs) : Nat}, +N: Nat, +hN: {Pk.lenn(rs) == N : Nat},
-    +hNB: {Nat.is_lt(Nat.add(17n, N), 1n+Lk.Bd(d)) == True{} : Bool}, +k: Nat, +ek: {Arr.AR.P2(17n) == k : Nat}, +Q: Nat, +hQ: {S.p2(15n) == Q : Nat},
+    +hNB: {Nat.is_lt(Nat.add(16n, N), 1n+Lk.Bd(d)) == True{} : Bool}, +k: Nat, +ek: {Arr.AR.P2(17n) == k : Nat}, +Q: Nat, +hQ: {S.p2(15n) == Q : Nat},
     +K: Nat, +hK: {Nat.is_lt(K, Nat.mul(Nat.sub(Nat.add(N, k), Nat.add(Pk.lenn(rs), 4n)), 8n)) == True{} : Bool}, +lim: U32, +zs: List<&2, U32>, +zn: U64.U64, +cin: U32, +I: Nat, +inb: U64.U64, +hI: {U64.to_nat(inb) == I : Nat}, +Wn: Nat, +hW: {U64.up(64n, 1n) == Wn : Nat}, +hz: {Nat.is_lt(Nat.add(I, Pk.lenn(rs)), U64.to_nat(zn)) == False{} : Bool},
     +hIE: {Nat.is_lt(Nat.add(I, Nat.add(N, k)), Wn) == True{} : Bool}, -y: W.Wz, s: Fh.SR<d, rs, n, Nat.add(N, k), Q, K, y>, ss: List<&2, U32>, +base: U64.U64, acc: List<&2, Wd.Wv>, -Kx: W.Wz -> Bool, +mb: U32)
     -> {J.dd(J.mdrive(f, J.mafter(W.run(p, y, lim, True{}, mb), inb, True{}, zs, zn, cin, ss, base, acc), zs, zn, cin, lim, Kx)) == False{} : Bool}:
   +E = Nat.add(N, k)
   +hd = Nt.lt.le(29n, d, 32n, hd29, {==})
   +h2 = Nt.lt.le(29n, d, 30n, hd29, {==})
-  +hNr = Nt.le.rw(Nat.add(Pk.lenn(rs), 17n), Nat.add(17n, N), Lk.Bd(d), Equal.trans(Nat, Nat.add(Pk.lenn(rs), 17n), Nat.add(N, 17n), Nat.add(17n, N), Equal.cong(Nat, Nat, y => Nat.add(y, 17n), Pk.lenn(rs), N, hN), Nt.add.comm(N, 17n)), hNB)
+  +hNr = Nt.le.rw(Nat.add(Pk.lenn(rs), 16n), Nat.add(16n, N), Lk.Bd(d), Equal.trans(Nat, Nat.add(Pk.lenn(rs), 16n), Nat.add(N, 16n), Nat.add(16n, N), Equal.cong(Nat, Nat, y => Nat.add(y, 16n), Pk.lenn(rs), N, hN), Nt.add.comm(N, 16n)), hNB)
   +hN8 = Fcl.HN8(Pk.lenn(rs), d, h2, hNr)
   +hEd = HEK(k, N, d, hd29, ek, hNB)
   +hMh = HMW(N, rs, hN, k, ek, Nat.add(3n, Nat.add(71n, Nat.add(7n, Sh3.wm(320n)))), CHK())
@@ -525,7 +525,7 @@ def gen_hum():
   t = must(t, "+hL1 = S5h.TSEMM(ts, os, S5r.Hc(L), hLc)", "+hL1 = HLT(ts, os, L, mb, hL)")
   t = must(t, "S5h.TSLM(ts, l1, l2, os, S5r.Hc(L), hLc, hwt)", "S5h.TSLM(ts, l1, l2, " + MO + ", S5r.Hc(L), hLc, hmt)")
   t = must(t, "S5h.TSWM(ts, l1, l2, os, S5r.Hc(L), hLc, hwt)", "S5h.TSWM(ts, l1, l2, " + MO + ", S5r.Hc(L), hLc, hmt)")
-  # the end exact (RTB.e, B17)
+  # the end exact (RTB.e, B16)
   t = must(t, "+hdone: {U64.le(Wd.end_at(", "+hdone: {U64.eq(Wd.end_at(")
   i, _ = line_at(t, "      +hle = Equal.trans(Bool, Nat.is_le(B, Pk.lenn(z)), U64.le(at, zn)")
   _, j = line_at(t, "      +hBz = Nt.nlt.le(B, Pk.lenn(z), S5f.LET(B, Pk.lenn(z), hle))")

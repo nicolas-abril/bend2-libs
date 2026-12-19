@@ -1510,6 +1510,18 @@ frame's side: Kx = the frame's own drive said done (gzip-frame's mem_ph),
 the refills as rec, and the frame's facts after the stream (the trailer's
 start = zn).
 
+Slack (xgs 3, option a): every S5 lemma now takes the input window's
+slack as N + 16 <= Bd(d) (gzip-frame's fill to cin - 16), which the
+drive's N + 17 <= Bd(d) implies. Generic outputs replace the old ones
+(not byte-identical): gen_s5j.py's JW hNB, B0 = N + 16 on the eof path
+(B16, XW, HKW, HRW, K16 / K16W: 16 <= 2^17, CRK against (2^17 - 16) 8),
+HEW/HLW/N64B weakenings; gen_fwalk.py's KVF/SUBNK (N + 16 <= B0: 8 (12)
+= 96 > 81 bits); fcall.bend's GEP/RMM/HMH/HMF/HN8/FENTL/FARD (hand-written:
+edited in place); gen_s5m.py's FARDW. The floor-0 drive keeps its 17
+facts (DAFI.k's hC, SOUND.m's hk17, wdv's MF) and builds JW through the
+thin instance s5j W16 (17 + N <= B -> 16 + N <= B). Gates: deflate 94 s,
+gzip-frame 93 s.
+
 ## Bounds (L8): why every fuel suffices
 
 - Blocks: a lazy level only checks a split once a block covers 10000 bytes

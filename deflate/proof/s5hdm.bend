@@ -63,15 +63,15 @@ def EWK(eof: Bool, +k: Nat, +N: Nat) -> {Nat.is_lt(Wr.ew(k, eof, N), 1n+Nat.add(
       Nt.le.addr(N, k)
 
 # N + k <= Bd(d) + 2^17 < Bd(29)
-def HEW(+eof: Bool, +k: Nat, +N: Nat, +d: Nat, +hd29: {Nat.is_lt(d, 29n) == True{} : Bool}, +ek: {Arr.AR.P2(17n) == k : Nat}, +hNB: {Nat.is_lt(Nat.add(17n, N), 1n+Lk.Bd(d)) == True{} : Bool}) -> {Nat.is_lt(Wr.ew(k, eof, N), Lk.Bd(29n)) == True{} : Bool}:
-  +hN = Nt.le.trans(N, Nat.add(17n, N), Lk.Bd(d), Nt.le.addl(17n, N), hNB)
+def HEW(+eof: Bool, +k: Nat, +N: Nat, +d: Nat, +hd29: {Nat.is_lt(d, 29n) == True{} : Bool}, +ek: {Arr.AR.P2(17n) == k : Nat}, +hNB: {Nat.is_lt(Nat.add(16n, N), 1n+Lk.Bd(d)) == True{} : Bool}) -> {Nat.is_lt(Wr.ew(k, eof, N), Lk.Bd(29n)) == True{} : Bool}:
+  +hN = Nt.le.trans(N, Nat.add(16n, N), Lk.Bd(d), Nt.le.addl(16n, N), hNB)
   +h1 = Nt.add.le.l(N, Lk.Bd(d), k, hN)
   +h2 = Equal.trans(Bool, Nat.is_lt(Nat.add(Lk.Bd(d), k), Lk.Bd(29n)), Nat.is_lt(Nat.add(Lk.Bd(d), Arr.AR.P2(17n)), Lk.Bd(29n)), True{}, Equal.cong(Nat, Bool, x => Nat.is_lt(Nat.add(Lk.Bd(d), x), Lk.Bd(29n)), k, Arr.AR.P2(17n), Equal.sym(Nat, Arr.AR.P2(17n), k, ek)), Fcl.HED(d, 29n, hd29, {==}))
   Nt.le.lt(Wr.ew(k, eof, N), Nat.add(Lk.Bd(d), k), Lk.Bd(29n), Nt.le.trans(Wr.ew(k, eof, N), Nat.add(N, k), Nat.add(Lk.Bd(d), k), EWK(eof, k, N), h1), h2)
 
 # the window is shorter than Bd(d)
-def HLW(+z: List<&2, U32>, +I: Nat, +N: Nat, +d: Nat, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}, +hNB: {Nat.is_lt(Nat.add(17n, N), 1n+Lk.Bd(d)) == True{} : Bool}) -> {Nat.is_lt(Pk.lenn(Wp.win(z, I, N)), Lk.Bd(d)) == True{} : Bool}:
-  Nt.lt.rw(Pk.lenn(Wp.win(z, I, N)), N, Lk.Bd(d), Wr.wlen(z, I, N, hzI), Nt.lt.le(Nat.add(17n, N), N, Lk.Bd(d), Nt.le.addl(16n, N), hNB))
+def HLW(+z: List<&2, U32>, +I: Nat, +N: Nat, +d: Nat, +hzI: {Nat.is_lt(Pk.lenn(z), Nat.add(I, N)) == False{} : Bool}, +hNB: {Nat.is_lt(Nat.add(16n, N), 1n+Lk.Bd(d)) == True{} : Bool}) -> {Nat.is_lt(Pk.lenn(Wp.win(z, I, N)), Lk.Bd(d)) == True{} : Bool}:
+  Nt.lt.rw(Pk.lenn(Wp.win(z, I, N)), N, Lk.Bd(d), Wr.wlen(z, I, N, hzI), Nt.lt.le(Nat.add(16n, N), N, Lk.Bd(d), Nt.le.addl(15n, N), hNB))
 
 # a ~ eof: the window reaches z's end at the input's end
 def HEO(eof: Bool, +x: Bool, +h: {x == eof : Bool}) -> {Bool.or(Bool.not(eof), x) == True{} : Bool}:
@@ -349,7 +349,7 @@ def SLHB(+q: Nat, +p: Nat, +z: List<&2, U32>, +k: Nat, +zn: U64.U64, +hzn: {Nat.
       +hl = HLW(z, I, N, d, hzI, hNB)
       +hn2 = Equal.trans(Nat, U32.to_nat(n), N, Pk.lenn(Wp.win(z, I, N)), hn, Equal.sym(Nat, Pk.lenn(Wp.win(z, I, N)), N, Wr.wlen(z, I, N, hzI)))
       +hEd = HEW(eof, k, N, d, hd29, ek, hNB)
-      +h8 = Fcl.HN8(N, d, h2, Equal.trans(Bool, Nat.is_lt(Nat.add(N, 17n), 1n+Lk.Bd(d)), Nat.is_lt(Nat.add(17n, N), 1n+Lk.Bd(d)), True{}, Equal.cong(Nat, Bool, x => Nat.is_lt(x, 1n+Lk.Bd(d)), Nat.add(N, 17n), Nat.add(17n, N), Nt.add.comm(N, 17n)), hNB))
+      +h8 = Fcl.HN8(N, d, h2, Equal.trans(Bool, Nat.is_lt(Nat.add(N, 16n), 1n+Lk.Bd(d)), Nat.is_lt(Nat.add(16n, N), 1n+Lk.Bd(d)), True{}, Equal.cong(Nat, Bool, x => Nat.is_lt(x, 1n+Lk.Bd(d)), Nat.add(N, 16n), Nat.add(16n, N), Nt.add.comm(N, 16n)), hNB))
       +hV = VLH(eof, z, I, N, n, hn, r, hr, k, ek, h8, hb)
       +e1 = Equal.cong(Bool, W.Wz, c => W.sl_head(c, Hb.BR(d, Wp.win(z, I, N), n, r), Arr.AR.toArr(Pk.packr(e, os)), pos), U32.is_le(D.pick(eof, 1, 1024), Wh.bud(eof, Hb.rpos(r), n)), True{}, hb)
       SLHB.t(q, p, z, k, zn, hzn, hzk, Q, d, hd, h2, e, he, h2e, cin, lim, hlim, w, Kx, mb, hQ, hd29, ek, dF1, FL, lf, ef, dF2, FD, ld, ed, hh, hF1, hF2, I, N, n, inb, eof, ss, base, acc, os, pos, r, o, fs, ps, L, J.JW{hn, hi, hzI, hE, hNB, mf, hr, hat, hO, hC8, hPw, hx, hk}, hL, hv, rec, ih, hl, hn2, hEd, hV, e1, Sh4.S3Hg(d, hd, 29n, {==}, Wp.win(z, I, N), hl, n, hn2, Wr.ew(k, eof, N), hEd, r, hr, Q, hQ, 320n, {==}, hV, Arr.AR.toArr(Pk.packr(e, os)), pos))
