@@ -1074,6 +1074,40 @@ the views' into PROOF-PAR4.bend or PROOF-PAR5.bend).
     before k when k's type mentions s; a let of a rewrite cannot be
     inferred (inline it); statement-form rewrites over C.Cr fields failed
     with no message: an Equal.trans / Equal.cong chain works.
+    **xpb 47: the first round (lfst, gen_lfst.py; root PROOF-PAR10).**
+    The rounds' lemmas after the swap (lcw2 RNONE3 / RGOT3, lcr2 RN2-3 /
+    RG2-3, lhf RXF / RHF2-3, lhu RHT2) never use the chain before the
+    swap but through C.swap(chw(w, ..), ..), nor a fact of the view
+    before: gen_lfst.py copies them as NAME0 with that chain read as the
+    start sch(e) and those facts dropped; lcw2's RNONEW / RGOTW become
+    FNONE / FGOT (ENONE + RNONE30 / RGOT30 over SWS), and the dispatch
+    from a view record (lcr2 ROUNDZ / RN1 / RG1 / ROUNDG, lhf RHF1 /
+    ROUNDHF, lhu RHT1 / RTS / RTK) is copied with the old view's G read as
+    [] and three first-view facts added: hz0 (to_nat(0 - (inb - base)) =
+    0: the swap's bp is 0), hwb0 (OUP(0, [], out, [], Wb): nothing out
+    before), hch0 (CH(K, True, drop(z, I + Sx), out): the member from the
+    view's first byte decodes to out). SWS: C.swap(sch(e), A, n, dd, eof)
+    is lcw2's SWW (j False, m2 = 3 + N - 0, RH at P = 0 with os = done =
+    [], orest = out, stk False since bc = 0) from hz0 / hwb0 / hch0. VR
+    over a view before the first is taken as given over ANY such view (I0,
+    N0, eof0, stop0 free; only base is the chain's): its records give the
+    first view's own fields, and lhv's HTF already takes VR over any old
+    view. FV(vds, base, K, z, out): hz0 and hch0 of the first view, and
+    past an empty one (n = 0) the same of the next. FIRST (one round from
+    the start at vds, any h): FK (no view / an empty one: the start kept,
+    VR and FV at the rest) or FJ (lhv's RRJ: CRI after it at the junk, mo
+    = mesv(B, vds)); the RG case dispatches on hitv / hflv (FRG: RXJ over
+    ROUNDG0 / ROUNDHF0, or HTF over RTK0). FROUNDS(k, vds, ..): ch_rounds
+    k from Cr{sch(e), base, vsxs(z, vds, ml, e0), False}: FS (kept, at
+    some vt) or FD (vt1 the views at the swapping round, its J / cz2 / h2,
+    eq: ch_rounds(k, ..) == ch_rounds(p, crz(cz2, .., h2)), ro: lrd's RO3
+    of ROUNDS3 for the p rounds left at rev(J) ++ out / Wb ++ J, le / st
+    the first round's measure). FCH0: run.bend's first chain call
+    (C.chain(k, fuel, [], C.start(e), ..)) is Cr{sch(e), 0, [], False}.
+    Left to the caller (step 12): VR over the batch's views (with hxk, see
+    above) and FV for run.bend's first batch (first view at bit 0, base 0,
+    I = 0, CH(K, True, z, out) the member law), and the chain call's xs =
+    vsxs(z, vds, ml, e0).
 11. **`lrun`**: batches: the views tile the input, `next` moves on (each batch by
     K * cs >= 64 KiB), so `dec` ends. Uses: 10.
     **xpb 35 (lbt, lbt2; root PROOF-PAR5).** lbt: `nreg` (NR.lo 0 < n,
