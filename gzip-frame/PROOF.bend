@@ -36,6 +36,8 @@ import ./proof/gv1.bend as Gv1
 import ./proof/gu2.bend as Gu2
 import ./proof/gu4.bend as Gu4
 import ./proof/gucor.bend as Gcr
+# soundness (S6, xgs 1): the frame checks taken backwards (not a law yet)
+import ./proof/gx1.bend as Gx1
 
 # The gzip law: proof/gzl's GZIP.c (the law for bs from the law for a Data
 # copy c, up(c) == bs) given the per-batch list for c, gralha-deflate's

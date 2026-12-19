@@ -1403,6 +1403,60 @@ imports (T for htab) also showed as an overflow: scan generated files for
 binders equal to parameters. Closed P2(31n) in a conversion overflows:
 state the lemma over K and instantiate.
 
+### S6: gzip-frame (source_sound, source_ends, verified_sound)
+
+The texts are xsd 1's drafts (tmp/xsd1/laws.md 1.3), not yet approved
+for LAWS.bend: they are proved as proof-file theorems first.
+
+verified_sound is FALSE as drafted (xgs 1): decode_verified runs
+deflate.bend's in-memory D.blocks, which has none of window.bend's
+checks (stored_nlen ignores NLEN, BTYPE 11 is read as dynamic, no
+286/287, 30/31, 284 + 31, Kraft, repeat or distance checks). The 23
+bytes [31, 139, 8, 0, 0, 0, 0, 0, 0, 3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+0, 0] (one member: a final stored block, LEN 0, NLEN 0, not ~LEN; the
+empty output's CRC32 0 and ISIZE 0) pass: `GR.gunzip_verified(z) ==
+(True{}, [])` and `Gz.passed(Gz.decode_verified(toArr(packr(4n,
+rev_onto(z, []))), BL.len(z))) == True{}` both check by {==} with the
+stock checker; SPEC.bend's Stored needs nlen == len xor 65535, so no
+Inflate and no Gzip exists (gzip -t: "data stream error"). Needs the
+owner: either decode_verified over the reader (S6'), or D.blocks given
+window.bend's checks and an error state (then its proofs: gzwb..gzwk,
+complete, verified_at).
+
+source_sound by the reader on any input, backwards (as S5 did for the
+deflate drive), with the member's deflate data by S5's slice lemmas at
+the member floor (the reader runs W.run with mfl = mem_floor(from, seen),
+not 0: s5hd/s5hu/s5sd and SLICE/RUNF are stated for wdrive's drive at
+floor 0, so they need a reader twin at any floor; SOUND itself cannot be
+applied to a member, whose decode is not a Wd.run). Done (xgs 1,
+gzip-frame/proof/gx1.bend, gen_gx1.py): the frame checks taken
+backwards, in gsj's window model (z's N bytes from I at depth d):
+- TRI: st_trl going on (RGo) with the trailer's 8 bytes in the window
+  means z from I + P is le32(crc) ++ le32(cnt) ++ z from I + P + 8
+  (SPL8: any 8 bytes are T8 of their le32 words; SZX unfolds st_trl to
+  the ISIZE test, SZE / CRE take the two branches);
+- HDM: hd_magic on magic_at going on means gzwf's hd_ok(t) (MAGF);
+  HD4.e / HD4.f: 4 bytes or more passing it are [31, 139, 8, f] ++ rest,
+  f < 32 (SPEC.bend's header start and Member's hf).
+Mutants: st_trl's CRC test dropped -> rejected at gst STR.ok; with
+gst/gsj's forward trailer lemmas removed (mirrored), at gx1 TRI (CRE);
+ISIZE test dropped -> gst SZ; mirrored, gx1 SZX; hd_magic's bad-magic
+branch going on -> gx1 HDM.b. Gate gzip-frame/PROOF.bend 92 s.
+Left for source_sound: the header scanner (AScan, hs_loop across input
+windows) and the fast path's fields (skip_extra / skip_nul / hcrc_at)
+backwards to Member's fields; done (RDone) only at eof with p = n (st_hdr),
+so every member's bytes lie inside z; the member's deflate data at the
+reader's floor (the S5 twin above), the CRC and count as crc32(out) and
+|out| mod 2^32 (gsm / gsy forward facts, CRC laws); then the drive's
+backward induction over Dr.drive (gd9's step cases) to Members and Gzip.
+The draft's hz (|z| < 2^64) shows no wrap in the reader (eof is
+U64.eq(inb + start + k, size) with inb + start + k <= |z|; member ends
+are window U32s), but the S5 twin will carry SOUND's |z| + 2^17 < 2^64
+as a parameter, with wrappers from |z| < 2^63 and |z| + Bd(d) + 2^17 <
+2^64 (s5top's HZK, fsize SZ1). source_ends (liveness on any input) not
+started: its fuel needs every drive step to consume input or output, at
+eof too (the slice budget bounds reads past the end).
+
 ## Bounds (L8): why every fuel suffices
 
 - Blocks: a lazy level only checks a split once a block covers 10000 bytes
