@@ -34,6 +34,7 @@ import ../../chk.bend as CK
 import ./lfin.bend as Lf
 import ./lplace.bend as Lp
 import ./lround.bend as Lr
+import ./lstepn.bend as Ln
 import ./lmstep.bend as Lms
 import ./lkey.bend as Lky
 import ./lkey2.bend as Lk2
@@ -410,7 +411,7 @@ def HTD(+d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +e: Nat, +lim: U3
 # Exported: the chain c at a hit with the flag True: RM's records at its
 # head (as RMH), c itself at that head (ec: C0 of HTO, AMem{seen}, RGo) and
 # ch_hit's two cases (HTO)
-type HTW<-K: R4.Km, -c: C.Ch, -crc: U32, -cnt: U32, -total: U32, -from: U32, -eofr: Bool, -em: U32, -oc: List<&1, C.Oc>, -eof: Bool, -d: Nat, -z: List<&2, U32>, -I: Nat, -N: Nat, -n: U32, -e: Nat, -lim: U32, -Q: Nat, -G: List<&2, U32>, -out: List<&2, U32>, -m: Nat, -P: Nat, -xs: C.Xs, -nv: U32, -inb: U32, -eofv: Bool, -stop: U32, -key: U32, -t: List<&1, C.Sx>, -fuel: Nat> is Data:
+type HTW<-K: R4.Km, -c: C.Ch, -crc: U32, -cnt: U32, -total: U32, -from: U32, -eofr: Bool, -em: U32, -oc: List<&1, C.Oc>, -eof: Bool, -d: Nat, -z: List<&2, U32>, -I: Nat, -N: Nat, -n: U32, -e: Nat, -lim: U32, -Q: Nat, -G: List<&2, U32>, -out: List<&2, U32>, -m: Nat, -Wb: List<&2, U32>, -P: Nat, -xs: C.Xs, -nv: U32, -inb: U32, -eofv: Bool, -stop: U32, -key: U32, -t: List<&1, C.Sx>, -fuel: Nat> is Data:
   HTW{seen: U32, os: List<&2, U32>, pos: U32, r: Hb.RS, oN: Nat, fs: List<&2, St.Fb>, ps: List<&2, List<&2, Bool>>, done: List<&2, U32>, D: List<&2, U32>, o: List<&2, U32>, tl: List<&2, U32>, o2: List<&2, U32>, pad: List<&2, Bool>, B: Nat,
     efp: {from == pos : U32},
     ow: R4.OW(os, pos, G, lim, Q),
@@ -428,13 +429,16 @@ type HTW<-K: R4.Km, -c: C.Ch, -crc: U32, -cnt: U32, -total: U32, -from: U32, -eo
     gz: R4.NX(K, o, tl, o2),
     hm: {m == Nat.add(1n, Nat.sub(N, Nat.sub(B, I))) : Nat},
     ec: {c == C.Ch{Rr.Rd{W.Wz{D.Br{Arr.AR.toArr(Pk.packr(d, Wp.win(z, I, N))), Hb.rpos(r), n, Hb.rbuf(r), Hb.rcnt(r)}, Arr.AR.toArr(Pk.packr(e, os)), pos, W.PHead{}, False{}}, crc, cnt, total, from, Rr.AMem{seen}, eofr, Rr.RGo{}}, em, oc} : C.Ch},
-    ht: HTO<d, z, I, N, n, e, lim, P, os, pos, r, seen, crc, cnt, total, from, eofr, em, oc, xs, nv, inb, eofv, stop, key, t, fuel>}
+    ht: HTO<d, z, I, N, n, e, lim, P, os, pos, r, seen, crc, cnt, total, from, eofr, em, oc, xs, nv, inb, eofv, stop, key, t, fuel>,
+    hem: {Nat.is_lt(U32.to_nat(pos), U32.to_nat(em)) == False{} : Bool},
+    hu: Lr.OUP(U32.to_nat(em), oc, out, G, Wb)}
 
 # the CI chain's facts at its head
-def HTI2(+K: R4.Km, +x: Lp.Zf, +p: Lr.Pl, +l: List<&2, Lp.Od>, +crc: U32, +cnt: U32, +total: U32, +from: U32, +em: U32, +eofr: Bool, +s: Lsw2.Sd, +eof: Bool, +d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +e: Nat, +lim: U32, +Q: Nat, +G: List<&2, U32>, +out: List<&2, U32>, +m: Nat, +P: Nat, +hcf: Lr.CF(P, e, lim, Q),
+def HTI2(+K: R4.Km, +x: Lp.Zf, +p: Lr.Pl, +l: List<&2, Lp.Od>, +crc: U32, +cnt: U32, +total: U32, +from: U32, +em: U32, +eofr: Bool, +s: Lsw2.Sd, +eof: Bool, +d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +e: Nat, +lim: U32, +Q: Nat, +G: List<&2, U32>, +out: List<&2, U32>, +m: Nat, +Wb: List<&2, U32>, +P: Nat, +hcf: Lr.CF(P, e, lim, Q),
     -xs: C.Xs, +nv: U32, +inb: U32, +eofv: Bool, +stop: U32, +key: U32, -t: List<&1, C.Sx>, +fuel: Nat,
+    +he0: {Nat.is_lt(U32.to_nat(Ln.rpos(Rr.Rd{Lp.zd(x, d, z, I, N, n, e), crc, cnt, total, from, Lr.pa(p), eofr, Lsw2.sd(s)})), U32.to_nat(em)) == False{} : Bool}, +hu: Lr.OUP(U32.to_nat(em), Lp.ocd(l), out, G, Wb),
     +hf: {Lhf.rfl(C.Ch{Rr.Rd{Lp.zd(x, d, z, I, N, n, e), crc, cnt, total, from, Lr.pa(p), eofr, Lsw2.sd(s)}, em, Lp.ocd(l)}) == True{} : Bool},
-    +rmh: RMH<K, W.Wz{On.zbr(x, d, z, I, N, n, e), On.zo(x, e), On.zps(x), On.zph(x), On.zla(x)}, crc, cnt, from, Lr.pa(p), eof, Lsw2.sd(s), d, z, I, N, n, e, lim, Q, G, out, m>) -> HTW<K, C.Ch{Rr.Rd{Lp.zd(x, d, z, I, N, n, e), crc, cnt, total, from, Lr.pa(p), eofr, Lsw2.sd(s)}, em, Lp.ocd(l)}, crc, cnt, total, from, eofr, em, Lp.ocd(l), eof, d, z, I, N, n, e, lim, Q, G, out, m, P, xs, nv, inb, eofv, stop, key, t, fuel>:
+    +rmh: RMH<K, W.Wz{On.zbr(x, d, z, I, N, n, e), On.zo(x, e), On.zps(x), On.zph(x), On.zla(x)}, crc, cnt, from, Lr.pa(p), eof, Lsw2.sd(s), d, z, I, N, n, e, lim, Q, G, out, m>) -> HTW<K, C.Ch{Rr.Rd{Lp.zd(x, d, z, I, N, n, e), crc, cnt, total, from, Lr.pa(p), eofr, Lsw2.sd(s)}, em, Lp.ocd(l)}, crc, cnt, total, from, eofr, em, Lp.ocd(l), eof, d, z, I, N, n, e, lim, Q, G, out, m, Wb, P, xs, nv, inb, eofv, stop, key, t, fuel>:
   match rmh:
     case RMH{+seen, +os, +pos, +r, +oN, +fs, +ps, +done, +D, +o, +tl, +o2, +pad, +B, +eat, +est, +ezz, +efp, +ow, +hI, +hpd, +hT, +hBz, +hIB, +htl, +hob, +hD, +hc, +hcn, +hout, +gz, +hm}:
       match ow:
@@ -452,7 +456,8 @@ def HTI2(+K: R4.Km, +x: Lp.Zf, +p: Lr.Pl, +l: List<&2, Lp.Od>, +crc: U32, +cnt: 
               +hlb = Nt.le.lt(U32.to_nat(lim), Nat.add(U32.to_nat(lim), 15n), Lk.Bd(e), Nt.le.addr(U32.to_nat(lim), 15n), hlim)
               +hO = Nt.lt.succ(Pk.lenn(os), Lk.Bd(e), Nt.le.lt(Pk.lenn(os), U32.to_nat(lim), Lk.Bd(e), hol, hlb))
               HTW{seen, os, pos, r, oN, fs, ps, done, D, o, tl, o2, pad, B, efp, (hp, (hol, hgk)), hI, hpd, hT, hBz, hIB, htl, hob, hD, hc, hcn, hout, gz, hm, ec,
-                HTD(d, z, I, N, n, e, lim, P, os, pos, r, seen, crc, cnt, total, from, eofr, em, Lp.ocd(l), xs, nv, inb, eofv, stop, key, t, fuel, Lr.CF.hP(P, e, lim, Q, hcf), Lr.CF.h2(P, e, lim, Q, hcf), hO, hp, hf0)}
+                HTD(d, z, I, N, n, e, lim, P, os, pos, r, seen, crc, cnt, total, from, eofr, em, Lp.ocd(l), xs, nv, inb, eofv, stop, key, t, fuel, Lr.CF.hP(P, e, lim, Q, hcf), Lr.CF.h2(P, e, lim, Q, hcf), hO, hp, hf0),
+                (%ez : {Nat.is_lt(U32.to_nat(Ln.rpos(Rr.Rd{_, crc, cnt, total, from, Lr.pa(p), eofr, Lsw2.sd(s)})), U32.to_nat(em)) == False{} : Bool}; he0), hu}
 
 # Exported: HTW for a chain with CI (lswp2's Cs data, its fields) at a hit
 # (pat, pgo) with the flag True
@@ -460,9 +465,11 @@ def HTI(+x: Lp.Zf, +p: Lr.Pl, +l: List<&2, Lp.Od>, +crc: U32, +cnt: U32, +total:
     -xs: C.Xs, +nv: U32, +inb: U32, +eofv: Bool, +stop: U32, +key: U32, -t: List<&1, C.Sx>, +fuel: Nat,
     +hci: Lr.CI(C.Ch{Rr.Rd{Lp.zd(x, d, z, I, N, n, e), crc, cnt, total, from, Lr.pa(p), eofr, Lsw2.sd(s)}, em, Lp.ocd(l)}, C.Ch{Rr.Rd{Lp.zd(x, d, z, I, N, n, e), crc, cnt, total, from, Lr.pa(p), eofr, Lsw2.sd(s)}, em, Lp.ocd(l)}, C.Ch{Rr.Rd{Lp.zd(x, d, z, I, N, n, e), crc, cnt, total, from, Lr.pa(p), eofr, Lsw2.sd(s)}, em, Lp.ocd(l)}, K, d, z, I, N, n, eof, e, lim, Q, out, Wb, G, m),
     +hat: {Ladvn.pat(C.Ch{Rr.Rd{Lp.zd(x, d, z, I, N, n, e), crc, cnt, total, from, Lr.pa(p), eofr, Lsw2.sd(s)}, em, Lp.ocd(l)}) == True{} : Bool}, +hgo: {Ladvn.pgo(C.Ch{Rr.Rd{Lp.zd(x, d, z, I, N, n, e), crc, cnt, total, from, Lr.pa(p), eofr, Lsw2.sd(s)}, em, Lp.ocd(l)}) == True{} : Bool}, +hf: {Lhf.rfl(C.Ch{Rr.Rd{Lp.zd(x, d, z, I, N, n, e), crc, cnt, total, from, Lr.pa(p), eofr, Lsw2.sd(s)}, em, Lp.ocd(l)}) == True{} : Bool})
-    -> HTW<K, C.Ch{Rr.Rd{Lp.zd(x, d, z, I, N, n, e), crc, cnt, total, from, Lr.pa(p), eofr, Lsw2.sd(s)}, em, Lp.ocd(l)}, crc, cnt, total, from, eofr, em, Lp.ocd(l), eof, d, z, I, N, n, e, lim, Q, G, out, m, P, xs, nv, inb, eofv, stop, key, t, fuel>:
+    -> HTW<K, C.Ch{Rr.Rd{Lp.zd(x, d, z, I, N, n, e), crc, cnt, total, from, Lr.pa(p), eofr, Lsw2.sd(s)}, em, Lp.ocd(l)}, crc, cnt, total, from, eofr, em, Lp.ocd(l), eof, d, z, I, N, n, e, lim, Q, G, out, m, Wb, P, xs, nv, inb, eofv, stop, key, t, fuel>:
   match hci:
     case (+cir, +ci2):
-      HTI2(K, x, p, l, crc, cnt, total, from, em, eofr, s, eof, d, z, I, N, n, e, lim, Q, G, out, m, P, hcf, xs, nv, inb, eofv, stop, key, t, fuel, hf,
-        RMK(K, On.zbr(x, d, z, I, N, n, e), On.zo(x, e), On.zps(x), On.zph(x), On.zla(x), crc, cnt, total, from, Lr.pa(p), eofr, Lsw2.sd(s), d, z, I, N, n, eof, e, lim, Q, G, out, m, (%On.ZSPL(x, d, z, I, N, n, e) : R4.RI(K, Rr.Rd{_, crc, cnt, total, from, Lr.pa(p), eofr, Lsw2.sd(s)}, d, z, I, N, n, eof, e, lim, Q, G, out, m); cir), hgo, (%On.ZSPL(x, d, z, I, N, n, e) : {Ladvn.pat(C.Ch{Rr.Rd{_, crc, cnt, total, from, Lr.pa(p), eofr, Lsw2.sd(s)}, em, Lp.ocd(l)}) == True{} : Bool}; hat)))
+      match ci2:
+        case (+he0, +hu):
+          HTI2(K, x, p, l, crc, cnt, total, from, em, eofr, s, eof, d, z, I, N, n, e, lim, Q, G, out, m, Wb, P, hcf, xs, nv, inb, eofv, stop, key, t, fuel, he0, hu, hf,
+            RMK(K, On.zbr(x, d, z, I, N, n, e), On.zo(x, e), On.zps(x), On.zph(x), On.zla(x), crc, cnt, total, from, Lr.pa(p), eofr, Lsw2.sd(s), d, z, I, N, n, eof, e, lim, Q, G, out, m, (%On.ZSPL(x, d, z, I, N, n, e) : R4.RI(K, Rr.Rd{_, crc, cnt, total, from, Lr.pa(p), eofr, Lsw2.sd(s)}, d, z, I, N, n, eof, e, lim, Q, G, out, m); cir), hgo, (%On.ZSPL(x, d, z, I, N, n, e) : {Ladvn.pat(C.Ch{Rr.Rd{_, crc, cnt, total, from, Lr.pa(p), eofr, Lsw2.sd(s)}, em, Lp.ocd(l)}) == True{} : Bool}; hat)))
 

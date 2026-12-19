@@ -989,6 +989,37 @@ the views' into PROOF-PAR4.bend or PROOF-PAR5.bend).
     ACF). A mutant that changes the
     numeral itself (H32's 32768 -> 32767, or 2^15 -> 2^14) cannot be
     reported by this checker: both sides normalize to deep numerals.
+    **Step 6 (c), part 2, (2) continued (xpb 44; lhr, lhu in root
+    PROOF-PAR8).** lht's HTW now keeps CI's second component (hem: pos >=
+    em, hu: OUP(em, oc, out, G, Wb); HTW takes Wb). lhr: RPN (the reader's
+    P <= N from Ws.INV, at eof too: INV.V's bits menc ++ T are >= 128 as T
+    is, so whuf's SBD gives 8 + I + P <= |z| + 8 = I + N + 8); FTO(lhs,
+    .., vds) = the junk J with obn(rev(J) ++ out, Wb ++ J, Q) = obn(out,
+    Wb, Q), the run r: RN<.., rev(J) ++ out, .., vds> and lwin's RCR(lhs,
+    .., rev(J) ++ out, Wb ++ J, vsxs(rvt(r))). FTN (not cut: FRN, J =
+    WJ(packr(e, os), ..), BIJ over oc) and FTC (cut: FRC, J = WJ(packr(13,
+    tk(P, os)), ..), the piece os put out by lround's PUT, BIJ over
+    Con{Od{y, em, pos - em}, l}; any window y with BA(ey, y, os), so HTY's
+    too) with HB3 from lht's HBK (RPN, stk False, the key at pq), lkey2's
+    KEYQ, lrun6's HN, lrun4's FIRST, lwin's RCX; JOB for obn (GKC: |tk| =
+    Q gives gok False). FTW / FTJ from HTW / HTY, FTOW from CW (CJD /
+    DESCK, then lhj's HTJ / lht's HTI). lhu: ROUNDT, from CRI with hitr
+    True and lhf's hflr True: the round is FTO(ch_round(crz(cz, ..)), ..,
+    czv(cz)) (lcr2's RG case with ok2 True, VX's facts, lvr's VRC for the
+    views after; RHT1/2 as lhf's RHF1/2 with lcw2's EGOT, RGOTW).
+    Checker note: OUP(P, Con{Oc{..}, ocd(l)}, ..) against OUP(P, ocd(Con{Od{..},
+    l}), ..) at P = U32.to_nat(C.hist()) overflows (the conversion unfolds
+    OUP and meets the numeral); lhr's OCU casts it with P a variable. A let
+    of a rewrite (+h = (%e : T; x)) cannot be inferred: gen_lhr inlines it.
+    Left (step 6): the chain FTO leaves to CRI with son = True: RCR gives
+    the view (base = inb, the rest Con{SOn{vs}, ..}, halt False, CW), but
+    CRI also needs HY at that view, stk / nfc of the chain and VR over
+    rvt(r) at obn(out', Wb', Q) with the measure down by B (r's views are
+    fewer: rvt(r) is a suffix of vds past at least the hit view); lrun3's
+    CF does not yet tie its existentials to r's last view (gen_lrg.py's
+    CE / CF would carry them). Then (3): ROUNDS with RO always RD and the
+    whole-chain lemma with the junk relation, the final strip by ljk's UNJ
+    / SFXU.
 11. **`lrun`**: batches: the views tile the input, `next` moves on (each batch by
     K * cs >= 64 KiB), so `dec` ends. Uses: 10.
     **xpb 35 (lbt, lbt2; root PROOF-PAR5).** lbt: `nreg` (NR.lo 0 < n,
