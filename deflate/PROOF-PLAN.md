@@ -1522,6 +1522,46 @@ facts (DAFI.k's hC, SOUND.m's hk17, wdv's MF) and builds JW through the
 thin instance s5j W16 (17 + N <= B -> 16 + N <= B). Gates: deflate 94 s,
 gzip-frame 93 s.
 
+The frame's glue (xgs 3, gzip-frame/proof/gx2.bend): KVM: MSOUND's
+continuation test kv(Kx, y, inb, eof, zn) holds of a run's result y when
+the frame's own step after it (mem_ph, as mem_new calls it: gsm's MN) is
+live, kside holds (at PEnd the end_at is zn; at PFull not (eof and n + 4 <
+bp): both facts the frame shows from its later steps) and Kx(y). MTR: the
+trailer as the reader passed it (TRI: le32 crc, le32 cnt, tail) is
+SPEC.bend's trailer of o when crc = Crc32.list(0, o) and cnt =
+from_nat(|o|) (Member's ht). Mutants (real, rejected at KVM): mem_fin
+taking a non-final PEnd as live; mem_ph's PIn going on at eof (rin(eof) ->
+RIn).
+FOUND (design, not a false lemma): the CRC/ISIZE cannot come from
+gsm/gsy/gsd's forward facts alone. Those give the register as
+Crc32.list(0, D) for the bytes D the reader put out; MSOUND's out is an
+existential built from RT's model (RT tracks no output: its history is
+Hc(L), zeros, s5h), so D = out is not available. Two routes: (a) decide
+U32.is_eq(c, crc32(out)) && U32.is_eq(s, from_nat(|out|)) on the trailer
+words c, s (TRI): equal -> Member by MTR; not -> z is Damaged by BadCheck
+(the prefix's Members carried forward by the induction, good built from the
+member's header and MSOUND's Inflate moved onto the right trailer by
+spec_inflate_tail), and a bridge "Damaged -> Dr.run never ends RDone, any
+ss, any fuel" refutes it: gq1's JS carried along Dr.drive (Dr's steps are
+Sc's win / feed / yield; size exact is size >= |z|; inputs_ok's first mode
+with d = 28 is outside JND's d < 28 and needs its own case); (b) gs4's
+forward RM from MD (gsn's Inflate -> MD) through the member's go and drive
+steps, which carries D = out. (a) reuses source_rejected_any whole; (b)
+re-proves the member's forward path without `big`.
+The induction (task 3): over Dr.drive's fuel and go's steps (lexicographic)
+at member boundaries, carrying Members<z, o1, drop(X, z)> for the members
+before X forward; at each member: the header backwards (fast path: hd_fits
+/ hd_ok / hcrc_at with gz_body_at's q, valid when q < n (at eof an
+unterminated field leaves q >= n, refuted as an Inflate of no bytes or a
+reader past zn); scanner: hs_loop across windows with hc_run's register in
+crc / cnt), MSOUND with Kx = the frame's continuation after the run and
+rec = the next run's RUNF moved back over the frame's refill (output:
+slide by drop_for; input: compact_in, take_in, gs_fill, fed), zn = the
+member's final end_at (computed from the drive, so kside's PEnd holds by
+its unfolding), kside's PFull from positions only growing to ENDI's p = n,
+then TRI and (a) or (b); at RDone (ENDI: eof, p = n, X = |z|) Nomore, and
+AFirst's first member makes it a Gzip.
+
 ## Bounds (L8): why every fuel suffices
 
 - Blocks: a lazy level only checks a split once a block covers 10000 bytes
