@@ -311,8 +311,8 @@ def VRT(-z: List<&2, U32>, -e: Nat, -lim: U32, -Q: Nat, -ml: Nat, -e0: Nat, -Pv:
     case Lcr2.RN{+vd2, +vt, +ev, +inb2, +Sx, +hs, +hib, +hst, +hSN, +hr, +N2, +d2, +n2, +eof2, +hN, +he, +P2, +vv2, +stop2, +hy2, +hB, +hsx, +hne, pv, +ok2, +k2, +vs2, +hvd, +vx}:
       Lcr2.RN{vd2, vt, ev, inb2, Sx, hs, hib, hst, hSN, hr, N2, d2, n2, eof2, hN, he, P2, vv2, stop2, hy2, Nt.le.lt(Nat.add(4n+N2, ob2), Nat.add(4n+N2, ob), B, Nt.add.le.r(4n+N2, ob2, ob, hle), hB), hsx, hne,
         VRT(z, e, lim, Q, ml, e0, Pv, Q6, e32, ob, ob2, B, Nat.add(I, Sx), N2, eof2, inb2, stop2, vt, pv, hle), ok2, k2, vs2, hvd, vx}
-    case Lcr2.RG{+vd2, +vt, +ev, +inb2, +Sx, +hs, +hib, +hst, +hSN, +hr, +N2, +d2, +n2, +eof2, +hN, +he, +P2, +vv2, +stop2, +hy2, +hB, +key, +hyk, +hsg, pv, +ok2, +k2, +vs2, +hvd, +vx}:
-      Lcr2.RG{vd2, vt, ev, inb2, Sx, hs, hib, hst, hSN, hr, N2, d2, n2, eof2, hN, he, P2, vv2, stop2, hy2, Nt.le.lt(Nat.add(4n+N2, ob2), Nat.add(4n+N2, ob), B, Nt.add.le.r(4n+N2, ob2, ob, hle), hB), key, hyk, hsg,
+    case Lcr2.RG{+vd2, +vt, +ev, +inb2, +Sx, +hs, +hib, +hst, +hSN, +hr, +N2, +d2, +n2, +eof2, +hN, +he, +P2, +vv2, +stop2, +hy2, +hB, +key, +hyk, +hsg, +hxk, pv, +ok2, +k2, +vs2, +hvd, +vx}:
+      Lcr2.RG{vd2, vt, ev, inb2, Sx, hs, hib, hst, hSN, hr, N2, d2, n2, eof2, hN, he, P2, vv2, stop2, hy2, Nt.le.lt(Nat.add(4n+N2, ob2), Nat.add(4n+N2, ob), B, Nt.add.le.r(4n+N2, ob2, ob, hle), hB), key, hyk, hsg, hxk,
         VRT(z, e, lim, Q, ml, e0, Pv, Q6, e32, ob, ob2, B, Nat.add(I, Sx), N2, eof2, inb2, stop2, vt, pv, hle), ok2, k2, vs2, hvd, vx}
 
 # Exported: the caller took more bytes (Wb2 extends Wb): VR under the new bound

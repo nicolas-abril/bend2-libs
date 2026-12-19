@@ -42,6 +42,10 @@ import ./lput.bend as Lput
 import ./lput2.bend as Lput2
 import ./lrun3.bend as Lrn3
 import ./lhq.bend as Lhq
+import ./ljr1.bend as Ljr
+import ./lplace.bend as Lp
+import ./lnfl.bend as Lnf
+import ./lstk.bend as Lsk
 import ../../../deflate/proof/outbuf.bend as Ob
 
 # Nat and list facts
@@ -293,18 +297,20 @@ def W2(+K: R4.Km, +z: List<&2, U32>, +e: Nat, +lim: U32, +Q: Nat, +out: List<&2,
 # Exported: the chain a run leaves (lrun3's CF): in the view at inb, the
 # stops left rest after the region's end vs, its window packed (CI) or due a
 # cut (CJ)
-def RCR(lhs: C.Cr, +K: R4.Km, +z: List<&2, U32>, +e: Nat, +lim: U32, +Q: Nat, +out: List<&2, U32>, +Wb: List<&2, U32>, rest: List<&1, C.Sx>) -> Data:
+def RCR(lhs: C.Cr, +K: R4.Km, +z: List<&2, U32>, +e: Nat, +lim: U32, +Q: Nat, +out: List<&2, U32>, +Wb: List<&2, U32>, rest: List<&1, C.Sx>, +lh: Ljr.Hr) -> Data:
   match lhs:
     case C.Cr{c, +base, rs, halt}:
       Sigma<&2, &2, Nat, d => Sigma<&2, &2, Nat, I => Sigma<&2, &2, Nat, N => Sigma<&2, &2, U32, n => Sigma<&2, &2, Bool, eof => Sigma<&2, &2, U32, inb => Sigma<&2, &2, U32, vs =>
       Sigma<&2, &2, {base == inb : U32}, _ => Sigma<&2, &2, {rs == Con{C.SOn{vs}, rest} : List<&1, C.Sx>}, _ => Sigma<&2, &2, {halt == False{} : Bool}, _ =>
-      Sigma<&2, &2, List<&2, U32>, G => Sigma<&2, &2, Nat, m => Sigma<&2, &2, Bool, j => CW(j, c, c, c, K, d, z, I, N, n, eof, e, lim, Q, out, Wb, G, m)>>>>>>>>>>>>>
+      Sigma<&2, &2, Lg1.Xd, x => Sigma<&2, &2, List<&2, Lg1.Cr>, ks => Sigma<&2, &2, List<&2, C.Mk>, ms => Sigma<&2, &2, U32, kk => Sigma<&2, &2, {lh == Ljr.Hr{x, I, N, n, d, ks, ms, n, inb, eof, vs, kk} : Ljr.Hr}, _ =>
+      Sigma<&2, &2, {Lp.stk(c) == Lsk.xstk(Lacc.nx(x)) : Bool}, _ => Sigma<&2, &2, {Lnf.nfc(c) == True{} : Bool}, _ =>
+      Sigma<&2, &2, List<&2, U32>, G => Sigma<&2, &2, Nat, m => Sigma<&2, &2, Bool, j => CW(j, c, c, c, K, d, z, I, N, n, eof, e, lim, Q, out, Wb, G, m)>>>>>>>>>>>>>>>>>>>>
 
 # Exported: RCR from lrun3's CF
-def RCX(+K: R4.Km, +out: List<&2, U32>, +Q: Nat, +lim: U32, +Wb: List<&2, U32>, +z: List<&2, U32>, +e: Nat, +fuel: Nat, +lc: U32, -oc: List<&1, C.Oc>, -lhs: C.Cr, -rest: List<&1, C.Sx>, +P: Nat, +cf: Lr.CF(P, e, lim, Q),
-    +h: Lrn3.CF<K, out, Q, lim, Wb, z, e, fuel, lc, oc, lhs, rest>) -> RCR(lhs, K, z, e, lim, Q, out, Wb, rest):
+def RCX(+K: R4.Km, +out: List<&2, U32>, +Q: Nat, +lim: U32, +Wb: List<&2, U32>, +z: List<&2, U32>, +e: Nat, +fuel: Nat, +lc: U32, -oc: List<&1, C.Oc>, -lhs: C.Cr, -rest: List<&1, C.Sx>, -lh: Ljr.Hr, +P: Nat, +cf: Lr.CF(P, e, lim, Q),
+    +h: Lrn3.CF<K, out, Q, lim, Wb, z, e, fuel, lc, oc, lhs, rest, lh>) -> RCR(lhs, K, z, e, lim, Q, out, Wb, rest, lh):
   match h:
-    case Lrn3.CF{+x, +y, +Dz, +s, +eof, +I, +N, +n, +d, +inb, +vs, +os, +e1, +G, +done, +hy, +hOx, +h2x, +hBx, +svx, +eq, bi, +ax}:
-      %Equal.sym(C.Cr, lhs, C.cr_of(C.ac_list([], Lh2.fin(s, oc, Lh2.crx(x, y, Dz, s, eof, z, I, N, n, d), inb), e, False{}, fuel, lc, vs), rest), eq) : RCR(_, K, z, e, lim, Q, out, Wb, rest)
-      %Equal.sym(C.Cb, Lh2.fin(s, oc, Lh2.crx(x, y, Dz, s, eof, z, I, N, n, d), inb), C.Cb{Lput2.fco(s, oc, Lh2.crx(x, y, Dz, s, eof, z, I, N, n, d)), inb}, Lput2.FCO(s, oc, Lh2.crx(x, y, Dz, s, eof, z, I, N, n, d), inb)) : RCR(C.cr_of(C.ac_list([], _, e, False{}, fuel, lc, vs), rest), K, z, e, lim, Q, out, Wb, rest)
-      (d, (I, (N, (n, (eof, (inb, (vs, ({==}, ({==}, ({==}, (G, W2(K, z, e, lim, Q, out, Wb, P, cf, oc, x, y, Dz, s, eof, I, N, n, d, inb, os, e1, G, done, hy, hOx, h2x, hBx, svx, bi, ax))))))))))))
+    case Lrn3.CF{+x, +y, +Dz, +s, +eof, +I, +N, +n, +d, +inb, +vs, +os, +e1, +G, +done, +hy, +hOx, +h2x, +hBx, +svx, +eq, bi, +ax, +ks, +ms, +kk, +hlh}:
+      %Equal.sym(C.Cr, lhs, C.cr_of(C.ac_list([], Lh2.fin(s, oc, Lh2.crx(x, y, Dz, s, eof, z, I, N, n, d), inb), e, False{}, fuel, lc, vs), rest), eq) : RCR(_, K, z, e, lim, Q, out, Wb, rest, lh)
+      %Equal.sym(C.Cb, Lh2.fin(s, oc, Lh2.crx(x, y, Dz, s, eof, z, I, N, n, d), inb), C.Cb{Lput2.fco(s, oc, Lh2.crx(x, y, Dz, s, eof, z, I, N, n, d)), inb}, Lput2.FCO(s, oc, Lh2.crx(x, y, Dz, s, eof, z, I, N, n, d), inb)) : RCR(C.cr_of(C.ac_list([], _, e, False{}, fuel, lc, vs), rest), K, z, e, lim, Q, out, Wb, rest, lh)
+      (d, (I, (N, (n, (eof, (inb, (vs, ({==}, ({==}, ({==}, (x, (ks, (ms, (kk, (hlh, (Lsk.CXS(s, oc, x, y, Dz, eof, z, I, N, n, d, e), (Lsk.CXN(s, oc, x, y, Dz, eof, z, I, N, n, d, e), (G, W2(K, z, e, lim, Q, out, Wb, P, cf, oc, x, y, Dz, s, eof, I, N, n, d, inb, os, e1, G, done, hy, hOx, h2x, hBx, svx, bi, ax)))))))))))))))))))

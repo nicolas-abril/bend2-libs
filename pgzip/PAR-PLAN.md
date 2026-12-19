@@ -1021,6 +1021,41 @@ the views' into PROOF-PAR4.bend or PROOF-PAR5.bend).
     CE / CF would carry them). Then (3): ROUNDS with RO always RD and the
     whole-chain lemma with the junk relation, the final strip by ljk's UNJ
     / SFXU.
+    **Step 6 (c), part 2, (2) and (3) (xpb 45; lstk, lhv, lrd in root
+    PROOF-PAR9).** gen_lrg.py's CE / CF now carry the run's last region
+    (index lh = lrun1's rlh(r): Hr{x, I, N, n, d, ks, ms, n, inb, eof, vs,
+    kk} of the run's last view, with its ks, ms, kk and hlh), lwin's RCR
+    takes it (+lh) and adds x, ks, ms, kk, hlh and stk = xstk(nx(x)), nfc
+    True of the chain the run leaves (lstk: xstk, rstk, CXS / CXN through
+    RMF / NMF / FRK / FRN), FTO's RCR is at rlh(r). lhv: LV(h, vt, ..) =
+    HY at h's view, 4 + N + ob < B, the reader not mid-byte (bstkw) and VR
+    over vt; VH / VW: VR over a run's views gives LV at its last region
+    (per-field VE.* transport of HY; VW goes through the indexed type
+    LVB so the checker compares indices, not LV's HY); HTF / ROUNDHT: from
+    CRI with hitr and hflr True (lhu's ROUNDT), the round gives CRI with
+    son = True at obn(out', Wb', Q) for the run's junk, the measure down
+    (lhu's RVM). lrd: RO3 (always RD: the junk J, the state after, its
+    CRI at rev(J) ++ out / Wb ++ J, the measure not up, and down unless
+    nr / fin), ROUNDS3 by induction on k over all four round kinds and
+    both hits, CHAIN3 for C.chain, STRIP (OUP at the junk -> pieces over
+    Wb and a suffix of out, by ljk's UNJ / SFXU).
+    **Open (step 11 must discharge it): VR's hxk.** stk False of the chain
+    a run leaves is not derivable from the facts VR had: the reader
+    BR(srd s) of a view has no bound rcnt <= 8 * rpos (nothing says the
+    region's reader never steps back). VR's RG case now carries hxk:
+    sxk(vsx(z, vd, ml, e0)) == False (the view's SGot reader is not
+    mid-byte); the initial VR (step 11) has to prove it for every view
+    run.bend gives, or a region-level reader-monotonicity lemma (through
+    lreg / lgr / lmb / lspec) has to replace it. `par_rejects` is not
+    stated; the member-floor item stays open.
+    Checker notes: a transport whose motive must unfold to reach HY (e.g.
+    a HYV(_, ..) that reduces to Lp.HY) overflows (HY holds
+    Arr.C4.Nat.up(32n, 1n)): transport per field with declared reduced
+    types; LV(Hr{..}) against LV(rlh(RS{..})) overflows too (both sides
+    unfold to HY) unless wrapped in an indexed type; a match must take s
+    before k when k's type mentions s; a let of a rewrite cannot be
+    inferred (inline it); statement-form rewrites over C.Cr fields failed
+    with no message: an Equal.trans / Equal.cong chain works.
 11. **`lrun`**: batches: the views tile the input, `next` moves on (each batch by
     K * cs >= 64 KiB), so `dec` ends. Uses: 10.
     **xpb 35 (lbt, lbt2; root PROOF-PAR5).** lbt: `nreg` (NR.lo 0 < n,

@@ -147,7 +147,7 @@ WBJ = "Lk.lapp(Wb, J)"
 FTOT = ("Sigma<&2, &2, List<&2, U32>, J => Sigma<&2, &2, {Lcr2.obn(%s, %s, Q) == Lcr2.obn(out, Wb, Q) : Nat}, _ => " % (OUTJ, WBJ) +
         "Sigma<&2, &2, Arr.D.BT, T0 => Sigma<&2, &2, List<&2, U32>, W0 => Sigma<&2, &2, List<&2, U32>, G0 => Sigma<&2, &2, List<&2, U32>, done0 => Sigma<&2, &2, List<&2, U32>, D0 => Sigma<&2, &2, U32, kc => "
         "Sigma<&2, &2, Lrg.RN<K, %s, z, Q, lim, e0, ml, Pv, Q6, T0, W0, G0, done0, D0, kc, [], vds>, r => " % OUTJ +
-        "Lw.RCR(lhs, K, z, e, lim, Q, %s, %s, Lrg.vsxs(z, Lrn1.rvt(K, %s, z, Q, lim, e0, ml, Pv, Q6, T0, W0, G0, done0, D0, kc, [], vds, r), ml, e0))>>>>>>>>>" % (OUTJ, WBJ, OUTJ))
+        "Lw.RCR(lhs, K, z, e, lim, Q, %s, %s, Lrg.vsxs(z, Lrn1.rvt(K, %s, z, Q, lim, e0, ml, Pv, Q6, T0, W0, G0, done0, D0, kc, [], vds, r), ml, e0), Lrn1.rlh(K, %s, z, Q, lim, e0, ml, Pv, Q6, T0, W0, G0, done0, D0, kc, [], vds, r))>>>>>>>>>" % (OUTJ, WBJ, OUTJ, OUTJ))
 w(f"""
 # The run at a hit
 # ----------------
@@ -193,6 +193,7 @@ SGK = f"C.spec_go(True{{}}, {A}, {CKQ}, n, inb, eof, vs2, stop, ml, e0)"
 SG2 = f"C.spec_go(True{{}}, {A}, k2, n, inb, eof, vs2, stop, ml, e0)"
 RN1 = f"Lrg.RN<K, {OUTN}, z, Q, lim, e0, ml, Pv, Q6, T0, {W0N}, G, {DNN}, D, {KC}, [], {VDK}>"
 VSR = f"Lrg.vsxs(z, Lrn1.rvt(K, {OUTN}, z, Q, lim, e0, ml, Pv, Q6, T0, {W0N}, G, {DNN}, D, {KC}, [], {VDK}, r1), ml, e0)"
+LHN = f"Lrn1.rlh(K, {OUTN}, z, Q, lim, e0, ml, Pv, Q6, T0, {W0N}, G, {DNN}, D, {KC}, [], {VDK}, r1)"
 EVA = "z, I, N, n, d, Q, lim, e0, ml, Pv, Q6, ev"
 FTNP = ("-xs: C.Xs, +K: R4.Km, +hok: {R4.isok(K) == True{} : Bool}, +out: List<&2, U32>, +Wb: List<&2, U32>, +z: List<&2, U32>, +Q: Nat, +lim: U32, +e0: Nat, +ml: Nat, +Pv: Nat, +Q6: Nat, "
         "+h1: {Nat.is_lt(e0, 2n) == False{} : Bool}, +e15: Nat, +h15: {e15 == 15n : Nat}, +hQ: {S.p2(e15) == Q : Nat}, +p: U32, +hp: {U32.to_nat(p) == Q : Nat}, +hp32: {p == 32768 : U32}, +e32: Nat, +h32e: {e32 == 32n : Nat}, +e: Nat, +fuel: Nat, "
@@ -246,9 +247,9 @@ def FTN2({FTNP}, +hb: Lht.HB3<r, inb, k2, N, e32>) -> {FTOR}:
               +bi0 = Ljk.BIJ({RP}, n, {RB_}, {RC}, Pk.packr(e, os), pos, D, total, from, eofr, em, inb, l, out, Wb, os, G, {JN}, e, Lm.BAP(e, os, hO), hpo, hemo, hu)
               +cf = Lrn4.FIRST(K, {OUTN}, z, Q, lim, e0, ml, Pv, Q6, T0, {W0N}, G, {DNN}, D, {VDK}, seen, {RP}, n, {RB_}, {RC}, Pk.packr(e, os), pos, crc, cnt, D, total, from, eofr, em, {OC}, inb, r1, {A}, n, eof, stop, xs, key, {TV}, fuel, lim, e, e32, h32e,
                 hn, hX, hQC, {{==}}, hc, hcn, C.hist(), {{==}}, Equal.trans(Nat, U32.to_nat(C.hist()), P2, Q, hPh, hPQ), e15, h15, hQ, {WBN}, bi0, hx, hkey)
-              +rcr = Lw.RCX(K, {OUTN}, Q, lim, {WBN}, z, e, fuel, lim, {OC}, {CRES}, {VSR}, P2, hcf, cf)
+              +rcr = Lw.RCX(K, {OUTN}, Q, lim, {WBN}, z, e, fuel, lim, {OC}, {CRES}, {VSR}, {LHN}, P2, hcf, cf)
               %Equal.sym(U32, k2, {CKQ}, ek) : {FTOK}
-              ({JN}, (Ljk.JOB(U32.to_nat(em), l, out, G, Wb, os, {JN}, Q, hu, hgk, hemo, hl), (T0, ({W0N}, (G, ({DNN}, (D, ({KC}, (r1, (%Equal.sym(C.Cr, {CHT}, {CRES}, eq) : Lw.RCR(_, K, z, e, lim, Q, {OUTN}, {WBN}, {VSR}); rcr))))))))))
+              ({JN}, (Ljk.JOB(U32.to_nat(em), l, out, G, Wb, os, {JN}, Q, hu, hgk, hemo, hl), (T0, ({W0N}, (G, ({DNN}, (D, ({KC}, (r1, (%Equal.sym(C.Cr, {CHT}, {CRES}, eq) : Lw.RCR(_, K, z, e, lim, Q, {OUTN}, {WBN}, {VSR}, {LHN}); rcr))))))))))
 
 # Exported: the run at a flag-True hit that is not cut (lht's HTN): the
 # chain at its head C0 (RM's records, lht's HTW / RMH), the hit view's facts
@@ -282,6 +283,7 @@ OC2 = f"Lp.ocd({L2})"
 C1C = CH(f"D.Br{{Array.new(U32, 0n, 0), {RP}, n, {RB_}, {RC}}}", f"Arr.AR.toArr(Pk.packr(13n, {TK}))", "C.hist()", "C.hist()", "C.hist()", OC2)
 CRESC = f"C.ch_res(C.ja_loop(Con{{{SG}, {TV}}}, C.Ja{{[], Arr.AR.toArr(T0), key, True{{}}, []}}), {C1C}, inb, fuel, lim, e)"
 VSRC = f"Lrg.vsxs(z, Lrn1.rvt(K, {OUTC}, z, Q, lim, e0, ml, Pv, Q6, T0, {W0C}, {DPG}, {DNC}, D, {KC}, [], {VDK}, r1), ml, e0)"
+LHC = f"Lrn1.rlh(K, {OUTC}, z, Q, lim, e0, ml, Pv, Q6, T0, {W0C}, {DPG}, {DNC}, D, {KC}, [], {VDK}, r1)"
 FTCP = (FTNP.replace("+efp: {from == pos : U32}, +eg: {Bool.and(U32.is_lt(C.hist(), pos), U32.is_eq(from, pos)) == False{} : Bool}, ",
                      "+efp: {from == pos : U32}, +eg: {Bool.and(U32.is_lt(C.hist(), pos), U32.is_eq(from, pos)) == True{} : Bool}, ")
         .replace(f"+hT0: {{Tb.TW(T0, Lk.lapp(os, {JN})) == True{{}} : Bool}}", f"+hT0: {{Tb.TW(T0, Lk.lapp({TK}, {JC})) == True{{}} : Bool}}")
@@ -352,9 +354,9 @@ def FTC2({FTCP}, +hb: Lht.HB3<r, inb, k2, N, e32>) -> {FTORY}:
               +bi0 = Ljk.BIJ({RP}, n, {RB_}, {RC}, Pk.packr(13n, {TK}), C.hist(), D, total, C.hist(), eofr, C.hist(), inb, {L2}, out, Wb, {TK}, {DPG}, {JC}, 13n, Lm.BAP(13n, {TK}, hO13), hpT, hemT, OCU(y, em, pos, l, U32.to_nat(C.hist()), out, {DPG}, Wb, hu2))
               +cf = Lrn4.FIRST(K, {OUTC}, z, Q, lim, e0, ml, Pv, Q6, T0, {W0C}, {DPG}, {DNC}, D, {VDK}, seen, {RP}, n, {RB_}, {RC}, Pk.packr(13n, {TK}), C.hist(), crc, cnt, D, total, C.hist(), eofr, C.hist(), {OC2}, inb, r1, {A}, n, eof, stop, xs, key, {TV}, fuel, lim, e, e32, h32e,
                 hn, hX, hQC, {{==}}, hc, hcn, C.hist(), {{==}}, Equal.trans(Nat, U32.to_nat(C.hist()), P2, Q, hPh, hPQ), e15, h15, hQ, {WBC}, bi0, hx, hkey)
-              +rcr = Lw.RCX(K, {OUTC}, Q, lim, {WBC}, z, e, fuel, lim, {OC2}, {CRESC}, {VSRC}, P2, hcf, cf)
+              +rcr = Lw.RCX(K, {OUTC}, Q, lim, {WBC}, z, e, fuel, lim, {OC2}, {CRESC}, {VSRC}, {LHC}, P2, hcf, cf)
               %Equal.sym(U32, k2, {CKQ}, ek) : {FTOKY}
-              ({JC}, (Ljk.JOB(U32.to_nat(C.hist()), {L2}, out, {DPG}, Wb, {TK}, {JC}, Q, OCU(y, em, pos, l, U32.to_nat(C.hist()), out, {DPG}, Wb, hu2), hgC, hemT, hlC), (T0, ({W0C}, ({DPG}, ({DNC}, (D, ({KC}, (r1, (%Equal.sym(C.Cr, {CHTY}, {CRESC}, eq) : Lw.RCR(_, K, z, e, lim, Q, {OUTC}, {WBC}, {VSRC}); rcr))))))))))
+              ({JC}, (Ljk.JOB(U32.to_nat(C.hist()), {L2}, out, {DPG}, Wb, {TK}, {JC}, Q, OCU(y, em, pos, l, U32.to_nat(C.hist()), out, {DPG}, Wb, hu2), hgC, hemT, hlC), (T0, ({W0C}, ({DPG}, ({DNC}, (D, ({KC}, (r1, (%Equal.sym(C.Cr, {CHTY}, {CRESC}, eq) : Lw.RCR(_, K, z, e, lim, Q, {OUTC}, {WBC}, {VSRC}, {LHC}); rcr))))))))))
 
 # Exported: the run at a flag-True hit that is cut (lht's HTC, lhj's HTY):
 # as FTN, with the chain's window y holding os (BA)
