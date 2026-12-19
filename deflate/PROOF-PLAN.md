@@ -1462,6 +1462,35 @@ as a parameter, with wrappers from |z| < 2^63 and |z| + Bd(d) + 2^17 <
 started: its fuel needs every drive step to consume input or output, at
 eof too (the slice budget bounds reads past the end).
 
+S5 at a member (xgs 2). The frame needs the member's deflate tail to be
+exactly z from the trailer's start, but s5rest's RT only knows the end
+reader is at or before zn (hdone U64.le). Done (gen_s5m.py, generated
+from s5rest/s5bk, which stay byte-identical): s5rm.bend's RT is s5rest's
+with hdone U64.eq(end_at(..), ze); s5bkm.bend its backward steps (BU..BCZ
+unchanged but for that). s5mst.bend's MSTART: RT_m at the member's first
+state (reader at byte A <= |z|, empty buffer, no output, DH{False}) with
+ze <= |z| gives Inflate<drop(A, z), out, drop(ze, z)>. The model's
+offset is 8 A (ho), bits and paddings from 8 A are those from 0 (ENCP8,
+PSK8: Ens.EB8 / Ens.PE); 8 A + |X| + C = 8 Pe gives A + C/8 <= Pe, the
+end byte B = Pe - C/8 = ze (We.ENDC, UP.EQ), END.m splits the view from
+A (SGTM) and S5e.TOP.k runs on drop(A, z) (ISBD); the tail moves by
+Wp.ddrop. Mutant: MSTART.q's hdone as U64.le -> rejected at its use
+(expected U64.eq). Gate deflate/PROOF.bend 96 s, gzip-frame 95 s.
+Left for the member twin of the slice lemmas (gen_s5j.py member mode):
+(1) the continuation: S5's slice lemmas take wdrive's drive as the
+continuation (DD / AFT / rec / FDV); at a member it must be abstract:
+kv(Kx, y) = ko(y) && Kx(y) with Kx an erased caller predicate and ko the
+classifier (PEnd: last and end_at = ze; PFull: not (eof and far);
+PIn: not eof; PHead/PHuf/PSto: never). (2) the floor: Huffman copies
+check dist + mb <= pos, so the history bound becomes |os| <= L + mb.
+(3) the slack: gzip-frame fills to cin - 16 (gs_fill, run k =
+clamp(n, cin - 16), inputs_ok n + 16 <= 4 2^d), wdrive to cin - 17, so
+N + 16 = Bd(d) is possible at a member while S5 assumes N + 17 <= Bd(d)
+(hNB). The far-walk refutation still works with B0 = N + 16 (KVF: |Y|
+< 81 bits against 12 bytes), so a slack-16 twin of the constants (s5hu
+eof path B0 / K17W / HKW / HRW / XW, fcall FENTL / FARD, fwalk KVF /
+SUBNK, JW hNB) is a proof change only, no program change.
+
 ## Bounds (L8): why every fuel suffices
 
 - Blocks: a lazy level only checks a split once a block covers 10000 bytes
