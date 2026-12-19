@@ -1561,6 +1561,14 @@ member's final end_at (computed from the drive, so kside's PEnd holds by
 its unfolding), kside's PFull from positions only growing to ENDI's p = n,
 then TRI and (a) or (b); at RDone (ENDI: eof, p = n, X = |z|) Nomore, and
 AFirst's first member makes it a Gzip.
+The header backwards, first piece (xgs 3, gzip-frame/proof/gx3.bend):
+SKB: gzip.bend's sk_loop from p (the window z = pre ++ b :: y, bytes,
+packed at depth d as gch2's AZ, n = |z|, enough fuel) that stops at q < |z|
+read a NUL-terminated field: NB{nm, post} with b :: y = nm ++ post,
+zstr_ok.go(nm), |pre| + |nm| = q (gch2's SKL backwards; q = |z| is the
+walk running out of window, the unterminated case). Next: skip_xlen and
+hcrc_at backwards, then hd_ok's fields and gz_body_at's q into Member's
+header facts (gx1 HDM/HD4).
 
 ## Bounds (L8): why every fuel suffices
 
