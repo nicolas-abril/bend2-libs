@@ -1069,6 +1069,41 @@ is_lt against up(62, 1) overflows the stack (the comparison is
 evaluated); state the equation alone as a {==} lemma (BDP, UPS) and
 rewrite with it.
 
+xsd 28: S5 done, window_sound proved (proof-only route: no program
+change; k = 2^17 is only zv's padding). gen_s5j.py hu writes s5hu.bend:
+SLU, the Huffman codes slice: sl_huf -> wc_run; room 0 -> KF, no symbol
+in the budget -> KI (mid-stream kin by MINZ / KIZ / LOW; at eof DNO),
+else sf5c's G4F with mfl = 0 (Mo = os) on rview(cy(d, win, E), E, r), E
+= ew(k, eof, N): mid-stream B0 = E = N, at eof B0 = N + 17 (P <= N + 8
+from the budget: BUDP), hO from the room (wslice's SLo, R258E, L15), hR
+from the budget (SLi, BUDE, HRV), e = 18 (new GPU hypothesis e18).
+FAll -> XBU (s5bk's BU), FEnd -> XBE (wc_end by hk0, BE), FBad -> BADR,
+FFar: mid-stream FNO, at eof FENTW / FARDW (fcall's FENTL / FARD at E =
+N + k; HMW / HRW / HKW with closed CHK / CFK / CRK; size from hzk: |z| +
+k < 2^64). sf4c / sf5c's LAll / LEnd / FAll / FEnd now carry hk:
+|ts| <= cap (for the new |os| <= lim: TSO). The step on cy moves to the
+window's view by XF (split both views at B: VSP, cancel byt(cy, E, B)
+by RCAN, cy = win below Bd(d): CYW / SG.lo), with B = N mid-stream and
+B = N + 17 at eof, the new reader within N + 4 from RT after the slice
+(B17 / RTB.e: dw_end's at <= |z|); the next C <= 8 (I + P') from the
+view lengths (VC8). gen_s5j.py dr writes s5dr.bend: SLICE (SH: last ->
+SLHE, budget -> SLHB / SLHS; SU -> SLU; SS -> SLS; SE refuted by hsd),
+drv("SLICE"): RUNS / RUNK / RUNF / DRV. gen_s5j.py top writes
+s5top.bend: SOUND.m (the first state as wtop2's CORE: PB0, JW from the
+input modes, DRV, START via TOS), SOUND.w (the modes as wtop3's TOPW),
+SOUND (size fact |z| + 2^17 < 2^64), window_sound.sz1 (|z| < 2^63, via
+D29 and fsize's SZ1) and window_sound.sz2 (|z| + Bd(d) + 2^17 < 2^64,
+hz moved after d, via SZ2); window_sound is not in LAWS.bend (the bound
+awaits the owner). Mutants (probe, soundness files only): dw_end done
+without U64.le(at, zn) -> rejected at wdrv's DSE; with DSE mirrored, at
+s5j's DAFL (hdone); stored NLEN check removed -> rejected at sh1's SNL;
+with SNL mirrored, at its hN (NLEN = ~LEN needed). Checker lessons: a
+conversion that must evaluate is_lt / cmp on a closed big Nat (Bd(29),
+2^17, out_lim) overflows the stack: state the fact on an abstract
+argument (HEK, HPW0, TOS, lim with elim) and rewrite; a + let or +
+pattern binder of a Type value (D.Br in XBad, Fh.SR, Wd.Dv, STT) must be
+affine; match j / hx before the slice result's match.
+
 xsd 27: S5's header and stored slices (pushed 6202f07, d92abfc, 68306bd;
 stock deflate gate 72-76 s). k (zv's padding) is fixed at 2^17 by a
 hypothesis ek: P2(17) == k; the slice lemmas also take hQ (p2(15) == Q),

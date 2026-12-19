@@ -478,7 +478,7 @@ TK = "List<&2, St.Tk>"
 LRC = CA + [("E", N)] + ([("B0", N)] if CYC else []) + [("os", LU), ("pos", U), ("Mo", LU), ("V", LB)]
 B0_ = "B0, " if CYC else ""
 FRx = lambda x="x": f"FR<mfl, {x}, {args(CA)}, E, {B0_}os, pos, Mo, V>"
-LRx = lambda x="x": f"{'F4c' if CYC else 'F4'}.LR<mfl, {x}, {args(CA)}, E, {B0_}os, pos, Mo, V>"
+LRx = lambda x="x": f"{'F4c' if CYC else 'F4'}.LR<mfl, {x}, {args(CA)}, E, {B0_}os, pos, Mo, V{', U32.to_nat(cap)' if CYC else ''}>"
 RESx = lambda eb, ts, R: f"{'Flc' if CYC else 'Fl'}.RES(x, {args(CA)}, E, {eb}, St.tsem({ts}, os), Hb.tsa({ts}, pos), {R})"
 # CYC: the walk's far stop (sf4c's LFar), as it is
 FFAR = (f"""
@@ -487,7 +487,9 @@ G4RF = ("""
     case F4c.LFar{+ts, +Vf, +q, +Y, +hv, +hw, +hm, +hx, +hPf, +hOf, +hFf, +eY, +hY, +hRf, +st}:
       FFar{ts, Vf, q, Y, hv, hw, hm, hx, hPf, hOf, hFf, eY, hY, hRf, st}""" if CYC else "")
 F4_ = "F4c" if CYC else "F4"
-RRF = f", hRr: {isF('Nat.is_lt(S.blen(R), 128n)')}" if CYC else ""
+# CYC: FAll / FEnd also carry the rest's 128 bits and the token count (at
+# most cap: S5 bounds the output by it)
+RRF = f", hRr: {isF('Nat.is_lt(S.blen(R), 128n)')}, hk: {lt('Hb.lent(ts)', '1n+U32.to_nat(cap)')}" if CYC else ""
 w(f'''# Results
 # -------
 # the tokens, then all k taken (FAll), the end of block (FEnd) or bad (FBad)
@@ -499,10 +501,10 @@ type FR<-mfl: U32, -x: D.Cd, {", ".join("-" + n + ": " + t for n, t in LRC)}> is
 # G3's result with its exit ended
 def G4R(+mfl: U32, -x: D.Cd, {params(TBa + RC + EC)}, +os: {LU}, +pos: U32, +Mo: {LU}, +V: {LB}, r: {LRx()}) -> {FRx()}:
   match r:
-    case {F4_}.LAll{{+ts, +R, +hv, +hw, +hm, +hx, +res{", +hRr" if CYC else ""}}}:
-      FAll{{ts, R, hv, hw, hm, hx, res{", hRr" if CYC else ""}}}
-    case {F4_}.LEnd{{+ts, +R, +hv, +hw, +hm, +hx, +res{", +hRr" if CYC else ""}}}:
-      FEnd{{ts, R, hv, hw, hm, hx, res{", hRr" if CYC else ""}}}
+    case {F4_}.LAll{{+ts, +R, +hv, +hw, +hm, +hx, +res{", +hRr, +hk" if CYC else ""}}}:
+      FAll{{ts, R, hv, hw, hm, hx, res{", hRr, hk" if CYC else ""}}}
+    case {F4_}.LEnd{{+ts, +R, +hv, +hw, +hm, +hx, +res{", +hRr, +hk" if CYC else ""}}}:
+      FEnd{{ts, R, hv, hw, hm, hx, res{", hRr, hk" if CYC else ""}}}
     case {F4_}.LBad{{+ts, +Vb, +q, +hv, +hw, +hm, +hx, +hPb, +hOb, +hFb, +hRb, +w, +g{", +hN" if CYC else ""}}}:
       FBad{{ts, Vb, hv, hw, hm, hx, G4B(mfl, x, {args(TBa + RC + EC)}, St.tsem(ts, os), Hb.tsa(ts, pos), hPb, Nt.lt.k(15n, {ln("St.tsem(ts, os)")}, {BD}, hOb), hFb, Vb, hRb, w, q, {"hN, " if CYC else ""}g)}}{G4RF}
 
