@@ -1108,6 +1108,41 @@ the views' into PROOF-PAR4.bend or PROOF-PAR5.bend).
     above) and FV for run.bend's first batch (first view at bit 0, base 0,
     I = 0, CH(K, True, z, out) the member law), and the chain call's xs =
     vsxs(z, vds, ml, e0).
+    **xpb 47: the Drive induction's skeleton (ldrv; root PROOF-PAR10).**
+    NEXT and FED cannot be parameters as ∀-hypotheses: a function type is
+    not Data, so it cannot be a + parameter, and a linear one is used once.
+    So they come as their instances along the drive: DO<z, s, out, e, S,
+    C> is the draft Drive (xpb34-drive; slice / ask / oc_bytes / going /
+    End copied into ldrv, nothing else uses them) whose reads carry fd :
+    PB<P, P2, P3, S, C> -> PWP(w, P, P2, P3, S, L, C) -> FR(ask(want(w),
+    z), P, P2, P3, S, L, C) (FED's instance, any P, P2, P3, L) and whose
+    going steps carry nx : PB<..> -> PZP(p, P, P2, P3, S) ->
+    SPP(next(p), P, P2, P3, S, C) (NEXT's). Once NEXT / FED are lemmas, a
+    recursion over Drive builds DO (FED also needs its hW bound). IV(s, S,
+    C) = Σ P P2 P3, PB × SPP(s, ..); IX = IV or a read's FR not yet
+    turned (its kind shows at the next node: IXI / IXO; a batch's last
+    read moves the starts by X with lbt's PBS). DWALK: DO + IX at s ->
+    DC (the drive with IV at every read and step: each step's bytes come
+    from a place with PZP); DSTART: from run.bend's first answer
+    next(start(m, tout, k)) with NEXT's instance h0 at P = P2 = P3 = 0
+    (lbt2's START: its PZP). Not in the skeleton: BATCHK (xs per lvw3),
+    the measure, the chain-level CRI / bytes (lfst, lrd), and the Drive ->
+    DO recursion.
+    **xpb 47: hxk not derived yet (no counterexample).** It holds by the
+    reader's arithmetic: SG.start_at(a, k >> 3, k & 7, ..) starts a region
+    at bp = (k >> 3) + 1, bc = 8 - (k & 7), so 8 bp - bc = k >= 0, and no
+    reader step lowers 8 bp - bc (a refill adds 8 to both 8 bp and bc;
+    takes and aligns lower bc). wstep's INV alone does not give it: GI's VW(rev z,
+    |z| + 8, I + rP, rC, rbuf) == menc(m) ++ T bounds rC < 33 but says
+    nothing of buffered bits from before the region (only bp < 4 matters).
+    Route: (1) a twin of gen_lmseg.py for par/seg.bend's lane segment
+    (lgr's SEGM): the reader's view at the end no longer than at the start;
+    (2) carry it through the region (lgr.in / gen_lreg.py's MT or a
+    parallel induction over gr_of / seg_gr, then lmb, lspec) from
+    start_at's (bp, bc); (3) lstk's GSK / NXK turn it into sxk False at
+    the RG view. Then gen_lcr2.py drops RG's hxk and its users (lhv's VHG,
+    ljk, lvr, lhu RTK, lhf, gen_lfst.py's RGJ, which rebuilds the record
+    for HTF) take it from the region facts.
 11. **`lrun`**: batches: the views tile the input, `next` moves on (each batch by
     K * cs >= 64 KiB), so `dec` ends. Uses: 10.
     **xpb 35 (lbt, lbt2; root PROOF-PAR5).** lbt: `nreg` (NR.lo 0 < n,
