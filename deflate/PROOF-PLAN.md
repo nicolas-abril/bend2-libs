@@ -1695,6 +1695,27 @@ gzip-frame 132 s. Next: q >= n via SENT, refills (MSOUND rec), zn,
 KVM/MTR + DNR glue, the Dr.drive induction, source_sound / source_ends,
 verified_sound.
 
+A member's data from the input's end on (xgs 9, task 2;
+gzip-frame/proof/gxa.bend, hand-written). At the input's end the header's
+fast path (hd_fits) takes any header, even one running past the window
+(gx6's HFar), and its CRC16 may pass on the zeros the reader sees past
+the end, so the reader can stand in the member's data (AMem, PHead, an
+empty buffer) at byte q >= n. No S5 lemma applies there (MSOUND needs I
++ P <= |z|), and none is needed: the bit reader past n reads no byte
+(bf_step's live test q < n fails), only zeros. More than 8 bytes past n,
+avail's budget is 0 and the header slice stops PIn (rin at eof: damage);
+else the budget is 64 and the zeros are a stored block whose LEN 0 and
+NLEN 0 disagree (LWH: wh_head over br_bits(3) is W.bad at q + 5, by five
+rewrites of bf_step's live tests; LWQ derives them from Q >= N and N +
+1536 < 2^32). RUNB: for any run fuel and floor, mem_new's status is
+RBadData; QFAR: no drive from such a reader ends done (any drive and go
+fuel; NBDB: a reader whose status is damage, gx9's NBD). The arrays are
+only carried (AZ(d, zw), toArr(packr(e, os))). Lessons: `%e : P` with e
+a Bool equation rewrites a test deep inside a stuck run (state P at the
+point the reduct gets stuck: bf_loop(3n, bf_step(.., _), 25)); a test
+generalized as a parameter (RUNC's c8 with e8: {test == c8}) avoids a
+clash on the other value.
+
 ## Bounds (L8): why every fuel suffices
 
 - Blocks: a lazy level only checks a split once a block covers 10000 bytes
