@@ -1344,6 +1344,28 @@ the views' into PROOF-PAR4.bend or PROOF-PAR5.bend).
     holds at any B), NXBd, EMPW; QA -> QB (RUN0), QB -> QC (DC0, DECB), QC
     -> QD (FB1, FD case only: first batch views nonempty); last's status
     (NB strengthened in lvn, dn) for FINI; the walk over DQ.
+    **xpb 58: a batch's end (lbe, lfc; roots PROOF-PAR22, PAR23).** lbe:
+    the reads keep the invariant (rest []): NEXTNI (next at a batch
+    starting below size: turn0 -> TURNI -> GOI -> ASKI, nreg >= 1 by
+    NR.lo), FED1I (a read with reads left). The last read's run_b: FED0D
+    from QD (XBF's kys is a Con: KYL + KYH; ENDZ; CRIB: CRI with nothing
+    left holds at any B, so B is chosen anew as 1 + |cs + look| + 4 + obn;
+    HW: p + nreg cs < 2^32 from p < size; lrz2's NXBd with lvn's NXV
+    (NVS / NVW: NV inside a Sigma, as a `Vq -> Data` argument cannot be a
+    lambda whose body is NV<..>); pk t0 = p2 by PKB + XBF.he; BEW / BEX:
+    lrz's EMPW, the regions found taken apart, QD one batch on with DECB
+    and the new TBF), FED0A (QA -> QB: RUN0), FED0B (QB -> QC: DC0,
+    DECB). lfc: FED0C (QC -> QD): FRD is lfst's FROUNDS with rounds left
+    and a nonempty first view, FD only (RE / RZ impossible: lvq's NZV);
+    FB1D is lvq2's FB1 over it; NV from lvn's LVT + NVQ; it needs ch:
+    R4.CH(K, True, z, out) (MSOUND's member fact, task 6). FED0I: the last
+    read in any phase (QA..QD) given tb3 (lrz's TB3 from lrq's PWQ), hP (p
+    < size, lbt2's PWP) and ch. Generators gen_lbe.py, gen_lfc.py (lfc
+    copies FROUNDS' RN / RG cases and FB1); gen_lfst.py now writes FJ (FD
+    alone) and FOJD, FOJ wraps it (a copy of FOJ cost ~150 s). Costs: a file over lrz +
+    lrz2 + lbnd + lvq2 346 s; with ldrv + lbt2 + lrq too 492 s (gate: PAR22
+    343-354 s, PAR23 364 s), so the walk
+    (SPI with lbt2's SPP and lrq's SPQ over DQ) needs its facts split.
 11. **`lrun`**: batches: the views tile the input, `next` moves on (each batch by
     K * cs >= 64 KiB), so `dec` ends. Uses: 10.
     **xpb 35 (lbt, lbt2; root PROOF-PAR5).** lbt: `nreg` (NR.lo 0 < n,

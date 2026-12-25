@@ -449,6 +449,12 @@ type FO<-k: Nat, -vds: List<&2, Lrg.Vd>, -K: R4.Km, -z: List<&2, U32>, -e: Nat, 
      ro: Lrd.RO3<p, cz2, h2, K, z, e, lim, Q, List.append(&2, U32, Lk.rev_onto(J, []), out), Lk.lapp(Wb, J), ml, e0, Pv, Q6, e32, B, Tq, fuel>,
      le: {Nat.is_lt(Lcr2.mesv(B, vt1), Lcr2.mes(cz2, z, e, List.append(&2, U32, Lk.rev_onto(J, []), out), B)) == False{} : Bool}, st: {Bool.or(False{}, Nat.is_lt(Lcr2.mes(cz2, z, e, List.append(&2, U32, Lk.rev_onto(J, []), out), B), Lcr2.mesv(B, vt1))) == True{} : Bool}}
 
+# FD alone (lfc's first batch has rounds left and a nonempty first view)
+type FJ<-k: Nat, -vds: List<&2, Lrg.Vd>, -K: R4.Km, -z: List<&2, U32>, -e: Nat, -lim: U32, -Q: Nat, -out: List<&2, U32>, -Wb: List<&2, U32>, -ml: Nat, -e0: Nat, -Pv: Nat, -Q6: Nat, -e32: Nat, -B: Nat, -Tq: Lcr2.Vq, -fuel: Nat, -base: U32> is Data:
+  FJD{vt1: List<&2, Lrg.Vd>, p: Nat, J: List<&2, U32>, cz2: Lcr2.Cz, h2: Bool, eq: {C.ch_rounds(k, C.Cr{sch(e), base, Lrg.vsxs(z, vds, ml, e0), False{}}, fuel, lim, e) == C.ch_rounds(p, Lcr2.crz(cz2, z, e, ml, e0, h2), fuel, lim, e) : C.Cr},
+     ro: Lrd.RO3<p, cz2, h2, K, z, e, lim, Q, List.append(&2, U32, Lk.rev_onto(J, []), out), Lk.lapp(Wb, J), ml, e0, Pv, Q6, e32, B, Tq, fuel>,
+     le: {Nat.is_lt(Lcr2.mesv(B, vt1), Lcr2.mes(cz2, z, e, List.append(&2, U32, Lk.rev_onto(J, []), out), B)) == False{} : Bool}, st: {Bool.or(False{}, Nat.is_lt(Lcr2.mes(cz2, z, e, List.append(&2, U32, Lk.rev_onto(J, []), out), B), Lcr2.mesv(B, vt1))) == True{} : Bool}}
+
 # ch_rounds keeps a chain with no views
 def CR0(+p: Nat, -c: C.Ch, +base: U32, +fuel: Nat, +lim: U32, +e: Nat) -> {C.ch_rounds(p, C.Cr{c, base, [], False{}}, fuel, lim, e) == C.Cr{c, base, [], False{}} : C.Cr}:
   match p:
@@ -461,8 +467,8 @@ def CR0(+p: Nat, -c: C.Ch, +base: U32, +fuel: Nat, +lim: U32, +e: Nat) -> {C.ch_
 def FCH0(+k: Nat, +fuel: Nat, +lim: U32, +e: Nat) -> {C.chain(k, fuel, [], C.start(e), lim, e) == C.Cr{sch(e), 0, [], False{}} : C.Cr}:
   CR0(k, sch(e), 0, fuel, lim, e)
 
-# a swapping round first: ROUNDS3 after it
-def FOJ(+p: Nat, +vs: List<&2, Lrg.Vd>, +K: R4.Km, +z: List<&2, U32>, +e: Nat, +lim: U32, +Q: Nat, +out: List<&2, U32>, +Wb: List<&2, U32>, +ml: Nat, +e0: Nat, +Pv: Nat, +Q6: Nat, +e32: Nat, +B: Nat, +Tq: Lcr2.Vq, +fuel: Nat, +hk: {R4.isok(K) == True{} : Bool}, +hB0: {Nat.is_lt(0n, B) == True{} : Bool}, +h1: {Nat.is_lt(e0, 2n) == False{} : Bool}, +e15: Nat, +h15: {e15 == 15n : Nat}, +hQ: {S.p2(e15) == Q : Nat}, +pq: U32, +hp: {U32.to_nat(pq) == Q : Nat}, +hp32: {pq == 32768 : U32}, +h32e: {e32 == 32n : Nat}, +base: U32, +rj: Lhv.RRJ(C.ch_round(C.Cr{sch(e), base, Lrg.vsxs(z, vs, ml, e0), False{}}, fuel, lim, e), Lcr2.mesv(B, vs), False{}, K, z, e, lim, Q, out, Wb, ml, e0, Pv, Q6, e32, B, Tq)) -> FO<1n+p, vs, K, z, e, lim, Q, out, Wb, ml, e0, Pv, Q6, e32, B, Tq, fuel, base>:
+# Exported: a swapping round first: ROUNDS3 after it (FD alone)
+def FOJD(+p: Nat, +vs: List<&2, Lrg.Vd>, +K: R4.Km, +z: List<&2, U32>, +e: Nat, +lim: U32, +Q: Nat, +out: List<&2, U32>, +Wb: List<&2, U32>, +ml: Nat, +e0: Nat, +Pv: Nat, +Q6: Nat, +e32: Nat, +B: Nat, +Tq: Lcr2.Vq, +fuel: Nat, +hk: {R4.isok(K) == True{} : Bool}, +hB0: {Nat.is_lt(0n, B) == True{} : Bool}, +h1: {Nat.is_lt(e0, 2n) == False{} : Bool}, +e15: Nat, +h15: {e15 == 15n : Nat}, +hQ: {S.p2(e15) == Q : Nat}, +pq: U32, +hp: {U32.to_nat(pq) == Q : Nat}, +hp32: {pq == 32768 : U32}, +h32e: {e32 == 32n : Nat}, +base: U32, +rj: Lhv.RRJ(C.ch_round(C.Cr{sch(e), base, Lrg.vsxs(z, vs, ml, e0), False{}}, fuel, lim, e), Lcr2.mesv(B, vs), False{}, K, z, e, lim, Q, out, Wb, ml, e0, Pv, Q6, e32, B, Tq)) -> FJ<1n+p, vs, K, z, e, lim, Q, out, Wb, ml, e0, Pv, Q6, e32, B, Tq, fuel, base>:
   match rj:
     case (+J, +r1):
       match r1:
@@ -475,8 +481,18 @@ def FOJ(+p: Nat, +vs: List<&2, Lrg.Vd>, +K: R4.Km, +z: List<&2, U32>, +e: Nat, +
                     case (+cri, +r5):
                       match r5:
                         case (+le, +st):
-                          FD{vs, p, J, cz2, h2, Equal.cong(C.Cr, C.Cr, r => C.ch_rounds(p, r, fuel, lim, e), C.ch_round(C.Cr{sch(e), base, Lrg.vsxs(z, vs, ml, e0), False{}}, fuel, lim, e), Lcr2.crz(cz2, z, e, ml, e0, h2), eq),
+                          FJD{vs, p, J, cz2, h2, Equal.cong(C.Cr, C.Cr, r => C.ch_rounds(p, r, fuel, lim, e), C.ch_round(C.Cr{sch(e), base, Lrg.vsxs(z, vs, ml, e0), False{}}, fuel, lim, e), Lcr2.crz(cz2, z, e, ml, e0, h2), eq),
                             Lrd.ROUNDS3(p, cz2, h2, K, z, e, lim, Q, List.append(&2, U32, Lk.rev_onto(J, []), out), Lk.lapp(Wb, J), ml, e0, Pv, Q6, e32, B, Tq, fuel, hk, hB0, h1, e15, h15, hQ, pq, hp, hp32, h32e, cri), le, st}
+
+# FD from FJ
+def FOJW(+p: Nat, +vs: List<&2, Lrg.Vd>, +K: R4.Km, +z: List<&2, U32>, +e: Nat, +lim: U32, +Q: Nat, +out: List<&2, U32>, +Wb: List<&2, U32>, +ml: Nat, +e0: Nat, +Pv: Nat, +Q6: Nat, +e32: Nat, +B: Nat, +Tq: Lcr2.Vq, +fuel: Nat, +base: U32, +fj: FJ<1n+p, vs, K, z, e, lim, Q, out, Wb, ml, e0, Pv, Q6, e32, B, Tq, fuel, base>) -> FO<1n+p, vs, K, z, e, lim, Q, out, Wb, ml, e0, Pv, Q6, e32, B, Tq, fuel, base>:
+  match fj:
+    case FJD{+vt1, +p2, +J, +cz2, +h2, +eq, +ro, +le, +st}:
+      FD{vt1, p2, J, cz2, h2, eq, ro, le, st}
+
+# a swapping round first: ROUNDS3 after it
+def FOJ(+p: Nat, +vs: List<&2, Lrg.Vd>, +K: R4.Km, +z: List<&2, U32>, +e: Nat, +lim: U32, +Q: Nat, +out: List<&2, U32>, +Wb: List<&2, U32>, +ml: Nat, +e0: Nat, +Pv: Nat, +Q6: Nat, +e32: Nat, +B: Nat, +Tq: Lcr2.Vq, +fuel: Nat, +hk: {R4.isok(K) == True{} : Bool}, +hB0: {Nat.is_lt(0n, B) == True{} : Bool}, +h1: {Nat.is_lt(e0, 2n) == False{} : Bool}, +e15: Nat, +h15: {e15 == 15n : Nat}, +hQ: {S.p2(e15) == Q : Nat}, +pq: U32, +hp: {U32.to_nat(pq) == Q : Nat}, +hp32: {pq == 32768 : U32}, +h32e: {e32 == 32n : Nat}, +base: U32, +rj: Lhv.RRJ(C.ch_round(C.Cr{sch(e), base, Lrg.vsxs(z, vs, ml, e0), False{}}, fuel, lim, e), Lcr2.mesv(B, vs), False{}, K, z, e, lim, Q, out, Wb, ml, e0, Pv, Q6, e32, B, Tq)) -> FO<1n+p, vs, K, z, e, lim, Q, out, Wb, ml, e0, Pv, Q6, e32, B, Tq, fuel, base>:
+  FOJW(p, vs, K, z, e, lim, Q, out, Wb, ml, e0, Pv, Q6, e32, B, Tq, fuel, base, FOJD(p, vs, K, z, e, lim, Q, out, Wb, ml, e0, Pv, Q6, e32, B, Tq, fuel, hk, hB0, h1, e15, h15, hQ, pq, hp, hp32, h32e, base, rj))
 
 # an empty view first: the start kept, then the rest
 def FOZ(+p: Nat, +vd2: Lrg.Vd, +vt: List<&2, Lrg.Vd>, +K: R4.Km, +z: List<&2, U32>, +e: Nat, +lim: U32, +Q: Nat, +out: List<&2, U32>, +Wb: List<&2, U32>, +ml: Nat, +e0: Nat, +Pv: Nat, +Q6: Nat, +e32: Nat, +B: Nat, +Tq: Lcr2.Vq, +fuel: Nat, +base: U32,
