@@ -1594,6 +1594,18 @@ absurd, JNI; RDone absurd, JND; RGo absurd, JNG); ST* the start in both
 modes. xgs 4's WIP had gds's HQ0 mangled by a text substitution (the
 checker overflowed its stack on it); fixed in xgs 5. Gate gzip-frame 91 s.
 
+Header fast path backwards, part 1 (xgs 5, gzip-frame/proof/gx5.bend,
+checked): SKM/SKP (head.bend's NUL walk stays in [p, B] and keeps the
+window's array), OW/OX/OY (a header walk g1..g4 started out of the window
+ends at or after its start; bound BB(d) = Bd(d) + 131070, PB: BB + 2 <
+2^32 for d < 29), STN (an FNAME/FCOMMENT step from inside the window: FIn
+with zstr_ok and the field's end, or FOut). Lessons: literal 65535n in a
+conversion overflows the checker's stack (state bounds as Arr.AR.P2(16n));
+Array-valued lets can't be `+` (inline them); a def with an Array param
+used twice must take it as (d, zw) and rebuild AZ. Next: FEXTRA step
+(SE.x/SE.m + XL), FHCRC step (ghm HMB), HDB assembling the fields, then
+the scanner path, refills, KVM/MTR glue and the induction to Members.
+
 ## Bounds (L8): why every fuel suffices
 
 - Blocks: a lazy level only checks a split once a block covers 10000 bytes
