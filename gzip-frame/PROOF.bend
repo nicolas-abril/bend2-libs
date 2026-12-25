@@ -18,8 +18,8 @@ import ./SPEC.bend as G
 import ../crc32/crc32.bend as Crc32
 import ../deflate/proof/spec.bend as Sm
 import ../proof-kit/nat.bend as Nt
-import ./proof/gzwd.bend as Wd
-import ./proof/gzwk.bend as Wk
+import ./proof/gy16.bend as Wd
+import ./proof/gy5.bend as Wk
 import ../deflate/proof/cs14.bend as Cs
 import ../proof-kit/packed.bend as Pk
 import ../proof-kit/array.bend as Arr
@@ -35,7 +35,6 @@ import ./proof/gq8.bend as Gq8
 import ./proof/gv1.bend as Gv1
 import ./proof/gu2.bend as Gu2
 import ./proof/gu4.bend as Gu4
-import ./proof/gucor.bend as Gcr
 # soundness (S6, xgs 1): the frame checks taken backwards (not a law yet)
 import ./proof/gx1.bend as Gx1
 import ./proof/gx2.bend as Gx2

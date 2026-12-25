@@ -378,6 +378,30 @@ the generated ones have a gen_*.py that reproduces them byte for byte):
   gives its end and count; a wrong ISIZE fails without looking at the
   CRC).
 
+Rebuilt 2026-12-25 (xdv 2): decode_verified now runs the streaming reader
+(variant B: its own 1 MiB input windows, cin = 2^20, d = din = 18; the run
+is exactly `Dr.run(4|z| + 2^20, z, [], 18n, 2^20, 18n)`), and the laws
+keep their text, proved from source_complete / source_rejected:
+
+- gy4: decode_verified is dv_go from the reader's first request q0 (ST),
+  and that run's drive is `Dr.run(...)` (RQ). gy1 CPY / gy2 FILLQ, WIN,
+  DPB0: the word copy is put_bytes of the bytes read (a).
+- gy3: the two run side by side (b): fills answered alike (FSTEP), a
+  damaged drive makes decode_verified fail (SB); gy5 `RJ` (`rejected`).
+- gy7..gy14: a good drive. A window is right (win_ok) only if the run ends
+  ok, so the side-by-side recursion gy14 `SG` also returns all_ok of the
+  windows so far and keeps its invariant under it (Iv: pe <= |out|, base
+  <= pe, depth <= depth_for(|out|), pe below the array's room). gy13 `WG`:
+  a right window passes the 2^30 check and leaves the array
+  packr(depth, out's first max(pe, e) bytes) (c: gy10 GROW / CPW, gy8's
+  list facts); WEND: the last window ends out at depth_for(|out|).
+  gy11: the reader never hands GBad{RDone}.
+- gy15 `UTL` (gzwd's old statement), from SC and gy6's ISIZE bound (the
+  first array's depth is at most depth_for(|out|)); gy16: CMP / VAT
+  (moved from gzwd, which keeps GZB). Retired: ghb, gucor, gzwb, gzwc,
+  gzwe, gzwh, gzwj, gzwk (and gen_ghb/gzwc/gzwk.py); the walk (dm) stays
+  in gzip.bend while gzw3..gzwa, imported by the source proofs, use it.
+
 ## Streaming (window.bend; laws window_complete, gzip-frame's source_*)
 
 The statement: LAWS.bend's `window_complete` over wdrive.bend's driver

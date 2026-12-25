@@ -24,11 +24,11 @@ import gralha-gzip-frame@0.4.0.0/gzip.bend as Gzip
   the members end where the input does; else `GzBadCrc{}`, `GzBadSize{}`
   or `GzBadData{}` (no member, or bytes after the last that do not begin
   one, as gzip(1) refuses them; outputs past 2^30 bytes). `passed(g)` says
-  which. A one-member file takes one pass (its stream ending 8 bytes
-  before the input does, the output sized by its ISIZE); otherwise a walk
-  inflates each member into a one-word array for the members' ends and
-  sizes (the stream's reader does not depend on the output), then once
-  more into one array of the total, checking the CRCs.
+  which. One pass over the file with the streaming reader (reader.bend,
+  as drive.bend's `Dr.run(4 n + 2^20, z, [], 18n, 2^20, 18n)` drives it:
+  1 MiB input windows filled from the array, every output window's new
+  bytes copied into one array, sized at first by the last ISIZE when that
+  can be the output, grown when a window passes its end).
 
 Depends on: `gralha-byte-words`, `gralha-crc32`, `gralha-deflate` (its
 proofs: `gralha-proof-kit`). Tests: `bend tests/check.bend` writes
@@ -131,7 +131,9 @@ and the bytes when it did).
   disagreeing with the file's last 8 bytes, which a valid file of several
   members does); a one-member file with a bad CRC32 or ISIZE is still a
   case (`BadCheck` with no members before it and nothing after). Proved
-  in proof/gzwe..gzwk (gzwk's `RJ`; see PROOF-PLAN.md):
+  in proof/gy5 (`RJ`: source_rejected on decode_verified's own drive,
+  which decode_verified follows step for step, gy3's `SB`; see
+  PROOF-PLAN.md):
 
       for v: G.Damaged<z, out>
       {Gz.passed(Gz.decode_verified(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(z, []))), BL.len(z))) == False{} : Bool}
