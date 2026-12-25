@@ -1280,6 +1280,28 @@ the views' into PROOF-PAR4.bend or PROOF-PAR5.bend).
     Next: lvt / lvh's value at the next batch's start (stop = 8 p_next when
     the last view is not the input's last; else every view is RZ), FB1
     over DQ, later batches.
+    **xpb 55: the next batch (lvn, lnb; roots PROOF-PAR16, PAR17).** lvn: `pk(ks,
+    cs, p)` = the start after a batch's views from p (p + (|ks| + 1) cs);
+    LVT: lvt(ks, p) is vqv at some q in the input with `pk = q + cs` (LA:
+    pk in the input, no wrap) or pk past the input (LB; PKG: pk >= p);
+    NV<T, size, look, p4> between batches: NA (T = vqv(cs0, q), p4 = q +
+    cs0 < size, CR<cs0>) or NB (p4 >= size). VRN: the next batch's views
+    (cs) at p4 = q + cs0 as VR from the old view (lvb's hs/hib/hst/hSN/hr
+    at cs0; HNV2/HEO2/HS2X mix cs0 and cs; HC3X: 8 (cs0 + cs + look) + 64 <
+    2^32 from two CR), Tq = lvh(ks, p4); VRZ0: p4 past the input, every
+    view RZ, Tq = the view before. NXV: either case, VR at some T1 and NV
+    at T1 for pk. look stays a variable (`look == 130048`): closed 130048
+    in these types overflowed the stack. lnb: CRIS (CRI with no views ->
+    the next views' VR, same Cz), NXB: END + CHAIN3 with the views' VR from
+    a function `nxv` (NXV fits it, NVt = NV at pk; checked by a probe) and
+    any NVt: lnb does not import lvn, as one root over both closures took
+    487 s on a slow node. Checker lesson: a rewrite whose motive
+    matched on a Vq (`VRQ(.., vqv(..), ..)`) and Equal.cong over field
+    projections inside a rewrite overflowed; per-field equalities as their
+    own defs (EQI..EQS, concrete types) then five rewrites check.
+    Next: the run's batch sequence (start's dummy batch via RUN0, then FB1,
+    then NXB per batch) over DQ, linking a batch's last read to the next
+    start (p2 = p + nreg cs: not in lrq's XQ/TQ yet).
 11. **`lrun`**: batches: the views tile the input, `next` moves on (each batch by
     K * cs >= 64 KiB), so `dec` ends. Uses: 10.
     **xpb 35 (lbt, lbt2; root PROOF-PAR5).** lbt: `nreg` (NR.lo 0 < n,
