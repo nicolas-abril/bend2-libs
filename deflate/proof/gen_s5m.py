@@ -103,7 +103,7 @@ HZNM = "+hzn: {Nat.is_lt(Pk.lenn(z), U64.to_nat(zn)) == False{} : Bool}"
 
 def mem_tx(t, J="J."):
   t = t.replace(G.DCT("p"), POST("p")).replace(G.qj(G.DCT("p")), G.qj(POST("p")).replace("{kst(", "{J.kst("))
-  t = re.sub(r"\{Nat\.is_lt\(Pk\.lenn\((\w+)\), 1n\+(\w+)\) == True\{\} : Bool\}", lambda m: J + "HL(" + m.group(1) + ", " + m.group(2) + ", mb)", t)
+  t = re.sub(r"\{Nat\.is_lt\(Pk\.lenn\((\w+)\), 1n\+(\w+)\) == True\{\} : Bool\}", lambda m: J + "HL(" + m.group(1) + ", " + m.group(2) + ", mb, osf)", t)
   t = t.replace(HZN0, HZNM)
   # a history bound parameter over other terms (hL1: ..)
   for m in reversed(list(re.finditer(r"\+(hL\w*): \{Nat\.is_lt\(Pk\.lenn\(", t))):
@@ -116,9 +116,9 @@ def mem_tx(t, J="J."):
       depth += t[j] in "([{"
       depth -= t[j] in ")]}"
       j += 1
-    t = t[:m.start()] + "+" + m.group(1) + ": " + J + "HL(" + a[0] + ", " + t[k:j] + ", mb)" + t[j + len(") == True{} : Bool}"):]
-  t = t.replace(GPW, GPW + ", -Kx: W.Wz -> Bool, +mb: U32")
-  t = t.replace("cin, lim, hlim, w", "cin, lim, hlim, w, Kx, mb")
+    t = t[:m.start()] + "+" + m.group(1) + ": " + J + "HL(" + a[0] + ", " + t[k:j] + ", mb, osf)" + t[j + len(") == True{} : Bool}"):]
+  t = t.replace(GPW, GPW + ", -Kx: W.Wz -> Bool, +mb: U32, +osf: Nat")
+  t = t.replace("cin, lim, hlim, w", "cin, lim, hlim, w, Kx, mb, osf")
   t = rw_calls(t, "Wd.drive", lambda a: J + "mdrive(" + ", ".join(a + ["Kx"]) + ")")
   t = t.replace("Wd.dw_after(", J + "mafter(").replace("Wd.Ds", J + "Ms")
   for nm in [J + "DDE", J + "DNO"]:
@@ -251,22 +251,26 @@ def kst(+kk: Ws.Sk) -> Bool:
       True{}
 
 # the output window's history: at most L words past the floor mb, which is
-# within it
-def HL(+os: List<&2, U32>, +L: Nat, +mb: U32) -> Data:
-  Sigma<&2, &2, {Nat.is_lt(Pk.lenn(os), 1n+Nat.add(L, U32.to_nat(mb))) == True{} : Bool}, _ => {Nat.is_lt(U32.to_nat(mb), 1n+Pk.lenn(os)) == True{} : Bool}>
+# within it, and at least osf words (the run's start: a run only appends)
+def HL(+os: List<&2, U32>, +L: Nat, +mb: U32, +osf: Nat) -> Data:
+  Sigma<&2, &2, {Nat.is_lt(Pk.lenn(os), 1n+Nat.add(L, U32.to_nat(mb))) == True{} : Bool}, _ => Sigma<&2, &2, {Nat.is_lt(U32.to_nat(mb), 1n+Pk.lenn(os)) == True{} : Bool}, _ => {Nat.is_lt(osf, 1n+Pk.lenn(os)) == True{} : Bool}>>
 
 # the history bound grown by m words (output and model alike)
-def HLG(+os: List<&2, U32>, +L: Nat, +mb: U32, +O1: List<&2, U32>, +L1: Nat, +m: Nat, +eo: {Pk.lenn(O1) == Nat.add(m, Pk.lenn(os)) : Nat}, +eL: {L1 == Nat.add(m, L) : Nat}, +h: HL(os, L, mb)) -> HL(O1, L1, mb):
+def HLG(+os: List<&2, U32>, +L: Nat, +mb: U32, +osf: Nat, +O1: List<&2, U32>, +L1: Nat, +m: Nat, +eo: {Pk.lenn(O1) == Nat.add(m, Pk.lenn(os)) : Nat}, +eL: {L1 == Nat.add(m, L) : Nat}, +h: HL(os, L, mb, osf)) -> HL(O1, L1, mb, osf):
   match h:
-    case (+h1, +h2):
-      +M = U32.to_nat(mb)
-      +s1 = Nt.add.le.r(m, Pk.lenn(os), Nat.add(L, M), h1)
-      +s2 = Nt.le.rwb(Nat.add(m, Pk.lenn(os)), Nat.add(m, Nat.add(L, M)), Nat.add(Nat.add(m, L), M), Equal.sym(Nat, Nat.add(Nat.add(m, L), M), Nat.add(m, Nat.add(L, M)), Arr.C4.Nat.add_assoc(m, L, M)), s1)
-      +s3 = Nt.le.rwb(Nat.add(m, Pk.lenn(os)), Nat.add(Nat.add(m, L), M), Nat.add(L1, M), Equal.cong(Nat, Nat, x => Nat.add(x, M), Nat.add(m, L), L1, Equal.sym(Nat, L1, Nat.add(m, L), eL)), s2)
-      +r1 = Nt.le.rw(Pk.lenn(O1), Nat.add(m, Pk.lenn(os)), Nat.add(L1, M), eo, s3)
-      +t1 = Nt.le.trans(M, Pk.lenn(os), Nat.add(m, Pk.lenn(os)), h2, Nt.le.addl(m, Pk.lenn(os)))
-      +r2 = Nt.le.rwb(M, Nat.add(m, Pk.lenn(os)), Pk.lenn(O1), Equal.sym(Nat, Pk.lenn(O1), Nat.add(m, Pk.lenn(os)), eo), t1)
-      (r1, r2)
+    case (+h1, +hr):
+      match hr:
+        case (+h2, +h3):
+          +M = U32.to_nat(mb)
+          +s1 = Nt.add.le.r(m, Pk.lenn(os), Nat.add(L, M), h1)
+          +s2 = Nt.le.rwb(Nat.add(m, Pk.lenn(os)), Nat.add(m, Nat.add(L, M)), Nat.add(Nat.add(m, L), M), Equal.sym(Nat, Nat.add(Nat.add(m, L), M), Nat.add(m, Nat.add(L, M)), Arr.C4.Nat.add_assoc(m, L, M)), s1)
+          +s3 = Nt.le.rwb(Nat.add(m, Pk.lenn(os)), Nat.add(Nat.add(m, L), M), Nat.add(L1, M), Equal.cong(Nat, Nat, x => Nat.add(x, M), Nat.add(m, L), L1, Equal.sym(Nat, L1, Nat.add(m, L), eL)), s2)
+          +r1 = Nt.le.rw(Pk.lenn(O1), Nat.add(m, Pk.lenn(os)), Nat.add(L1, M), eo, s3)
+          +t1 = Nt.le.trans(M, Pk.lenn(os), Nat.add(m, Pk.lenn(os)), h2, Nt.le.addl(m, Pk.lenn(os)))
+          +r2 = Nt.le.rwb(M, Nat.add(m, Pk.lenn(os)), Pk.lenn(O1), Equal.sym(Nat, Pk.lenn(O1), Nat.add(m, Pk.lenn(os)), eo), t1)
+          +t3 = Nt.le.trans(osf, Pk.lenn(os), Nat.add(m, Pk.lenn(os)), h3, Nt.le.addl(m, Pk.lenn(os)))
+          +r3 = Nt.le.rwb(osf, Nat.add(m, Pk.lenn(os)), Pk.lenn(O1), Equal.sym(Nat, Pk.lenn(O1), Nat.add(m, Pk.lenn(os)), eo), t3)
+          (r1, (r2, r3))
 
 # Small facts
 # -----------
@@ -376,7 +380,7 @@ def gen_sdm():
   O1 = "So.scp(" + M + ", os, Wp.win(z, I, N), P0)"
   Hn = "St.onto(Rd.seg(" + M + ", Wp.win(z, I, N), P0), S5r.Hc(L))"
   i = t.index("          +hL1 = Nt.le.rw(")
-  t = t[:i] + "          +hL1 = J.HLG(os, L, mb, " + O1 + ", Pk.lenn(" + Hn + "), " + M + ", eos, eL1, hL)" + t[t.index("\n", i):]
+  t = t[:i] + "          +hL1 = J.HLG(os, L, mb, osf, " + O1 + ", Pk.lenn(" + Hn + "), " + M + ", eos, eL1, hL)" + t[t.index("\n", i):]
   return head_m(t, "s5sd.bend")
 
 open("s5sdm.bend", "w").write(gen_sdm())
@@ -385,40 +389,48 @@ HUM_HELP = r"""# The member's history bound in a Huffman slice
 # ----------------------------------------------
 
 # the member's part of the window (its last |os| - mb words) within L
-def HLC(+os: List<&2, U32>, +L: Nat, +mb: U32, +h: J.HL(os, L, mb)) -> {Nat.is_lt(Pk.lenn(S5r.Hc(Nat.sub(Pk.lenn(os), U32.to_nat(mb)))), 1n+Pk.lenn(S5r.Hc(L))) == True{} : Bool}:
+def HLC(+os: List<&2, U32>, +L: Nat, +mb: U32, +osf: Nat, +h: J.HL(os, L, mb, osf)) -> {Nat.is_lt(Pk.lenn(S5r.Hc(Nat.sub(Pk.lenn(os), U32.to_nat(mb)))), 1n+Pk.lenn(S5r.Hc(L))) == True{} : Bool}:
   match h:
-    case (+h1, +h2):
-      +M = U32.to_nat(mb)
-      +X = Nat.sub(Pk.lenn(os), M)
-      +e1 = Z.add.sub(M, Pk.lenn(os), Nt.le.nlt(M, Pk.lenn(os), h2))
-      +a1 = Nt.le.rw(Nat.add(M, X), Pk.lenn(os), Nat.add(M, L), e1, Nt.le.rwb(Pk.lenn(os), Nat.add(L, M), Nat.add(M, L), Nt.add.comm(L, M), h1))
-      +a2 = Hdr.LECL(M, X, L, a1)
-      Nt.le.rw(Pk.lenn(S5r.Hc(X)), X, Pk.lenn(S5r.Hc(L)), Bk.HcL(X), Nt.le.rwb(X, L, Pk.lenn(S5r.Hc(L)), Equal.sym(Nat, Pk.lenn(S5r.Hc(L)), L, Bk.HcL(L)), a2))
+    case (+h1, +hr):
+      match hr:
+        case (+h2, +h3):
+          +M = U32.to_nat(mb)
+          +X = Nat.sub(Pk.lenn(os), M)
+          +e1 = Z.add.sub(M, Pk.lenn(os), Nt.le.nlt(M, Pk.lenn(os), h2))
+          +a1 = Nt.le.rw(Nat.add(M, X), Pk.lenn(os), Nat.add(M, L), e1, Nt.le.rwb(Pk.lenn(os), Nat.add(L, M), Nat.add(M, L), Nt.add.comm(L, M), h1))
+          +a2 = Hdr.LECL(M, X, L, a1)
+          Nt.le.rw(Pk.lenn(S5r.Hc(X)), X, Pk.lenn(S5r.Hc(L)), Bk.HcL(X), Nt.le.rwb(X, L, Pk.lenn(S5r.Hc(L)), Equal.sym(Nat, Pk.lenn(S5r.Hc(L)), L, Bk.HcL(L)), a2))
 
 # the window is the member's part after mb words (sf5c's G4F's Mo)
-def HMO(+os: List<&2, U32>, +L: Nat, +mb: U32, +h: J.HL(os, L, mb)) -> {Pk.lenn(os) == Nat.add(Pk.lenn(S5r.Hc(Nat.sub(Pk.lenn(os), U32.to_nat(mb)))), U32.to_nat(mb)) : Nat}:
+def HMO(+os: List<&2, U32>, +L: Nat, +mb: U32, +osf: Nat, +h: J.HL(os, L, mb, osf)) -> {Pk.lenn(os) == Nat.add(Pk.lenn(S5r.Hc(Nat.sub(Pk.lenn(os), U32.to_nat(mb)))), U32.to_nat(mb)) : Nat}:
   match h:
-    case (+h1, +h2):
-      +M = U32.to_nat(mb)
-      +X = Nat.sub(Pk.lenn(os), M)
-      +e1 = Z.add.sub(M, Pk.lenn(os), Nt.le.nlt(M, Pk.lenn(os), h2))
-      Equal.trans(Nat, Pk.lenn(os), Nat.add(X, M), Nat.add(Pk.lenn(S5r.Hc(X)), M), Equal.trans(Nat, Pk.lenn(os), Nat.add(M, X), Nat.add(X, M), Equal.sym(Nat, Nat.add(M, X), Pk.lenn(os), e1), Nt.add.comm(M, X)), Equal.cong(Nat, Nat, t => Nat.add(t, M), X, Pk.lenn(S5r.Hc(X)), Equal.sym(Nat, Pk.lenn(S5r.Hc(X)), X, Bk.HcL(X))))
+    case (+h1, +hr):
+      match hr:
+        case (+h2, +h3):
+          +M = U32.to_nat(mb)
+          +X = Nat.sub(Pk.lenn(os), M)
+          +e1 = Z.add.sub(M, Pk.lenn(os), Nt.le.nlt(M, Pk.lenn(os), h2))
+          Equal.trans(Nat, Pk.lenn(os), Nat.add(X, M), Nat.add(Pk.lenn(S5r.Hc(X)), M), Equal.trans(Nat, Pk.lenn(os), Nat.add(M, X), Nat.add(X, M), Equal.sym(Nat, Nat.add(M, X), Pk.lenn(os), e1), Nt.add.comm(M, X)), Equal.cong(Nat, Nat, t => Nat.add(t, M), X, Pk.lenn(S5r.Hc(X)), Equal.sym(Nat, Pk.lenn(S5r.Hc(X)), X, Bk.HcL(X))))
 
 # the history bound after a slice's tokens
-def HLT(+ts: List<&2, St.Tk>, +os: List<&2, U32>, +L: Nat, +mb: U32, +h: J.HL(os, L, mb)) -> J.HL(St.tsem(ts, os), Pk.lenn(St.tsem(ts, S5r.Hc(L))), mb):
+def HLT(+ts: List<&2, St.Tk>, +os: List<&2, U32>, +L: Nat, +mb: U32, +osf: Nat, +h: J.HL(os, L, mb, osf)) -> J.HL(St.tsem(ts, os), Pk.lenn(St.tsem(ts, S5r.Hc(L))), mb, osf):
   match h:
-    case (+h1, +h2):
-      +M = U32.to_nat(mb)
-      +LM = Nat.add(L, M)
-      +hA = Nt.le.rwb(Pk.lenn(os), LM, Pk.lenn(S5r.Hc(LM)), Equal.sym(Nat, Pk.lenn(S5r.Hc(LM)), LM, Bk.HcL(LM)), h1)
-      +t1 = S5h.TSEMM(ts, os, S5r.Hc(LM), hA)
-      +eH = Equal.trans(Nat, Pk.lenn(S5r.Hc(LM)), LM, Nat.add(Pk.lenn(S5r.Hc(L)), M), Bk.HcL(LM), Equal.cong(Nat, Nat, t => Nat.add(t, M), L, Pk.lenn(S5r.Hc(L)), Equal.sym(Nat, Pk.lenn(S5r.Hc(L)), L, Bk.HcL(L))))
-      +eA = Wme.tsem.add(ts, S5r.Hc(LM), S5r.Hc(L), M, eH)
-      +r1 = Nt.le.rwb(Pk.lenn(St.tsem(ts, os)), Pk.lenn(St.tsem(ts, S5r.Hc(LM))), Nat.add(Pk.lenn(St.tsem(ts, S5r.Hc(L))), M), eA, t1)
-      +eB = Wme.tsem.add(ts, os, [], Pk.lenn(os), {==})
-      +t2 = Nt.le.trans(M, Pk.lenn(os), Nat.add(Pk.lenn(St.tsem(ts, [])), Pk.lenn(os)), h2, Nt.le.addl(Pk.lenn(St.tsem(ts, [])), Pk.lenn(os)))
-      +r2 = Nt.le.rwb(M, Nat.add(Pk.lenn(St.tsem(ts, [])), Pk.lenn(os)), Pk.lenn(St.tsem(ts, os)), Equal.sym(Nat, Pk.lenn(St.tsem(ts, os)), Nat.add(Pk.lenn(St.tsem(ts, [])), Pk.lenn(os)), eB), t2)
-      (r1, r2)
+    case (+h1, +hr):
+      match hr:
+        case (+h2, +h3):
+          +M = U32.to_nat(mb)
+          +LM = Nat.add(L, M)
+          +hA = Nt.le.rwb(Pk.lenn(os), LM, Pk.lenn(S5r.Hc(LM)), Equal.sym(Nat, Pk.lenn(S5r.Hc(LM)), LM, Bk.HcL(LM)), h1)
+          +t1 = S5h.TSEMM(ts, os, S5r.Hc(LM), hA)
+          +eH = Equal.trans(Nat, Pk.lenn(S5r.Hc(LM)), LM, Nat.add(Pk.lenn(S5r.Hc(L)), M), Bk.HcL(LM), Equal.cong(Nat, Nat, t => Nat.add(t, M), L, Pk.lenn(S5r.Hc(L)), Equal.sym(Nat, Pk.lenn(S5r.Hc(L)), L, Bk.HcL(L))))
+          +eA = Wme.tsem.add(ts, S5r.Hc(LM), S5r.Hc(L), M, eH)
+          +r1 = Nt.le.rwb(Pk.lenn(St.tsem(ts, os)), Pk.lenn(St.tsem(ts, S5r.Hc(LM))), Nat.add(Pk.lenn(St.tsem(ts, S5r.Hc(L))), M), eA, t1)
+          +eB = Wme.tsem.add(ts, os, [], Pk.lenn(os), {==})
+          +t2 = Nt.le.trans(M, Pk.lenn(os), Nat.add(Pk.lenn(St.tsem(ts, [])), Pk.lenn(os)), h2, Nt.le.addl(Pk.lenn(St.tsem(ts, [])), Pk.lenn(os)))
+          +r2 = Nt.le.rwb(M, Nat.add(Pk.lenn(St.tsem(ts, [])), Pk.lenn(os)), Pk.lenn(St.tsem(ts, os)), Equal.sym(Nat, Pk.lenn(St.tsem(ts, os)), Nat.add(Pk.lenn(St.tsem(ts, [])), Pk.lenn(os)), eB), t2)
+          +t3 = Nt.le.trans(osf, Pk.lenn(os), Nat.add(Pk.lenn(St.tsem(ts, [])), Pk.lenn(os)), h3, Nt.le.addl(Pk.lenn(St.tsem(ts, [])), Pk.lenn(os)))
+          +r3 = Nt.le.rwb(osf, Nat.add(Pk.lenn(St.tsem(ts, [])), Pk.lenn(os)), Pk.lenn(St.tsem(ts, os)), Equal.sym(Nat, Pk.lenn(St.tsem(ts, os)), Nat.add(Pk.lenn(St.tsem(ts, [])), Pk.lenn(os)), eB), t3)
+          (r1, (r2, r3))
 
 """
 
@@ -531,14 +543,14 @@ def gen_hum():
   t = must(t, ", os, pos, os, Hb.rview(", ", os, pos, S5r.Hc(Nat.sub(Pk.lenn(os), U32.to_nat(mb))), Hb.rview(", 2)
   MO = "S5r.Hc(Nat.sub(Pk.lenn(os), U32.to_nat(mb)))"
   t = rw_calls(t, "Sf5c.G4F", lambda a: "Sf5c.G4F(" + ", ".join(a[:39] + [MO] + a[40:]) + ")")
-  t = must(t, "+hMl = Equal.sym(Nat, Nat.add(Pk.lenn(os), U32.to_nat(0)), Pk.lenn(os), Nt.add.comm(Pk.lenn(os), 0n))", "+hMl = HMO(os, L, mb, hL)")
+  t = must(t, "+hMl = Equal.sym(Nat, Nat.add(Pk.lenn(os), U32.to_nat(0)), Pk.lenn(os), Nt.add.comm(Pk.lenn(os), 0n))", "+hMl = HMO(os, L, mb, osf, hL)")
   t = must(t, "ht2, 0, e, Wh.kk(", "ht2, mb, e, Wh.kk(")
   # the history: the member's tokens valid against its part (sf5c's hm)
   t = must(t, "+hwt: {Wc.tswl(ts, l1, l2, os) == True{} : Bool}", "+hwt: {Wc.tswl(ts, l1, l2, os) == True{} : Bool}, +hmt: {Wc.tswl(ts, l1, l2, " + MO + ") == True{} : Bool}")
   t = must(t, "+hwt: {Hb.tsw(ts, l1, l2, os) == True{} : Bool}", "+hwt: {Hb.tsw(ts, l1, l2, os) == True{} : Bool}, +hmt: {Hb.tsw(ts, l1, l2, " + MO + ") == True{} : Bool}")
   t = must(t, ", ts, R, hvt, hwt, hxt, ", ", ts, R, hvt, hwt, hm, hxt, ")
-  t = must(t, "+hLc = Nt.le.rwb(Pk.lenn(os), L, Pk.lenn(S5r.Hc(L)), Equal.sym(Nat, Pk.lenn(S5r.Hc(L)), L, Bk.HcL(L)), hL)", "+hLc = HLC(os, L, mb, hL)")
-  t = must(t, "+hL1 = S5h.TSEMM(ts, os, S5r.Hc(L), hLc)", "+hL1 = HLT(ts, os, L, mb, hL)")
+  t = must(t, "+hLc = Nt.le.rwb(Pk.lenn(os), L, Pk.lenn(S5r.Hc(L)), Equal.sym(Nat, Pk.lenn(S5r.Hc(L)), L, Bk.HcL(L)), hL)", "+hLc = HLC(os, L, mb, osf, hL)")
+  t = must(t, "+hL1 = S5h.TSEMM(ts, os, S5r.Hc(L), hLc)", "+hL1 = HLT(ts, os, L, mb, osf, hL)")
   t = must(t, "S5h.TSLM(ts, l1, l2, os, S5r.Hc(L), hLc, hwt)", "S5h.TSLM(ts, l1, l2, " + MO + ", S5r.Hc(L), hLc, hmt)")
   t = must(t, "S5h.TSWM(ts, l1, l2, os, S5r.Hc(L), hLc, hwt)", "S5h.TSWM(ts, l1, l2, " + MO + ", S5r.Hc(L), hLc, hmt)")
   # the end exact (RTB.e, B16)

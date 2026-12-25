@@ -1816,6 +1816,16 @@ put the reader at e + 8 > N, where the header's magic fails or its body
 starts at q >= N (gx6 CH, gx5 OW) and QFAR applies. Gates: deflate 90 s,
 gzip-frame 123 s.
 
+The run's start length (xgs 13, gen_s5m.py, proof-only): the member
+twin's history bound is J.HL(os, L, mb, osf), with a third fact osf <= |os|,
+and every member-twin def takes +osf: Nat after +mb (MSOUND too). The
+frame needs it at a stop (rec): the reader's CRC start `from` is the run's
+first pos, and the next run's floor mem_floor(pos, mem_seen(seen, pos -
+from)) is at least this run's mem_floor(from, seen) only when from <= pos
+(else pos - from wraps and seen jumps to 32768): with osf := |os| at the
+run's start, HL's osf <= |os2| at the stop is that fact. HLG / HLT keep it
+(a run only appends). Gates: deflate 90 s, gzip-frame 122 s.
+
 ## Bounds (L8): why every fuel suffices
 
 - Blocks: a lazy level only checks a split once a block covers 10000 bytes
