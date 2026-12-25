@@ -46,14 +46,15 @@ V2P = (f"+vt: List<&2, Lrg.Vd>, +inb2: U32, +Sx: Nat, +hs: {{U32.to_nat((inb2 - 
        f"+hst: {{stop == (inb2 << 3n : U32) : U32}}, +hSN: {{Nat.is_lt(Sx, 1n+N) == True{{}} : Bool}}, +hr: {{Bool.or(eof, Bool.not(Nat.is_lt(N, Nat.add(Nat.add(3n, Sx), 1024n)))) == True{{}} : Bool}}, "
        f"+N2: Nat, +d2: Nat, +n2: U32, +eof2: Bool, +hN: {{Nat.is_lt(Nat.add(Sx, N2), N) == False{{}} : Bool}}, +he: Lv.EOK(eof, eof2, N, Sx, N2), +P2: Nat, +vv2: Nat, +stop2: U32, "
        f"+hy2: Lp.HY(d2, z, {I2}, N2, n2, eof2, e, lim, Q, P2, vv2, inb2, stop2), +hB: {{Nat.is_lt(Nat.add(4n+N2, Lcr2.obn(out, Wb, Q)), B) == True{{}} : Bool}}, +key: U32, "
-       f"+hyk: Lp.HY(d2, z, {I2}, N2, n2, eof2, e, lim, Q, P2, vv2, inb2, key), +pv: Lcr2.VR<z, e, lim, Q, ml, e0, Pv, Q6, e32, Lcr2.obn(out, Wb, Q), B, {I2}, N2, eof2, inb2, stop2, vt>, +h: Bool")
+       f"+hyk: Lp.HY(d2, z, {I2}, N2, n2, eof2, e, lim, Q, P2, vv2, inb2, key), +pv: Lcr2.VR<z, e, lim, Q, ml, e0, Pv, Q6, e32, Lcr2.obn(out, Wb, Q), B, False{{}}, {I2}, N2, eof2, inb2, stop2, vt>, +h: Bool")
 V2V = "vt, inb2, Sx, hs, hib, hst, hSN, hr, N2, d2, n2, eof2, hN, he, P2, vv2, stop2, hy2, hB, key, hyk, pv, h"
 # the hit view's facts FTN takes (lcr2's VX)
 SGK2 = f"C.spec_go(True{{}}, {A2}, k2, n2, inb2, eof2, stop2, vs2, ml, e0)"
-VFP = (f"+k2: U32, +vs2: U32, +ev: Lg1.EV<z, {I2}, N2, n2, d2, Q, lim, e0, ml, Pv, Q6>, +h6: {{Nat.is_lt(6n+d2, 32n) == True{{}} : Bool}}, "
+VFP = (f"+k2: U32, +vs2: U32, +ev: Lg1.EV<z, {I2}, N2, n2, d2, Q, C.pl_lim(e0), e0, ml, Pv, Q6>, +h6: {{Nat.is_lt(6n+d2, 32n) == True{{}} : Bool}}, "
        f"+hEdF: {{Nat.is_lt(Wr.ew(8n, False{{}}, N2), Lk.Bd(d2)) == True{{}} : Bool}}, +hV0: {{Nat.is_lt(Rd.e8(Nat.add(U32.to_nat(inb2), N2)), Arr.C4.Nat.up(e32, 1n)) == True{{}} : Bool}}, "
-       f"+hX0: {{Nat.is_lt(Rd.e8(U32.to_nat(inb2)), Arr.C4.Nat.up(e32, 1n)) == True{{}} : Bool}}, +hK2: {{Nat.is_lt(U32.to_nat(U32.shrn(k2, 3n)), N2) == True{{}} : Bool}}")
-VFV = "k2, vs2, ev, h6, hEdF, hV0, hX0, hK2"
+       f"+hX0: {{Nat.is_lt(Rd.e8(U32.to_nat(inb2)), Arr.C4.Nat.up(e32, 1n)) == True{{}} : Bool}}, +hK2: {{Nat.is_lt(U32.to_nat(U32.shrn(k2, 3n)), N2) == True{{}} : Bool}}, "
+       f"+hLL: {{U32.is_lt(lim, C.pl_lim(e0)) == False{{}} : Bool}}")
+VFV = "k2, vs2, ev, h6, hEdF, hV0, hX0, hK2, hLL"
 VDT = f"Con{{Lrg.Vd{{{I2}, N2, n2, d2, True{{}}, k2, inb2, eof2, stop2, vs2}}, vt}}"
 
 
@@ -78,7 +79,7 @@ VC = f"Lvr.VRC(z, e, lim, Q, ml, e0, Pv, Q6, e32, Lcr2.obn(out, Wb, Q), B, {I2},
 EQT = (f"Equal.sym(C.Cr, C.ch_round({CR}, fuel, lim, e), C.ch_hit(True{{}}, {C1}, {TLX}), Equal.trans(C.Cr, C.ch_round({CR}, fuel, lim, e), C.ch_hit(Lsw2.hitf({P1}, key), {C1}, {TLX}), C.ch_hit(True{{}}, {C1}, {TLX}), eg, "
        f"Equal.cong(Bool, C.Cr, bb => C.ch_hit(bb, {C1}, {TLX}), Lsw2.hitf({P1}, key), True{{}}, hh2)))")
 FTOWV = (f"x, K, hk, out, Wb, z, Q, lim, e0, ml, Pv, Q6, h1, e15, h15, hQ, p, hp, hp32, e32, h32e, e, fuel, {I2}, N2, n2, d2, eof2, inb2, stop2, key, k2, vs2, vt, P2, vv2, hy2, "
-         f"ev, h6, hEdF, hV0, hX0, hK2, {VC}, hsg2")
+         f"ev, h6, hEdF, hV0, hX0, hK2, {VC}, hLL, hsg2")
 
 
 def nest(names, body, ind, h="h"):
@@ -182,15 +183,15 @@ def RTS(s: C.Sx, {GP}, {GH}, {XP}, {V1P}, {V2P}, {VFP}, +hs2: {{{SGK2} == s : C.
 
 SGO = f"C.spec_go(ok2, {A2}, k2, n2, inb2, eof2, stop2, vs2, ml, e0)"
 VDO = f"Con{{Lrg.Vd{{{I2}, N2, n2, d2, ok2, k2, inb2, eof2, stop2, vs2}}, vt}}"
-VXT = f"Lcr2.OX(ok2, z, Q, lim, e0, ml, Pv, Q6, e32, {I2}, Sx, N2, n2, d2, k2, inb2)"
+VXT = f"Lcr2.OX(False{{}}, ok2, z, Q, lim, e0, ml, Pv, Q6, e32, {I2}, Sx, N2, n2, d2, k2, inb2)"
 w(f"""
 # the hit view runs spec_go (ok2): its VX facts
 def RTK(ok2: Bool, {GP}, {GH}, {XP}, {V1P}, {V2P}, +k2: U32, +vs2: U32, +hsg: Lcr2.SGE({SGO}, {A2}, n2, inb2, eof2, stop2, key), +hh: {{Lcr2.hitv({SGO}, {CW0}, base, lim, e) == True{{}} : Bool}}, +hfl: {{Lhf.hflv({SGO}, {CW0}, base, lim, e) == True{{}} : Bool}}, +vx: {VXT}) -> {RND(SGO, VDO)}:
   match ok2:
     case True{{}}:
       match vx:
-        case Lcr2.VX{{+hP1, +hX2, +hK2, +hE2, +hS2, +ev2, +h6, +hEd}}:
-          RTS({SGK2}, {GV}, {GHV}, {XV}, {V1V}, {V2V}, k2, vs2, ev2, h6, hEd, hE2, hX2, hK2, {{==}}, hsg, hh, hfl)
+        case Lcr2.VX{{+hP1, +hX2, +hK2, +hE2, +hS2, +ev2, +h6, +hEd, +hLL}}:
+          RTS({SGK2}, {GV}, {GHV}, {XV}, {V1V}, {V2V}, k2, vs2, ev2, h6, hEd, hE2, hX2, hK2, hLL, {{==}}, hsg, hh, hfl)
     case False{{}}:
       Nt.clash.ft({RND(SGO.replace('ok2', 'False{}'), VDO.replace('ok2', 'False{}'))}, hsg)
 """)

@@ -50,23 +50,40 @@ def M4(+a: Nat, +b: Nat, +c: Nat, +d: Nat) -> {Nat.add(Nat.add(a, b), Nat.add(c,
     Equal.trans(Nat, Nat.add(Nat.add(b, c), d), Nat.add(Nat.add(c, b), d), Nat.add(c, Nat.add(b, d)), Equal.cong(Nat, Nat, k => Nat.add(k, d), Nat.add(b, c), Nat.add(c, b), Arr.C4.Nat.add_comm(b, c)), Arr.C4.Nat.add_assoc(c, b, d)))),
   Equal.sym(Nat, Nat.add(Nat.add(a, c), Nat.add(b, d)), Nat.add(a, Nat.add(c, Nat.add(b, d))), Arr.C4.Nat.add_assoc(a, c, Nat.add(b, d)))))
 
+# 2^j <= 2^k for j <= k
+def P2LE(+j: Nat, +k: Nat, +h: {Nat.is_lt(j, 1n+k) == True{} : Bool}) -> {Nat.is_lt(Arr.AR.P2(j), 1n+Arr.AR.P2(k)) == True{} : Bool}:
+  match j k:
+    case 0n +k:
+      Arr.AR.p2.pos(k)
+    case 1n+(+j) 0n:
+      Nt.clash.ft({Nat.is_lt(Arr.AR.P2(1n+j), 1n+Arr.AR.P2(0n)) == True{} : Bool}, Equal.trans(Bool, False{}, Nat.is_lt(j, 0n), True{}, Equal.sym(Bool, Nat.is_lt(j, 0n), False{}, Nt.lt0(j)), h))
+    case 1n+(+j) 1n+(+k):
+      Nt.DM(Arr.AR.P2(j), Arr.AR.P2(k), P2LE(j, k, h))
+
+# Eb.ix0 at e < 32 (x < 2^e doubles in a U32 for e <= 31)
+def IX0W(+j: U32, +J: Nat, +eJ: {U32.to_nat(j) == J : Nat}, +e: Nat, +hJ: {Nat.is_lt(J, Arr.AR.P2(e)) == True{} : Bool}, +he: {Nat.is_lt(e, 32n) == True{} : Bool}) -> {U32.to_nat((j << 1n : U32)) == Nat.double(J) : Nat}:
+  +h31 = Nt.lt.le(Arr.AR.P2(e), J, Arr.AR.P2(31n), hJ, P2LE(e, 31n, he))
+  +hH = Equal.trans(Bool, Nat.is_lt(U32.to_nat(j), Arr.AR.H(32n)), Nat.is_lt(J, Arr.AR.P2(31n)), True{}, Equal.trans(Bool, Nat.is_lt(U32.to_nat(j), Arr.AR.H(32n)), Nat.is_lt(J, Arr.AR.H(32n)), Nat.is_lt(J, Arr.AR.P2(31n)), Equal.cong(Nat, Bool, z => Nat.is_lt(z, Arr.AR.H(32n)), U32.to_nat(j), J, eJ), Equal.cong(Nat, Bool, z => Nat.is_lt(J, z), Arr.AR.H(32n), Arr.AR.P2(31n), Arr.AR.Hp(31n))), h31)
+  +sh = Arr.AR.u32.shl(j, hH)
+  Equal.trans(Nat, U32.to_nat(U32.shl(j)), Nat.double(U32.to_nat(j)), Nat.double(J), sh, Equal.cong(Nat, Nat, z => Nat.double(z), U32.to_nat(j), J, eJ))
+
 # x << 3 = 8 x
-def SH3(+v: Nat, +hv: {Nat.is_lt(2n+v, 31n) == True{} : Bool}, +x: U32, +h: {Nat.is_lt(U32.to_nat(x), Arr.AR.P2(v)) == True{} : Bool}) -> {U32.to_nat((x << 3n : U32)) == Ta.d8(U32.to_nat(x)) : Nat}:
+def SH3(+v: Nat, +hv: {Nat.is_lt(2n+v, 32n) == True{} : Bool}, +x: U32, +h: {Nat.is_lt(U32.to_nat(x), Arr.AR.P2(v)) == True{} : Bool}) -> {U32.to_nat((x << 3n : U32)) == Ta.d8(U32.to_nat(x)) : Nat}:
   +X = U32.to_nat(x)
   +h1 = Equal.trans(Bool, Nat.is_lt(Nat.double(X), Arr.AR.P2(1n+v)), Nat.is_lt(X, Arr.AR.P2(v)), True{}, Arr.BP.dbl.lt(X, Arr.AR.P2(v)), h)
   +h2 = Equal.trans(Bool, Nat.is_lt(Nat.double(Nat.double(X)), Arr.AR.P2(2n+v)), Nat.is_lt(Nat.double(X), Arr.AR.P2(1n+v)), True{}, Arr.BP.dbl.lt(Nat.double(X), Arr.AR.P2(1n+v)), h1)
-  +e1 = Eb.ix0(x, X, {==}, v, h, Nt.lt.k(2n, v, 31n, hv))
-  +e2 = Eb.ix0((x << 1n : U32), Nat.double(X), e1, 1n+v, h1, Nt.lt.k(1n, 1n+v, 31n, hv))
-  Eb.ix0(((x << 1n : U32) << 1n : U32), Nat.double(Nat.double(X)), e2, 2n+v, h2, hv)
+  +e1 = Eb.ix0(x, X, {==}, v, h, Nt.lt.k(1n, v, 31n, hv))
+  +e2 = Eb.ix0((x << 1n : U32), Nat.double(X), e1, 1n+v, h1, hv)
+  IX0W(((x << 1n : U32) << 1n : U32), Nat.double(Nat.double(X)), e2, 2n+v, h2, hv)
 
 def PVL(+v: Nat, +k: Nat, +a: Nat, +h: {Nat.is_lt(a, Arr.AR.P2(v)) == True{} : Bool}, +hk: {Nat.is_lt(v, k) == True{} : Bool}) -> {Nat.is_lt(a, Arr.C4.Nat.up(k, 1n)) == True{} : Bool}:
   Arr.BP.lt.trans(a, Arr.AR.P2(v), Arr.C4.Nat.up(k, 1n), h, Arr.AR.p2.lt(v, k, hk))
 
-# a + b, and 8 (a + b), below 2^31
-def ADV2(+v: Nat, +hv: {Nat.is_lt(2n+v, 31n) == True{} : Bool}, +a: U32, +b: U32, +h: {Nat.is_lt(Nat.add(U32.to_nat(a), U32.to_nat(b)), Arr.AR.P2(v)) == True{} : Bool}) -> {U32.to_nat((a + b : U32)) == Nat.add(U32.to_nat(a), U32.to_nat(b)) : Nat}:
-  Arr.BP.U.add(a, b, PVL(v, 32n, Nat.add(U32.to_nat(a), U32.to_nat(b)), h, Nt.lt.succ(v, 31n, Nt.lt.k(2n, v, 31n, hv))))
+# a + b, and 8 (a + b), below 2^32
+def ADV2(+v: Nat, +hv: {Nat.is_lt(2n+v, 32n) == True{} : Bool}, +a: U32, +b: U32, +h: {Nat.is_lt(Nat.add(U32.to_nat(a), U32.to_nat(b)), Arr.AR.P2(v)) == True{} : Bool}) -> {U32.to_nat((a + b : U32)) == Nat.add(U32.to_nat(a), U32.to_nat(b)) : Nat}:
+  Arr.BP.U.add(a, b, PVL(v, 32n, Nat.add(U32.to_nat(a), U32.to_nat(b)), h, Nt.lt.k(2n, v, 32n, hv)))
 
-def ADV8(+v: Nat, +hv: {Nat.is_lt(2n+v, 31n) == True{} : Bool}, +a: U32, +b: U32, +c: U32, +hc: {c == (a + b : U32) : U32}, +h: {Nat.is_lt(Nat.add(U32.to_nat(a), U32.to_nat(b)), Arr.AR.P2(v)) == True{} : Bool}) -> {U32.to_nat((c << 3n : U32)) == Nat.add(Ta.d8(U32.to_nat(a)), Ta.d8(U32.to_nat(b))) : Nat}:
+def ADV8(+v: Nat, +hv: {Nat.is_lt(2n+v, 32n) == True{} : Bool}, +a: U32, +b: U32, +c: U32, +hc: {c == (a + b : U32) : U32}, +h: {Nat.is_lt(Nat.add(U32.to_nat(a), U32.to_nat(b)), Arr.AR.P2(v)) == True{} : Bool}) -> {U32.to_nat((c << 3n : U32)) == Nat.add(Ta.d8(U32.to_nat(a)), Ta.d8(U32.to_nat(b))) : Nat}:
   +ec = Equal.trans(Nat, U32.to_nat(c), U32.to_nat((a + b : U32)), Nat.add(U32.to_nat(a), U32.to_nat(b)), Equal.cong(U32, Nat, k => U32.to_nat(k), c, (a + b : U32), hc), ADV2(v, hv, a, b, h))
   Equal.trans(Nat, U32.to_nat((c << 3n : U32)), Ta.d8(U32.to_nat(c)), Nat.add(Ta.d8(U32.to_nat(a)), Ta.d8(U32.to_nat(b))), SH3(v, hv, c, Nt.lt.sub(U32.to_nat(c), Nat.add(U32.to_nat(a), U32.to_nat(b)), Arr.AR.P2(v), ec, h)),
     Equal.trans(Nat, Ta.d8(U32.to_nat(c)), Ta.d8(Nat.add(U32.to_nat(a), U32.to_nat(b))), Nat.add(Ta.d8(U32.to_nat(a)), Ta.d8(U32.to_nat(b))), Equal.cong(Nat, Nat, k => Ta.d8(k), U32.to_nat(c), Nat.add(U32.to_nat(a), U32.to_nat(b)), ec), Ta.d8.add(U32.to_nat(a), U32.to_nat(b))))
@@ -90,13 +107,13 @@ def SUBQ(+p8: U32, +b8: U32, +x8: U32, +bc: U32, +st: U32, +e3: {U32.to_nat(x8) 
   +es = Equal.trans(Nat, U32.to_nat(st), Nat.add(g, s), Nat.add(s, g), Equal.sym(Nat, Nat.add(g, s), U32.to_nat(st), fs), Arr.C4.Nat.add_comm(g, s))
   Lz.ule.of(st, (x8 - bc : U32), (%Equal.sym(Nat, U32.to_nat(st), Nat.add(s, g), es) : {Nat.is_lt(_, 1n+q) == True{} : Bool}; %Equal.sym(Nat, q, Nat.add(a, g), eq) : {Nat.is_lt(Nat.add(s, g), 1n+_) == True{} : Bool}; Nt.add.le.l(s, a, g, Lz.ule.nat((st - b8 : U32), (p8 - bc : U32), h))))
 
-def STOPQ3(+v: Nat, +hv: {Nat.is_lt(2n+v, 31n) == True{} : Bool}, +bp: U32, +base: U32, +hs: {Nat.is_lt(Nat.add(U32.to_nat(bp), U32.to_nat(base)), Arr.AR.P2(v)) == True{} : Bool}, +e1: {U32.to_nat((bp << 3n : U32)) == Ta.d8(U32.to_nat(bp)) : Nat}, +e2: {U32.to_nat((base << 3n : U32)) == Ta.d8(U32.to_nat(base)) : Nat}) -> {U32.to_nat(((bp + base) << 3n : U32)) == Nat.add(U32.to_nat((bp << 3n : U32)), U32.to_nat((base << 3n : U32))) : Nat}:
+def STOPQ3(+v: Nat, +hv: {Nat.is_lt(2n+v, 32n) == True{} : Bool}, +bp: U32, +base: U32, +hs: {Nat.is_lt(Nat.add(U32.to_nat(bp), U32.to_nat(base)), Arr.AR.P2(v)) == True{} : Bool}, +e1: {U32.to_nat((bp << 3n : U32)) == Ta.d8(U32.to_nat(bp)) : Nat}, +e2: {U32.to_nat((base << 3n : U32)) == Ta.d8(U32.to_nat(base)) : Nat}) -> {U32.to_nat(((bp + base) << 3n : U32)) == Nat.add(U32.to_nat((bp << 3n : U32)), U32.to_nat((base << 3n : U32))) : Nat}:
   %Equal.sym(Nat, U32.to_nat((bp << 3n : U32)), Ta.d8(U32.to_nat(bp)), e1) : {U32.to_nat(((bp + base) << 3n : U32)) == Nat.add(_, U32.to_nat((base << 3n : U32))) : Nat}
   %Equal.sym(Nat, U32.to_nat((base << 3n : U32)), Ta.d8(U32.to_nat(base)), e2) : {U32.to_nat(((bp + base) << 3n : U32)) == Nat.add(Ta.d8(U32.to_nat(bp)), _) : Nat}
   ADV8(v, hv, bp, base, (bp + base : U32), {==}, hs)
 
 # a stop and a boundary of the view, in the whole input
-def STOPQ(+v: Nat, +hv: {Nat.is_lt(2n+v, 31n) == True{} : Bool}, +bp: U32, +base: U32, +bc: U32, +stop: U32, +hs: {Nat.is_lt(Nat.add(U32.to_nat(bp), U32.to_nat(base)), Arr.AR.P2(v)) == True{} : Bool}, +hb: {Nat.is_lt(Ta.d8(U32.to_nat(bp)), U32.to_nat(bc)) == False{} : Bool}, +ht: {Nat.is_lt(U32.to_nat(stop), Ta.d8(U32.to_nat(base))) == False{} : Bool}, +h: {U32.is_le((stop - (base << 3n) : U32), ((bp << 3n) - bc : U32)) == True{} : Bool}) -> {U32.is_le(stop, (((bp + base) << 3n) - bc : U32)) == True{} : Bool}:
+def STOPQ(+v: Nat, +hv: {Nat.is_lt(2n+v, 32n) == True{} : Bool}, +bp: U32, +base: U32, +bc: U32, +stop: U32, +hs: {Nat.is_lt(Nat.add(U32.to_nat(bp), U32.to_nat(base)), Arr.AR.P2(v)) == True{} : Bool}, +hb: {Nat.is_lt(Ta.d8(U32.to_nat(bp)), U32.to_nat(bc)) == False{} : Bool}, +ht: {Nat.is_lt(U32.to_nat(stop), Ta.d8(U32.to_nat(base))) == False{} : Bool}, +h: {U32.is_le((stop - (base << 3n) : U32), ((bp << 3n) - bc : U32)) == True{} : Bool}) -> {U32.is_le(stop, (((bp + base) << 3n) - bc : U32)) == True{} : Bool}:
   +e1 = SH3(v, hv, bp, Nt.le.lt(U32.to_nat(bp), Nat.add(U32.to_nat(bp), U32.to_nat(base)), Arr.AR.P2(v), Nt.le.addr(U32.to_nat(bp), U32.to_nat(base)), hs))
   +e2 = SH3(v, hv, base, Nt.le.lt(U32.to_nat(base), Nat.add(U32.to_nat(bp), U32.to_nat(base)), Arr.AR.P2(v), Nt.le.addl(U32.to_nat(bp), U32.to_nat(base)), hs))
   SUBQ((bp << 3n : U32), (base << 3n : U32), ((bp + base) << 3n : U32), bc, stop, STOPQ3(v, hv, bp, base, hs, e1, e2),
@@ -515,7 +532,7 @@ def AF(+K: R4.Km, at: Rr.At, -zz: W.Wz, +from: U32, +crc: U32, +cnt: U32, +eof: 
 # or past the view
 
 def HY(+d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +eof: Bool, +e: Nat, +lim: U32, +Q: Nat, +P: Nat, +v: Nat, +base: U32, +stop: U32) -> Data:
-  Sigma<&2, &2, As2.ENV(8n, {==}, z, I, N, n, d, eof, e, lim, Q), _ => Sigma<&2, &2, Lr.CF(P, e, lim, Q), _ => Sigma<&2, &2, {Nat.is_lt(Nat.add(N, 15n), Lk.Bd(d)) == True{} : Bool}, _ => Sigma<&2, &2, {Nat.is_lt(Nat.add(N, 1536n), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}, _ => Sigma<&2, &2, {Nat.is_lt(Nat.add(N, 131072n), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}, _ => Sigma<&2, &2, {Nat.is_lt(2n+v, 31n) == True{} : Bool}, _ => Sigma<&2, &2, {Nat.is_lt(Nat.add(N, U32.to_nat(base)), Arr.AR.P2(v)) == True{} : Bool}, _ => {Nat.is_lt(U32.to_nat(stop), Ta.d8(U32.to_nat(base))) == False{} : Bool}>>>>>>>
+  Sigma<&2, &2, As2.ENV(8n, {==}, z, I, N, n, d, eof, e, lim, Q), _ => Sigma<&2, &2, Lr.CF(P, e, lim, Q), _ => Sigma<&2, &2, {Nat.is_lt(Nat.add(N, 15n), Lk.Bd(d)) == True{} : Bool}, _ => Sigma<&2, &2, {Nat.is_lt(Nat.add(N, 1536n), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}, _ => Sigma<&2, &2, {Nat.is_lt(Nat.add(N, 131072n), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}, _ => Sigma<&2, &2, {Nat.is_lt(2n+v, 32n) == True{} : Bool}, _ => Sigma<&2, &2, {Nat.is_lt(Nat.add(N, U32.to_nat(base)), Arr.AR.P2(v)) == True{} : Bool}, _ => {Nat.is_lt(U32.to_nat(stop), Ta.d8(U32.to_nat(base))) == False{} : Bool}>>>>>>>
 
 def HY.env(+d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +eof: Bool, +e: Nat, +lim: U32, +Q: Nat, +P: Nat, +v: Nat, +base: U32, +stop: U32, +x: HY(d, z, I, N, n, eof, e, lim, Q, P, v, base, stop)) -> As2.ENV(8n, {==}, z, I, N, n, d, eof, e, lim, Q):
   match x:
@@ -562,7 +579,7 @@ def HY.hK(+d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +eof: Bool, +e:
                     case (+a4, +b4):
                       a4
 
-def HY.hv(+d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +eof: Bool, +e: Nat, +lim: U32, +Q: Nat, +P: Nat, +v: Nat, +base: U32, +stop: U32, +x: HY(d, z, I, N, n, eof, e, lim, Q, P, v, base, stop)) -> {Nat.is_lt(2n+v, 31n) == True{} : Bool}:
+def HY.hv(+d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +eof: Bool, +e: Nat, +lim: U32, +Q: Nat, +P: Nat, +v: Nat, +base: U32, +stop: U32, +x: HY(d, z, I, N, n, eof, e, lim, Q, P, v, base, stop)) -> {Nat.is_lt(2n+v, 32n) == True{} : Bool}:
   match x:
     case (+a0, +b0):
       match b0:
@@ -776,7 +793,7 @@ def ZE(+K: R4.Km, at: Rr.At, -zz: W.Wz, +from: U32, +crc: U32, +cnt: U32, +eof: 
 
 # a boundary at or past the view's stop: the chain stands at or past the
 # input's, or before its view
-def DNK(k: Bool, -a: Array<U32>, +bp: U32, +n: U32, +buf: U32, +bc: U32, -o: Array<U32>, +pos: U32, -ph: W.Ph, +last: Bool, +crc: U32, +cnt: U32, +total: U32, +from: U32, -eofr: Bool, +em: U32, -oc: List<&1, C.Oc>, +base: U32, +N: Nat, +v: Nat, +hv: {Nat.is_lt(2n+v, 31n) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(N, U32.to_nat(base)), Arr.AR.P2(v)) == True{} : Bool}, +stop: U32, +ht: {Nat.is_lt(U32.to_nat(stop), Ta.d8(U32.to_nat(base))) == False{} : Bool}, +hN: {Nat.is_lt(U32.to_nat(bp), 1n+N) == True{} : Bool},
+def DNK(k: Bool, -a: Array<U32>, +bp: U32, +n: U32, +buf: U32, +bc: U32, -o: Array<U32>, +pos: U32, -ph: W.Ph, +last: Bool, +crc: U32, +cnt: U32, +total: U32, +from: U32, -eofr: Bool, +em: U32, -oc: List<&1, C.Oc>, +base: U32, +N: Nat, +v: Nat, +hv: {Nat.is_lt(2n+v, 32n) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(N, U32.to_nat(base)), Arr.AR.P2(v)) == True{} : Bool}, +stop: U32, +ht: {Nat.is_lt(U32.to_nat(stop), Ta.d8(U32.to_nat(base))) == False{} : Bool}, +hN: {Nat.is_lt(U32.to_nat(bp), 1n+N) == True{} : Bool},
     +h: {Bool.and(Bool.not(last), U32.is_le((stop - (base << 3n) : U32), ((bp << 3n) - bc : U32))) == True{} : Bool}, +ek: {Nat.is_lt(Ta.d8(U32.to_nat(bp)), U32.to_nat(bc)) == k : Bool}) -> {Bool.or(Bool.and(Bool.not(last), U32.is_le(stop, (((bp + base) << 3n) - bc : U32))), Nat.is_lt(Ta.d8(U32.to_nat(bp)), U32.to_nat(bc))) == True{} : Bool}:
   match k:
     case True{}:
@@ -786,7 +803,7 @@ def DNK(k: Bool, -a: Array<U32>, +bp: U32, +n: U32, +buf: U32, +bc: U32, -o: Arr
       Cs2.ORE(Bool.and(Bool.not(last), U32.is_le(stop, (((bp + base) << 3n) - bc : U32))), Nat.is_lt(Ta.d8(U32.to_nat(bp)), U32.to_nat(bc)), Arr.BP.and.mk(Bool.not(last), U32.is_le(stop, (((bp + base) << 3n) - bc : U32)), Arr.BP.and.l(Bool.not(last), U32.is_le((stop - (base << 3n) : U32), ((bp << 3n) - bc : U32)), h),
         STOPQ(v, hv, bp, base, bc, stop, Nt.le.lt(Nat.add(U32.to_nat(bp), U32.to_nat(base)), Nat.add(N, U32.to_nat(base)), Arr.AR.P2(v), Nt.add.le.l(U32.to_nat(bp), N, U32.to_nat(base), hN), hB), ek, ht, Arr.BP.and.r(Bool.not(last), U32.is_le((stop - (base << 3n) : U32), ((bp << 3n) - bc : U32)), h))))
 
-def DNB(at: Rr.At, ph: W.Ph, -a: Array<U32>, +bp: U32, +n: U32, +buf: U32, +bc: U32, -o: Array<U32>, +pos: U32, +last: Bool, +crc: U32, +cnt: U32, +total: U32, +from: U32, -eofr: Bool, +em: U32, -oc: List<&1, C.Oc>, +base: U32, +N: Nat, +v: Nat, +hv: {Nat.is_lt(2n+v, 31n) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(N, U32.to_nat(base)), Arr.AR.P2(v)) == True{} : Bool}, +stop: U32, +ht: {Nat.is_lt(U32.to_nat(stop), Ta.d8(U32.to_nat(base))) == False{} : Bool}, hf: ATF(at, W.Wz{D.Br{a, bp, n, buf, bc}, o, pos, ph, last}, (stop - (base << 3n) : U32), N), +h: {Sm.atb(W.Wz{D.Br{a, bp, n, buf, bc}, o, pos, ph, last}, (stop - (base << 3n) : U32)) == True{} : Bool}) -> {Bool.or(dn(C.place(C.Ch{Rr.Rd{W.Wz{D.Br{a, bp, n, buf, bc}, o, pos, ph, last}, crc, cnt, total, from, at, eofr, Rr.RGo{}}, em, oc}, base), stop), stk(C.Ch{Rr.Rd{W.Wz{D.Br{a, bp, n, buf, bc}, o, pos, ph, last}, crc, cnt, total, from, at, eofr, Rr.RGo{}}, em, oc})) == True{} : Bool}:
+def DNB(at: Rr.At, ph: W.Ph, -a: Array<U32>, +bp: U32, +n: U32, +buf: U32, +bc: U32, -o: Array<U32>, +pos: U32, +last: Bool, +crc: U32, +cnt: U32, +total: U32, +from: U32, -eofr: Bool, +em: U32, -oc: List<&1, C.Oc>, +base: U32, +N: Nat, +v: Nat, +hv: {Nat.is_lt(2n+v, 32n) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(N, U32.to_nat(base)), Arr.AR.P2(v)) == True{} : Bool}, +stop: U32, +ht: {Nat.is_lt(U32.to_nat(stop), Ta.d8(U32.to_nat(base))) == False{} : Bool}, hf: ATF(at, W.Wz{D.Br{a, bp, n, buf, bc}, o, pos, ph, last}, (stop - (base << 3n) : U32), N), +h: {Sm.atb(W.Wz{D.Br{a, bp, n, buf, bc}, o, pos, ph, last}, (stop - (base << 3n) : U32)) == True{} : Bool}) -> {Bool.or(dn(C.place(C.Ch{Rr.Rd{W.Wz{D.Br{a, bp, n, buf, bc}, o, pos, ph, last}, crc, cnt, total, from, at, eofr, Rr.RGo{}}, em, oc}, base), stop), stk(C.Ch{Rr.Rd{W.Wz{D.Br{a, bp, n, buf, bc}, o, pos, ph, last}, crc, cnt, total, from, at, eofr, Rr.RGo{}}, em, oc})) == True{} : Bool}:
   match at:
     case Rr.AMem{+seen}:
       match ph:
@@ -864,14 +881,14 @@ def OGL(-a: Array<U32>, +bp: U32, +n1: U32, +buf: U32, +bc: U32, -o: Array<U32>,
   PROG(Nat.is_lt(m2, m), Nat.is_eq(m2, m), Nat.is_lt(U32.to_nat(lim), Nat.add(U32.to_nat(pos), 258n)), t, Bool.or(dn(C.place(C.Ch{Rr.Rd{W.Wz{D.Br{a, bp, n1, buf, bc}, o, pos, ph, last}, crc, cnt, total, from, at, eofr, Rr.RGo{}}, em, oc}, base), stop), stk(C.Ch{Rr.Rd{W.Wz{D.Br{a, bp, n1, buf, bc}, o, pos, ph, last}, crc, cnt, total, from, at, eofr, Rr.RGo{}}, em, oc})), m, m2, L, U32.to_nat(pos), G, U32.to_nat(from0), U32.to_nat(lim), P, eL, hP, Lr.CF.hL(P, e, lim, Q, HY.cf(d, z, I, N, n, eof, e, lim, Q, P, v, base, stop, hy)), hp, {==}, {==}, {==}, eph,
     (%eat : {Bool.or(Nat.is_lt(m2, m), Bool.and(Nat.is_eq(m2, m), Bool.or(Nat.is_lt(U32.to_nat(lim), Nat.add(U32.to_nat(pos), 258n)), _))) == True{} : Bool}; %efp : {Bool.or(Nat.is_lt(m2, m), Bool.and(Nat.is_eq(m2, m), Bool.or(Nat.is_lt(U32.to_nat(lim), Nat.add(U32.to_nat(_), 258n)), Sm.atb(W.Wz{D.Br{a, bp, n1, buf, bc}, o, pos, ph, last}, (stop - (base << 3n) : U32))))) == True{} : Bool}; g))
 
-def ATB(t: Bool, at: Rr.At, ph: W.Ph, -a: Array<U32>, +bp: U32, +n: U32, +buf: U32, +bc: U32, -o: Array<U32>, +pos: U32, +last: Bool, +crc: U32, +cnt: U32, +total: U32, +from: U32, -eofr: Bool, +em: U32, -oc: List<&1, C.Oc>, +N: Nat, +v: Nat, +base: U32, +hv: {Nat.is_lt(2n+v, 31n) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(N, U32.to_nat(base)), Arr.AR.P2(v)) == True{} : Bool}, +stop: U32, +ht: {Nat.is_lt(U32.to_nat(stop), Ta.d8(U32.to_nat(base))) == False{} : Bool}, hf: ATF(at, W.Wz{D.Br{a, bp, n, buf, bc}, o, pos, ph, last}, (stop - (base << 3n) : U32), N), +et: {Sm.atb(W.Wz{D.Br{a, bp, n, buf, bc}, o, pos, ph, last}, (stop - (base << 3n) : U32)) == t : Bool}) -> {Bool.or(Bool.not(t), Bool.or(dn(C.place(C.Ch{Rr.Rd{W.Wz{D.Br{a, bp, n, buf, bc}, o, pos, ph, last}, crc, cnt, total, from, at, eofr, Rr.RGo{}}, em, oc}, base), stop), stk(C.Ch{Rr.Rd{W.Wz{D.Br{a, bp, n, buf, bc}, o, pos, ph, last}, crc, cnt, total, from, at, eofr, Rr.RGo{}}, em, oc}))) == True{} : Bool}:
+def ATB(t: Bool, at: Rr.At, ph: W.Ph, -a: Array<U32>, +bp: U32, +n: U32, +buf: U32, +bc: U32, -o: Array<U32>, +pos: U32, +last: Bool, +crc: U32, +cnt: U32, +total: U32, +from: U32, -eofr: Bool, +em: U32, -oc: List<&1, C.Oc>, +N: Nat, +v: Nat, +base: U32, +hv: {Nat.is_lt(2n+v, 32n) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(N, U32.to_nat(base)), Arr.AR.P2(v)) == True{} : Bool}, +stop: U32, +ht: {Nat.is_lt(U32.to_nat(stop), Ta.d8(U32.to_nat(base))) == False{} : Bool}, hf: ATF(at, W.Wz{D.Br{a, bp, n, buf, bc}, o, pos, ph, last}, (stop - (base << 3n) : U32), N), +et: {Sm.atb(W.Wz{D.Br{a, bp, n, buf, bc}, o, pos, ph, last}, (stop - (base << 3n) : U32)) == t : Bool}) -> {Bool.or(Bool.not(t), Bool.or(dn(C.place(C.Ch{Rr.Rd{W.Wz{D.Br{a, bp, n, buf, bc}, o, pos, ph, last}, crc, cnt, total, from, at, eofr, Rr.RGo{}}, em, oc}, base), stop), stk(C.Ch{Rr.Rd{W.Wz{D.Br{a, bp, n, buf, bc}, o, pos, ph, last}, crc, cnt, total, from, at, eofr, Rr.RGo{}}, em, oc}))) == True{} : Bool}:
   match t:
     case True{}:
       DNB(at, ph, a, bp, n, buf, bc, o, pos, last, crc, cnt, total, from, eofr, em, oc, base, N, v, hv, hB, stop, ht, hf, et)
     case False{}:
       {==}
 
-def ATC(at: Rr.At, ph: W.Ph, -a: Array<U32>, +bp: U32, +n: U32, +buf: U32, +bc: U32, -o: Array<U32>, +pos: U32, +last: Bool, +crc: U32, +cnt: U32, +total: U32, +from: U32, -eofr: Bool, +em: U32, -oc: List<&1, C.Oc>, +N: Nat, +v: Nat, +base: U32, +hv: {Nat.is_lt(2n+v, 31n) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(N, U32.to_nat(base)), Arr.AR.P2(v)) == True{} : Bool}, +stop: U32, +ht: {Nat.is_lt(U32.to_nat(stop), Ta.d8(U32.to_nat(base))) == False{} : Bool}, hf: ATF(at, W.Wz{D.Br{a, bp, n, buf, bc}, o, pos, ph, last}, (stop - (base << 3n) : U32), N)) -> Sigma<&2, &2, Bool, t => Sigma<&2, &2, {Sm.atb(W.Wz{D.Br{a, bp, n, buf, bc}, o, pos, ph, last}, (stop - (base << 3n) : U32)) == t : Bool}, _ => {Bool.or(Bool.not(t), Bool.or(dn(C.place(C.Ch{Rr.Rd{W.Wz{D.Br{a, bp, n, buf, bc}, o, pos, ph, last}, crc, cnt, total, from, at, eofr, Rr.RGo{}}, em, oc}, base), stop), stk(C.Ch{Rr.Rd{W.Wz{D.Br{a, bp, n, buf, bc}, o, pos, ph, last}, crc, cnt, total, from, at, eofr, Rr.RGo{}}, em, oc}))) == True{} : Bool}>>:
+def ATC(at: Rr.At, ph: W.Ph, -a: Array<U32>, +bp: U32, +n: U32, +buf: U32, +bc: U32, -o: Array<U32>, +pos: U32, +last: Bool, +crc: U32, +cnt: U32, +total: U32, +from: U32, -eofr: Bool, +em: U32, -oc: List<&1, C.Oc>, +N: Nat, +v: Nat, +base: U32, +hv: {Nat.is_lt(2n+v, 32n) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(N, U32.to_nat(base)), Arr.AR.P2(v)) == True{} : Bool}, +stop: U32, +ht: {Nat.is_lt(U32.to_nat(stop), Ta.d8(U32.to_nat(base))) == False{} : Bool}, hf: ATF(at, W.Wz{D.Br{a, bp, n, buf, bc}, o, pos, ph, last}, (stop - (base << 3n) : U32), N)) -> Sigma<&2, &2, Bool, t => Sigma<&2, &2, {Sm.atb(W.Wz{D.Br{a, bp, n, buf, bc}, o, pos, ph, last}, (stop - (base << 3n) : U32)) == t : Bool}, _ => {Bool.or(Bool.not(t), Bool.or(dn(C.place(C.Ch{Rr.Rd{W.Wz{D.Br{a, bp, n, buf, bc}, o, pos, ph, last}, crc, cnt, total, from, at, eofr, Rr.RGo{}}, em, oc}, base), stop), stk(C.Ch{Rr.Rd{W.Wz{D.Br{a, bp, n, buf, bc}, o, pos, ph, last}, crc, cnt, total, from, at, eofr, Rr.RGo{}}, em, oc}))) == True{} : Bool}>>:
   match at:
     case Rr.AMem{+seen}:
       match ph:

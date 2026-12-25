@@ -121,7 +121,7 @@ def D8M(+a: Nat, +b: Nat, +h: {Nat.is_lt(a, 1n+b) == True{} : Bool}) -> {Nat.is_
 """)
 
 w("""# live: the stop 8 inb at or before the boundary 8 (bp + base) - bc
-def ARG(+v: Nat, +hv: {Nat.is_lt(2n+v, 31n) == True{} : Bool}, +bp: U32, +base: U32, +bc: U32, +inb: U32, +Sx: Nat, +N: Nat, +hBp: {Nat.is_lt(U32.to_nat(bp), 1n+N) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(N, U32.to_nat(base)), Arr.AR.P2(v)) == True{} : Bool}, +hsk: {Nat.is_lt(Ta.d8(U32.to_nat(bp)), U32.to_nat(bc)) == False{} : Bool}, +hib: {Nat.is_lt(U32.to_nat(inb), U32.to_nat(base)) == False{} : Bool}, +hs: {U32.to_nat((inb - base : U32)) == Sx : Nat}, +hSN: {Nat.is_lt(Sx, 1n+N) == True{} : Bool}, +hle: {U32.is_le((inb << 3n : U32), %(Q)s) == True{} : Bool}) -> %(G0)s:
+def ARG(+v: Nat, +hv: {Nat.is_lt(2n+v, 32n) == True{} : Bool}, +bp: U32, +base: U32, +bc: U32, +inb: U32, +Sx: Nat, +N: Nat, +hBp: {Nat.is_lt(U32.to_nat(bp), 1n+N) == True{} : Bool}, +hB: {Nat.is_lt(Nat.add(N, U32.to_nat(base)), Arr.AR.P2(v)) == True{} : Bool}, +hsk: {Nat.is_lt(Ta.d8(U32.to_nat(bp)), U32.to_nat(bc)) == False{} : Bool}, +hib: {Nat.is_lt(U32.to_nat(inb), U32.to_nat(base)) == False{} : Bool}, +hs: {U32.to_nat((inb - base : U32)) == Sx : Nat}, +hSN: {Nat.is_lt(Sx, 1n+N) == True{} : Bool}, +hle: {U32.is_le((inb << 3n : U32), %(Q)s) == True{} : Bool}) -> %(G0)s:
   +g = U32.to_nat(base)
   +B = Ta.d8(U32.to_nat(bp))
   +c = U32.to_nat(bc)

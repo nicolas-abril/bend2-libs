@@ -44,6 +44,10 @@ EXTRA = ["+hz0: {U32.to_nat((0 - (INB - base : U32) : U32)) == 0n : Nat}", "+hwb
          "+hch0: R4.CH(K, True{}, List.drop(&2, U32, z, Nat.add(I, Sx)), out)"]
 EXN = ["hz0", "hwb0", "hch0"]
 HASX = {n for (_, n) in TF + T1 if n != "ROUNDZ"}
+# copies whose hit view's VX is the first view's (lcr2's VR at an index hd:
+# VX's hP1 is or(hd, 0 < Sx)): their OX at a new first parameter hd
+HDN = {"RTK"}
+OXF = "Lcr2.OX(False{}, "
 START = "sch(e)"
 
 def read(f):
@@ -167,7 +171,7 @@ def fix_calls(text):
         pc = close_paren(text, po)
         args = split_top(text[po + 1:pc])
         assert len(args) == len(PARAMS[n]), (n, len(args), len(PARAMS[n]))
-        keep = [fix_calls(a) for k, a in enumerate(args) if k not in DROPS[n]] + (EXN if n in HASX else [])
+        keep = (["hd"] if n in HDN else []) + [fix_calls(a) for k, a in enumerate(args) if k not in DROPS[n]] + (EXN if n in HASX else [])
         out += text[i:m.start()] + CNAME[n] + "(" + ", ".join(keep) + ")"
         i = pc + 1
 
@@ -179,9 +183,12 @@ def tsub(s, n):
 def copy(f, n):
     hdr, body = DEFS[f][n]
     hdr = hdr.replace("\n", " ")
+    if n in HDN:
+        assert hdr.count(OXF) == 1, n
+        hdr = hdr.replace(OXF, "Lcr2.OX(hd, ")
     sub = lambda s: tsub(s.replace("Lcw2.chw(w, d, z, I, N, n, e)", START).replace("chw(w, d, z, I, N, n, e)", START), n)
     name, ps, ret = hdr_split(sub(hdr))
-    ps2 = [p for k, p in enumerate(ps) if k not in DROPS[n]]
+    ps2 = (["-hd: Bool"] if n in HDN else []) + [p for k, p in enumerate(ps) if k not in DROPS[n]]
     if n in HASX:
         inb = "inb" if "inb" in PARAMS[n] else "inb2"
         ps2 += [x.replace("INB", inb) for x in EXTRA]
@@ -240,7 +247,7 @@ SWV = "SWS(K, d2, z, Nat.add(I, Sx), N2, n2, eof2, e, lim, Q, out, (inb - base :
 
 def call(n, m):
     # a call of copy n, its kept parameters given by name (m: overrides)
-    ks = [p for k, p in enumerate(PARAMS[n]) if k not in DROPS[n]] + (EXN if n in HASX else [])
+    ks = (["hd"] if n in HDN else []) + [p for k, p in enumerate(PARAMS[n]) if k not in DROPS[n]] + (EXN if n in HASX else [])
     return CNAME[n] + "(" + ", ".join(m.get(p, p) for p in ks) + ")"
 
 FBODY = {
@@ -326,8 +333,9 @@ HWB = "+hwb0: Lr.OUP(0n, [], out, [], Wb)"
 OUT2 = "List.append(&2, U32, Lk.rev_onto(J, []), out)"
 WB2 = "Lk.lapp(Wb, J)"
 
-def VRT(vs, I="I0", N="N0", eof="eof0", base="base", stop="stop0"):
-    return f"Lcr2.VR<z, e, lim, Q, ml, e0, Pv, Q6, e32, Lcr2.obn(out, Wb, Q), B, {I}, {N}, {eof}, {base}, {stop}, {vs}>"
+def VRT(vs, I="I0", N="N0", eof="eof0", base="base", stop="stop0", hd="False{}"):
+    # hd: the views' head is the first view (lcr2's VR index)
+    return f"Lcr2.VR<z, e, lim, Q, ml, e0, Pv, Q6, e32, Lcr2.obn(out, Wb, Q), B, {hd}, {I}, {N}, {eof}, {base}, {stop}, {vs}>"
 
 def FVT(vs):
     return f"FV({vs}, base, K, z, out)"
@@ -371,7 +379,7 @@ def RGJ(h):
     hsg = f"(%hvd : Lcr2.SGE(Lrg.vsx(z, _, ml, e0), {AV0}, n2, inb2, eof2, stop2, key); hsg)"
     vr1 = (f"Lcr2.RG{{{VD}, vt, {{==}}, inb2, Sx, hs, hib, hst, hSN, hr, N2, d2, n2, eof2, hN, he, P2, vv2, stop2, hy2, hB, key, hyk, "
            f"{hsg}, pv, ok2, k2, vs2, {{==}}, vx}}")
-    return (f"FRG(Lcr2.hitv({SV}, sch(e), base, lim, e), Lhf.hflv({SV}, sch(e), base, lim, e), {A0}, {V0A}, {h}, vt, inb2, Sx, N2, d2, n2, eof2, "
+    return (f"FRG(Lcr2.hitv({SV}, sch(e), base, lim, e), Lhf.hflv({SV}, sch(e), base, lim, e), {A0}, {V0A}, hd, {h}, vt, inb2, Sx, N2, d2, n2, eof2, "
             f"P2, vv2, stop2, hy2, hB, key, hyk, pv, ok2, k2, vs2, vx, {hsg}, {FVX('FVP', VDF)}, hwb0, {FVX('FVC', VDF)}, {vr1}, {{==}}, {{==}})")
 
 def part2():
@@ -419,12 +427,12 @@ def SEL(+t: List<&2, Lrg.Vd>, +base: U32, +K: R4.Km, +z: List<&2, U32>, +out: Li
 
 # A hit view's round from the start (b: a hit, f: its flag): RXJ over
 # ROUNDG0 / ROUNDHF0, or HTF over RTK0's FTO (with the view record vr1)
-def FRG(+b: Bool, +f: Bool, {P0}, {V0P}, +h: Bool, +vt: List<&2, Lrg.Vd>, +inb2: U32, +Sx: Nat, +N2: Nat, +d2: Nat, +n2: U32, +eof2: Bool, +P2: Nat, +vv2: Nat, +stop2: U32,
+def FRG(+b: Bool, +f: Bool, {P0}, {V0P}, -hd: Bool, +h: Bool, +vt: List<&2, Lrg.Vd>, +inb2: U32, +Sx: Nat, +N2: Nat, +d2: Nat, +n2: U32, +eof2: Bool, +P2: Nat, +vv2: Nat, +stop2: U32,
     +hy2: Lp.HY(d2, z, Nat.add(I0, Sx), N2, n2, eof2, e, lim, Q, P2, vv2, inb2, stop2), +hB: {{Nat.is_lt(Nat.add(4n+N2, Lcr2.obn(out, Wb, Q)), B) == True{{}} : Bool}}, +key: U32,
     +hyk: Lp.HY(d2, z, Nat.add(I0, Sx), N2, n2, eof2, e, lim, Q, P2, vv2, inb2, key), +pv: {VRT("vt", "Nat.add(I0, Sx)", "N2", "eof2", "inb2", "stop2")}, +ok2: Bool, +k2: U32, +vs2: U32,
-    +vx: Lcr2.OX(ok2, z, Q, lim, e0, ml, Pv, Q6, e32, Nat.add(I0, Sx), Sx, N2, n2, d2, k2, inb2), +hsg: Lcr2.SGE({SV}, {AV0}, n2, inb2, eof2, stop2, key),
+    +vx: Lcr2.OX(hd, ok2, z, Q, lim, e0, ml, Pv, Q6, e32, Nat.add(I0, Sx), Sx, N2, n2, d2, k2, inb2), +hsg: Lcr2.SGE({SV}, {AV0}, n2, inb2, eof2, stop2, key),
     +hz0: {{U32.to_nat((0 - (inb2 - base : U32) : U32)) == 0n : Nat}}, {HWB}, +hch0: R4.CH(K, True{{}}, List.drop(&2, U32, z, Nat.add(I0, Sx)), out),
-    +vr1: {VRT("Con{" + VD + ", vt}")}, +hb: {{Lcr2.hitv({SV}, sch(e), base, lim, e) == b : Bool}}, +hf: {{Lhf.hflv({SV}, sch(e), base, lim, e) == f : Bool}})
+    +vr1: {VRT("Con{" + VD + ", vt}", hd="hd")}, +hb: {{Lcr2.hitv({SV}, sch(e), base, lim, e) == b : Bool}}, +hf: {{Lhf.hflv({SV}, sch(e), base, lim, e) == f : Bool}})
     -> {RRJT(CRS("Con{" + VD + ", vt}", "h"), "Lcr2.mesv(B, Con{" + VD + ", vt})")}:
   match b:
     case False{{}}:
@@ -434,29 +442,29 @@ def FRG(+b: Bool, +f: Bool, {P0}, {V0P}, +h: Bool, +vt: List<&2, Lrg.Vd>, +inb2:
         case False{{}}:
           Lrd.RXJ(C.Cr{{sch(e), base, Con{{{SV}, Lrg.vsxs(z, vt, ml, e0)}}, h}}, Nat.add(B, Lcr2.mesv(B, vt)), False{{}}, K, z, e, lim, Q, out, Wb, ml, e0, Pv, Q6, e32, B, fuel, {call("ROUNDHF", {"s": SV, "I": "I0", "hh": "hb", "hfl": "hf"})})
         case True{{}}:
-          Lhv.HTF(C.ch_round(C.Cr{{sch(e), base, Con{{{SV}, Lrg.vsxs(z, vt, ml, e0)}}, h}}, fuel, lim, e), K, z, e, lim, Q, out, Wb, ml, e0, Pv, Q6, e32, B, hk, {V0A}, Con{{{VD}, vt}}, False{{}}, {call("RTK", {"I": "I0", "p": "pq", "hh": "hb", "hfl": "hf"})}, vr1)
+          Lhv.HTF(C.ch_round(C.Cr{{sch(e), base, Con{{{SV}, Lrg.vsxs(z, vt, ml, e0)}}, h}}, fuel, lim, e), K, z, e, lim, Q, out, Wb, ml, e0, Pv, Q6, e32, B, hk, {V0A}, hd, Con{{{VD}, vt}}, False{{}}, {call("RTK", {"I": "I0", "p": "pq", "hh": "hb", "hfl": "hf"})}, vr1)
 
 # The first round from the start at views vds (VR over any view before
 # them: I0, N0, eof0, stop0 are not used): the start kept (FK: no view, or
 # an empty one) or lhv's RRJ (FJ: CRI after it, at the junk)
-type FR<-vds: List<&2, Lrg.Vd>, -h: Bool, {TRD}> is Data:
-  FK{{vt: List<&2, Lrg.Vd>, eq: {{C.ch_round({CRS("vds", "h")}, fuel, lim, e) == {CRS("vt", "False{}")} : C.Cr}}, pv: {VRT("vt")}, fv: {FVT("vt")}}}
+type FR<-vds: List<&2, Lrg.Vd>, -h: Bool, -hd: Bool, {TRD}> is Data:
+  FK{{vt: List<&2, Lrg.Vd>, eq: {{C.ch_round({CRS("vds", "h")}, fuel, lim, e) == {CRS("vt", "False{}")} : C.Cr}}, pv: {VRT("vt", hd="hd")}, fv: {FVT("vt")}}}
   FJ{{rj: {RRJT(CRS("vds", "h"), "Lcr2.mesv(B, vds)")}}}
 
-def FIRST(+vds: List<&2, Lrg.Vd>, {P0}, {V0P}, +h: Bool, +vr: {VRT("vds")}, +fv: {FVT("vds")}, {HWB}) -> FR<vds, h, {TR}>:
+def FIRST(+vds: List<&2, Lrg.Vd>, {P0}, {V0P}, +h: Bool, -hd: Bool, +vr: {VRT("vds", hd="hd")}, +fv: {FVT("vds")}, {HWB}) -> FR<vds, h, hd, {TR}>:
   match vr:
     case Lcr2.RE{{+ev}}:
-      %Equal.sym(List<&2, Lrg.Vd>, vds, [], ev) : FR<_, h, {TR}>
+      %Equal.sym(List<&2, Lrg.Vd>, vds, [], ev) : FR<_, h, hd, {TR}>
       FK{{[], {{==}}, Lcr2.RE{{{{==}}}}, Unit{{}}}}
     case Lcr2.RZ{{{RECZ}}}:
-      %Equal.sym(List<&2, Lrg.Vd>, vds, Con{{vd2, vt}}, ev) : FR<_, h, {TR}>
+      %Equal.sym(List<&2, Lrg.Vd>, vds, Con{{vd2, vt}}, ev) : FR<_, h, hd, {TR}>
       FK{{vt, ROUNDZ0(Lrg.vsx(z, vd2, ml, e0), z, I0, e, base, vt, ml, e0, h, fuel, lim, hz), pv, {ZFV()}}}
     case Lcr2.RN{{{RECN}}}:
-      %Equal.sym(List<&2, Lrg.Vd>, vds, Con{{vd2, vt}}, ev) : FR<_, h, {TR}>
+      %Equal.sym(List<&2, Lrg.Vd>, vds, Con{{vd2, vt}}, ev) : FR<_, h, hd, {TR}>
       FJ{{{RNJ("h")}}}
     case Lcr2.RG{{{RECG}}}:
-      %Equal.sym(List<&2, Lrg.Vd>, vds, Con{{vd2, vt}}, ev) : FR<_, h, {TR}>
-      %Equal.sym(Lrg.Vd, vd2, {VD}, hvd) : FR<Con{{_, vt}}, h, {TR}>
+      %Equal.sym(List<&2, Lrg.Vd>, vds, Con{{vd2, vt}}, ev) : FR<_, h, hd, {TR}>
+      %Equal.sym(Lrg.Vd, vd2, {VD}, hvd) : FR<Con{{_, vt}}, h, hd, {TR}>
       FJ{{{RGJ("h")}}}
 
 # The rounds from the start: kept (FS), or RD-shaped (FD): the round at vt1
@@ -511,7 +519,7 @@ def FOZ(+p: Nat, +vd2: Lrg.Vd, +vt: List<&2, Lrg.Vd>, +K: R4.Km, +z: List<&2, U3
 # Exported: k rounds from the start at views vds (run.bend's second chain
 # call: C.chain(k, fuel, vsxs(z, vds, ml, e0), C.Cb{{sch(e), base}}, lim, e)
 # is this ch_rounds)
-def FROUNDS(+k: Nat, +vds: List<&2, Lrg.Vd>, {P0}, {V0P}, +vr: {VRT("vds")}, +fv: {FVT("vds")}, {HWB}) -> FO<k, vds, {TO}>:
+def FROUNDS(+k: Nat, +vds: List<&2, Lrg.Vd>, {P0}, {V0P}, -hd: Bool, +vr: {VRT("vds", hd="hd")}, +fv: {FVT("vds")}, {HWB}) -> FO<k, vds, {TO}>:
   match k:
     case 0n:
       FS{{vds, {{==}}}}
@@ -522,7 +530,7 @@ def FROUNDS(+k: Nat, +vds: List<&2, Lrg.Vd>, {P0}, {V0P}, +vr: {VRT("vds")}, +fv
           FS{{[], CR0(p, sch(e), base, fuel, lim, e)}}
         case Lcr2.RZ{{{RECZ}}}:
           %Equal.sym(List<&2, Lrg.Vd>, vds, Con{{vd2, vt}}, ev) : FO<1n+p, _, {TO}>
-          FOZ(p, vd2, vt, {TO}, ROUNDZ0(Lrg.vsx(z, vd2, ml, e0), z, I0, e, base, vt, ml, e0, False{{}}, fuel, lim, hz), FROUNDS(p, vt, {A0}, {V0A}, pv, {ZFV()}, hwb0))
+          FOZ(p, vd2, vt, {TO}, ROUNDZ0(Lrg.vsx(z, vd2, ml, e0), z, I0, e, base, vt, ml, e0, False{{}}, fuel, lim, hz), FROUNDS(p, vt, {A0}, {V0A}, hd, pv, {ZFV()}, hwb0))
         case Lcr2.RN{{{RECN}}}:
           %Equal.sym(List<&2, Lrg.Vd>, vds, Con{{vd2, vt}}, ev) : FO<1n+p, _, {TO}>
           FOJ(p, Con{{vd2, vt}}, {A0}, base, {RNJ("False{}")})

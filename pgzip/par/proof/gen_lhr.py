@@ -194,13 +194,13 @@ SG2 = f"C.spec_go(True{{}}, {A}, k2, n, inb, eof, stop, vs2, ml, e0)"
 RN1 = f"Lrg.RN<K, {OUTN}, z, Q, lim, e0, ml, Pv, Q6, T0, {W0N}, G, {DNN}, D, {KC}, [], {VDK}>"
 VSR = f"Lrg.vsxs(z, Lrn1.rvt(K, {OUTN}, z, Q, lim, e0, ml, Pv, Q6, T0, {W0N}, G, {DNN}, D, {KC}, [], {VDK}, r1), ml, e0)"
 LHN = f"Lrn1.rlh(K, {OUTN}, z, Q, lim, e0, ml, Pv, Q6, T0, {W0N}, G, {DNN}, D, {KC}, [], {VDK}, r1)"
-EVA = "z, I, N, n, d, Q, lim, e0, ml, Pv, Q6, ev"
+EVA = "z, I, N, n, d, Q, C.pl_lim(e0), e0, ml, Pv, Q6, ev"
 FTNP = ("-xs: C.Xs, +K: R4.Km, +hok: {R4.isok(K) == True{} : Bool}, +out: List<&2, U32>, +Wb: List<&2, U32>, +z: List<&2, U32>, +Q: Nat, +lim: U32, +e0: Nat, +ml: Nat, +Pv: Nat, +Q6: Nat, "
         "+h1: {Nat.is_lt(e0, 2n) == False{} : Bool}, +e15: Nat, +h15: {e15 == 15n : Nat}, +hQ: {S.p2(e15) == Q : Nat}, +p: U32, +hp: {U32.to_nat(p) == Q : Nat}, +hp32: {p == 32768 : U32}, +e32: Nat, +h32e: {e32 == 32n : Nat}, +e: Nat, +fuel: Nat, "
         "+I: Nat, +N: Nat, +n: U32, +d: Nat, +eof: Bool, +inb: U32, +stop: U32, +key: U32, +k2: U32, +vs2: U32, +vt: List<&2, Lrg.Vd>, +P2: Nat, +vv2: Nat, +hy: Lp.HY(d, z, I, N, n, eof, e, lim, Q, P2, vv2, inb, stop), "
         "+ev: Lg1.EV<z, I, N, n, d, Q, lim, e0, ml, Pv, Q6>, +h6: {Nat.is_lt(6n+d, 32n) == True{} : Bool}, +hEdF: {Nat.is_lt(Wr.ew(8n, False{}, N), Lk.Bd(d)) == True{} : Bool}, "
         "+hV0: {Nat.is_lt(Rd.e8(Nat.add(U32.to_nat(inb), N)), Arr.C4.Nat.up(e32, 1n)) == True{} : Bool}, +hX0: {Nat.is_lt(Rd.e8(U32.to_nat(inb)), Arr.C4.Nat.up(e32, 1n)) == True{} : Bool}, "
-        "+hK2: {Nat.is_lt(U32.to_nat(U32.shrn(k2, 3n)), N) == True{} : Bool}, +vc: Lrg.VC<z, Q, lim, e0, ml, Pv, Q6, e32, I, N, n, d, inb, vt>, "
+        "+hK2: {Nat.is_lt(U32.to_nat(U32.shrn(k2, 3n)), N) == True{} : Bool}, +vc: Lrg.VC<z, Q, lim, e0, ml, Pv, Q6, e32, I, N, n, d, inb, vt>, +hLL: {U32.is_lt(lim, C.pl_lim(e0)) == False{} : Bool}, "
         f"+hsg: {{{SG2} == {SG} : C.Sx}}, "
         "+seen: U32, +os: List<&2, U32>, +pos: U32, +r: Hb.RS, +oN: Nat, +fs: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>, +done: List<&2, U32>, +D: List<&2, U32>, +o: List<&2, U32>, +tl: List<&2, U32>, +o2: List<&2, U32>, +pad: List<&2, Bool>, +B: Nat, "
         "+crc: U32, +cnt: U32, +total: U32, +from: U32, +eofr: Bool, +em: U32, +l: List<&2, Lp.Od>, +G: List<&2, U32>, "
@@ -214,7 +214,7 @@ FTNP = ("-xs: C.Xs, +K: R4.Km, +hok: {R4.isok(K) == True{} : Bool}, +out: List<&
         f"+hsk: {{Nat.is_lt(Ta.d8(U32.to_nat({RP})), U32.to_nat({RC})) == False{{}} : Bool}}, +hit: {{U32.is_eq(((({RP} + inb) << 3n) - {RC} : U32), key) == True{{}} : Bool}}, "
         f"+efp: {{from == pos : U32}}, +eg: {{Bool.and(U32.is_lt(C.hist(), pos), U32.is_eq(from, pos)) == False{{}} : Bool}}, +hck: {{Lck.okb(Pk.packr(d, Wp.win(z, I, N)), {RP}, {RB_}, {RC}) == True{{}} : Bool}}, "
         f"+T0: Arr.D.BT, +hT0: {{Tb.TW(T0, Lk.lapp(os, {JN})) == True{{}} : Bool}}, +eq: {{{CHT} == {CRES} : C.Cr}}")
-FTNV = ("xs, K, hok, out, Wb, z, Q, lim, e0, ml, Pv, Q6, h1, e15, h15, hQ, p, hp, hp32, e32, h32e, e, fuel, I, N, n, d, eof, inb, stop, key, k2, vs2, vt, P2, vv2, hy, ev, h6, hEdF, hV0, hX0, hK2, vc, hsg, "
+FTNV = ("xs, K, hok, out, Wb, z, Q, lim, e0, ml, Pv, Q6, h1, e15, h15, hQ, p, hp, hp32, e32, h32e, e, fuel, I, N, n, d, eof, inb, stop, key, k2, vs2, vt, P2, vv2, hy, ev, h6, hEdF, hV0, hX0, hK2, vc, hLL, hsg, "
         "seen, os, pos, r, oN, fs, ps, done, D, o, tl, o2, pad, B, crc, cnt, total, from, eofr, em, l, G, ow, hI, hpd, hT, hBz, hIB, htl, hob, hD, hc, hcn, hout, gz, hu, hem, hsk, hit, efp, eg, hck, T0, hT0, eq")
 FTOR = f"FTO({CHT}, K, z, e, lim, Q, out, Wb, ml, e0, Pv, Q6, {VDS2})"
 FTOK = f"FTO({CHT}, K, z, e, lim, Q, out, Wb, ml, e0, Pv, Q6, Con{{Lrg.Vd{{I, N, n, d, True{{}}, _, inb, eof, stop, vs2}}, vt}})"
@@ -247,7 +247,8 @@ def FTN2({FTNP}, +hb: Lht.HB3<r, inb, k2, N, e32>) -> {FTOR}:
               +bi0 = Ljk.BIJ({RP}, n, {RB_}, {RC}, Pk.packr(e, os), pos, D, total, from, eofr, em, inb, l, out, Wb, os, G, {JN}, e, Lm.BAP(e, os, hO), hpo, hemo, hu)
               +cf = Lrn4.FIRST(K, {OUTN}, z, Q, lim, e0, ml, Pv, Q6, T0, {W0N}, G, {DNN}, D, {VDK}, seen, {RP}, n, {RB_}, {RC}, Pk.packr(e, os), pos, crc, cnt, D, total, from, eofr, em, {OC}, inb, r1, {A}, n, eof, stop, xs, key, {TV}, fuel, lim, e, e32, h32e,
                 hn, hX, hQC, {{==}}, hc, hcn, C.hist(), {{==}}, Equal.trans(Nat, U32.to_nat(C.hist()), P2, Q, hPh, hPQ), e15, h15, hQ, {WBN}, bi0, hx, hkey)
-              +rcr = Lw.RCX(K, {OUTN}, Q, lim, {WBN}, z, e, fuel, lim, {OC}, {CRES}, {VSR}, {LHN}, P2, hcf, cf)
+              +hll = Nt.nlt.le(U32.to_nat(C.pl_lim(e0)), U32.to_nat(lim), Nt.u.nlt(lim, C.pl_lim(e0), hLL))
+              +rcr = Lw.RCX(K, {OUTN}, Q, C.pl_lim(e0), {WBN}, z, e, fuel, lim, hll, {OC}, {CRES}, {VSR}, {LHN}, P2, hcf, cf)
               %Equal.sym(U32, k2, {CKQ}, ek) : {FTOK}
               ({JN}, (Ljk.JOB(U32.to_nat(em), l, out, G, Wb, os, {JN}, Q, hu, hgk, hemo, hl), (T0, ({W0N}, (G, ({DNN}, (D, ({KC}, (r1, (%Equal.sym(C.Cr, {CHT}, {CRES}, eq) : Lw.RCR(_, K, z, e, lim, Q, {OUTN}, {WBN}, {VSR}, {LHN}); rcr))))))))))
 
@@ -354,7 +355,8 @@ def FTC2({FTCP}, +hb: Lht.HB3<r, inb, k2, N, e32>) -> {FTORY}:
               +bi0 = Ljk.BIJ({RP}, n, {RB_}, {RC}, Pk.packr(13n, {TK}), C.hist(), D, total, C.hist(), eofr, C.hist(), inb, {L2}, out, Wb, {TK}, {DPG}, {JC}, 13n, Lm.BAP(13n, {TK}, hO13), hpT, hemT, OCU(y, em, pos, l, U32.to_nat(C.hist()), out, {DPG}, Wb, hu2))
               +cf = Lrn4.FIRST(K, {OUTC}, z, Q, lim, e0, ml, Pv, Q6, T0, {W0C}, {DPG}, {DNC}, D, {VDK}, seen, {RP}, n, {RB_}, {RC}, Pk.packr(13n, {TK}), C.hist(), crc, cnt, D, total, C.hist(), eofr, C.hist(), {OC2}, inb, r1, {A}, n, eof, stop, xs, key, {TV}, fuel, lim, e, e32, h32e,
                 hn, hX, hQC, {{==}}, hc, hcn, C.hist(), {{==}}, Equal.trans(Nat, U32.to_nat(C.hist()), P2, Q, hPh, hPQ), e15, h15, hQ, {WBC}, bi0, hx, hkey)
-              +rcr = Lw.RCX(K, {OUTC}, Q, lim, {WBC}, z, e, fuel, lim, {OC2}, {CRESC}, {VSRC}, {LHC}, P2, hcf, cf)
+              +hll = Nt.nlt.le(U32.to_nat(C.pl_lim(e0)), U32.to_nat(lim), Nt.u.nlt(lim, C.pl_lim(e0), hLL))
+              +rcr = Lw.RCX(K, {OUTC}, Q, C.pl_lim(e0), {WBC}, z, e, fuel, lim, hll, {OC2}, {CRESC}, {VSRC}, {LHC}, P2, hcf, cf)
               %Equal.sym(U32, k2, {CKQ}, ek) : {FTOKY}
               ({JC}, (Ljk.JOB(U32.to_nat(C.hist()), {L2}, out, {DPG}, Wb, {TK}, {JC}, Q, OCU(y, em, pos, l, U32.to_nat(C.hist()), out, {DPG}, Wb, hu2), hgC, hemT, hlC), (T0, ({W0C}, ({DPG}, ({DNC}, (D, ({KC}, (r1, (%Equal.sym(C.Cr, {CHTY}, {CRESC}, eq) : Lw.RCR(_, K, z, e, lim, Q, {OUTC}, {WBC}, {VSRC}, {LHC}); rcr))))))))))
 
@@ -461,6 +463,17 @@ def FTOW(j: Bool, {PRE}{CWH.replace("-c: C.Ch", "c: C.Ch")}, +hcw: Lw.CW(j, c, c
 """)
 
 
+# the regions run at their own lim pl_lim(e0) (run.bend's chain at its lim
+# >= that, VX's hLL): the region's terms (its EV and VC, the run, its rest
+# and stops) are at pl_lim(e0), the chain's at lim
+REG = r"(Lg1\.EV<|Lrg\.VC<|Lws\.FRN\(|Lws\.FRC\(|Lrn6\.HN\(|Lrn4\.FIRST\(|Lrg\.RN<|Lrn1\.rvt\(|Lrn1\.rlh\()([^;]*?)Q, lim, e0"
+
+
+def region_lim(text):
+    import re
+    return re.sub(REG, lambda m: m.group(1) + m.group(2) + "Q, C.pl_lim(e0), e0", text)
+
+
 # a let of a rewrite (%e : T; x) can't be inferred: inline it at its uses
 def inline_rw(text):
     import re
@@ -485,4 +498,4 @@ def inline_rw(text):
 
 
 with open(p, "w") as f:
-    f.write(inline_rw("".join(out)))
+    f.write(region_lim(inline_rw("".join(out))))

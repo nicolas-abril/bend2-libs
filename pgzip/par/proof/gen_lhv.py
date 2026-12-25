@@ -10,8 +10,8 @@ VDF = "Lrg.Vd{I, N, n, d, ok, k, inb, eof, vs, stop}"
 VRI = "z, e, lim, Q, ml, e0, Pv, Q6, e32"
 
 
-def VR(ob, I, N, eof, base, stop, vds):
-    return f"Lcr2.VR<{VRI}, {ob}, B, {I}, {N}, {eof}, {base}, {stop}, {vds}>"
+def VR(ob, I, N, eof, base, stop, vds, hd="False{}"):
+    return f"Lcr2.VR<{VRI}, {ob}, B, {hd}, {I}, {N}, {eof}, {base}, {stop}, {vds}>"
 
 
 def LV(h, vt, ob="ob"):
@@ -35,8 +35,9 @@ HRP2 = "+ks: List<&2, Lg1.Cr>, +ms: List<&2, C.Mk>, +kk: U32"
 VDP = "+ok: Bool, +k: U32, +inb: U32, +eof: Bool, +vs: U32, +stop: U32"
 GSXA = "ks, ms, n, inb, eof, vs, kk"
 XW = "Lg1.xw(x, z, I, N, n, d)"
-V0 = "I0, N0, eof0, base0, stop0"
-V0P = "-I0: Nat, -N0: Nat, -eof0: Bool, -base0: U32, -stop0: U32"
+# the view before the run's views; hd0: VR over them is at the first view
+V0 = "I0, N0, eof0, base0, stop0, hd0"
+V0P = "-I0: Nat, -N0: Nat, -eof0: Bool, -base0: U32, -stop0: U32, -hd0: Bool"
 EHV = f"Equal.sym(Lrg.Vd, {VDF}, vd2, Equal.cong({VDS}, Lrg.Vd, l => vhd(l, {VDF}), Con{{{VDF}, vt}}, Con{{vd2, vt2}}, ev))"
 A2 = "Arr.AR.toArr(Pk.packr(d2, Wp.win(z, Nat.add(I0, Sx), N2)))"
 VD2 = "Lrg.Vd{Nat.add(I0, Sx), N2, n2, d2, ok2, k2, inb2, eof2, stop2, vs2}"
@@ -260,7 +261,7 @@ def VHG({HRP}, {VDP}, {HRP2}, +vt: {VDS}, {IDXZ}, {V0P}, +hs: {{{VSXF} == {HSXF}
 
 # Exported: VR at a run view (lrg's hs: its region is gsx at x) gives LV
 def VH({HRP}, {VDP}, {HRP2}, +vt: {VDS}, {IDXZ}, {V0P},
-    +hs: {{{VSXF} == {HSXF} : C.Sx}}, +hx: {{Lsk.bstkw({XW}) == False{{}} : Bool}}, -vds: {VDS}, +evd: {{vds == Con{{{VDF}, vt}} : {VDS}}}, vr: {VR("ob", "I0", "N0", "eof0", "base0", "stop0", "vds")}) -> {LV(HRF, "vt")}:
+    +hs: {{{VSXF} == {HSXF} : C.Sx}}, +hx: {{Lsk.bstkw({XW}) == False{{}} : Bool}}, -vds: {VDS}, +evd: {{vds == Con{{{VDF}, vt}} : {VDS}}}, vr: {VR("ob", "I0", "N0", "eof0", "base0", "stop0", "vds", "hd0")}) -> {LV(HRF, "vt")}:
   match vr:
     case Lcr2.RE{{+ev}}:
       Nt.clash.ft({LV(HRF, "vt")}, Equal.cong({VDS}, Bool, l => vnil(l), Con{{{VDF}, vt}}, [], Equal.trans({VDS}, Con{{{VDF}, vt}}, vds, [], Equal.sym({VDS}, vds, Con{{{VDF}, vt}}, evd), ev)))
@@ -285,7 +286,8 @@ def LVR({HRP}, {HRP2}, +inb: U32, +eof: Bool, +vs: U32, +vt: {VDS}, {IDXN}, +lv:
                     case (+hx, +vr):
                       vr
 """]
-RNI = "K, out, z, Q, lim, e0, ml, Pv, Q6, T0, W0, G0, done0, D0, kc, rs0, vds"
+# the run's regions are at their lim pl_lim(e0), the views' VR at the chain's
+RNI = "K, out, z, Q, C.pl_lim(e0), e0, ml, Pv, Q6, T0, W0, G0, done0, D0, kc, rs0, vds"
 RNP = "-K: R4.Km, -out: List<&2, U32>, -T0: Arr.D.BT, -W0: List<&2, U32>, -G0: List<&2, U32>, -done0: List<&2, U32>, -D0: List<&2, U32>, -kc: U32, -rs0: List<&2, Ljr.Rg>, -vds: List<&2, Lrg.Vd>"
 RNA = "K, out, T0, W0, G0, done0, D0, kc, rs0, vds"
 REG = "+x, +ks, +ms, +kk, +hs, +hk, +hW0, +ev, +T, +W, +G, +os, +done1, +D1, +done, +Dz, +cs, +hT, +hr, +hO, +hB, +hat, +ps, +jl, +key, +T2, +hT2, +jr, +es, +xm, +xa"
@@ -297,7 +299,7 @@ XAK = "Lxk.XAK(K, out, z, I, N, Q, x, G, os, done, Dz, n, d, xa)"
 VHC = f"VH(x, I, N, n, d, ok, k, inb, eof, vs, stop, ks, ms, kk, vt, {IDXA}, {V0}, hs, {XAK}, vds, evd, vr)"
 o.append(f"""
 # VR after a run view
-def VWT({HRP}, {VDP}, {HRP2}, +vt: {VDS}, {IDXZ}, {V0P}, +hs: {{{VSXF} == {HSXF} : C.Sx}}, +hx: {{Lsk.bstkw({XW}) == False{{}} : Bool}}, -vds: {VDS}, +evd: {{vds == Con{{{VDF}, vt}} : {VDS}}}, vr: {VR("ob", "I0", "N0", "eof0", "base0", "stop0", "vds")}) -> {VR("ob", "I", "N", "eof", "inb", "vs", "vt")}:
+def VWT({HRP}, {VDP}, {HRP2}, +vt: {VDS}, {IDXZ}, {V0P}, +hs: {{{VSXF} == {HSXF} : C.Sx}}, +hx: {{Lsk.bstkw({XW}) == False{{}} : Bool}}, -vds: {VDS}, +evd: {{vds == Con{{{VDF}, vt}} : {VDS}}}, vr: {VR("ob", "I0", "N0", "eof0", "base0", "stop0", "vds", "hd0")}) -> {VR("ob", "I", "N", "eof", "inb", "vs", "vt")}:
   LVR(x, I, N, n, d, ks, ms, kk, inb, eof, vs, vt, {IDXA}, VH({VHA}, hx, vds, evd, vr))
 
 # Exported: VR over a run's views gives LV at the run's last region
@@ -314,14 +316,14 @@ def UNB(-h: Ljr.Hr, -vt: {VDS}, {IDXZ}, b: LVB<h, vt, {IDXA}>) -> {LV("h", "vt")
     case LB{{+lv}}:
       lv
 
-def VWB({IDXZ}, {V0P}, {RNP}, r: Lrg.RN<{RNI}>, vr: {VR("ob", "I0", "N0", "eof0", "base0", "stop0", "vds")}) -> LVB<Lrn1.rlh({RNI}, r), Lrn1.rvt({RNI}, r), {IDXA}>:
+def VWB({IDXZ}, {V0P}, {RNP}, r: Lrg.RN<{RNI}>, vr: {VR("ob", "I0", "N0", "eof0", "base0", "stop0", "vds", "hd0")}) -> LVB<Lrn1.rlh({RNI}, r), Lrn1.rvt({RNI}, r), {IDXA}>:
   match r:
     case {RSPAT}:
       MKB(x, I, N, n, d, ks, ms, kk, inb, eof, vs, vt, {IDXA}, {VHC})
     case {RXPAT}:
-      VWB({IDXA}, I, N, eof, inb, vs, {PVI}, pv, VWT(x, I, N, n, d, ok, k, inb, eof, vs, stop, ks, ms, kk, vt, {IDXA}, {V0}, hs, {XAK}, vds, evd, vr))
+      VWB({IDXA}, I, N, eof, inb, vs, False{{}}, {PVI}, pv, VWT(x, I, N, n, d, ok, k, inb, eof, vs, stop, ks, ms, kk, vt, {IDXA}, {V0}, hs, {XAK}, vds, evd, vr))
 
-def VW({IDXZ}, {V0P}, {RNP}, r: Lrg.RN<{RNI}>, vr: {VR("ob", "I0", "N0", "eof0", "base0", "stop0", "vds")}) -> {LV(f"Lrn1.rlh({RNI}, r)", f"Lrn1.rvt({RNI}, r)")}:
+def VW({IDXZ}, {V0P}, {RNP}, r: Lrg.RN<{RNI}>, vr: {VR("ob", "I0", "N0", "eof0", "base0", "stop0", "vds", "hd0")}) -> {LV(f"Lrn1.rlh({RNI}, r)", f"Lrn1.rvt({RNI}, r)")}:
   UNB(Lrn1.rlh({RNI}, r), Lrn1.rvt({RNI}, r), {IDXA}, VWB({IDXA}, {V0}, {RNA}, r, vr))
 """)
 
@@ -342,7 +344,7 @@ HT2P = ("-c: C.Ch, +base: U32, -rs: List<&1, C.Sx>, -halt: Bool, +K: R4.Km, +z: 
         f"+eb: {{base == inb : U32}}, +er: {{rs == {RST} : List<&1, C.Sx>}}, +eh: {{halt == False{{}} : Bool}}, +hst: {{Lp.stk(c) == Lsk.xstk(Lacc.nx(x)) : Bool}}, +hnf: {{Lnf.nfc(c) == True{{}} : Bool}}, "
         "+hcw: Lw.CW(j, c, c, c, K, d, z, I, N, n, eof, e, lim, Q, out2, Wb2, G, m)")
 HT2A = "c, base, rs, halt, K, z, e, lim, Q, out2, Wb2, ml, e0, Pv, Q6, e32, B, ob, hk, vt, M, fo, hob, hM, x, d, I, N, n, eof, inb, vs, G, m, j, eb, er, eh, hst, hnf, hcw"
-LVP = "+P2: Nat, +vv2: Nat, +hy: Lp.HY(d, z, I, N, n, eof, e, lim, Q, P2, vv2, inb, vs), +hB: {Nat.is_lt(Nat.add(4n+N, ob), B) == True{} : Bool}, +hx: {Lsk.bstkw(Lg1.xw(x, z, I, N, n, d)) == False{} : Bool}, +vr: Lcr2.VR<z, e, lim, Q, ml, e0, Pv, Q6, e32, ob, B, I, N, eof, inb, vs, vt>"
+LVP = "+P2: Nat, +vv2: Nat, +hy: Lp.HY(d, z, I, N, n, eof, e, lim, Q, P2, vv2, inb, vs), +hB: {Nat.is_lt(Nat.add(4n+N, ob), B) == True{} : Bool}, +hx: {Lsk.bstkw(Lg1.xw(x, z, I, N, n, d)) == False{} : Bool}, +vr: Lcr2.VR<z, e, lim, Q, ml, e0, Pv, Q6, e32, ob, B, False{}, I, N, eof, inb, vs, vt>"
 WRT = "Sigma<&2, &2, Lcw2.Cw, w => {c == Lcw2.chw(w, d, z, I, N, n, e) : C.Ch}>"
 o.append(f"""
 # The chain the run leaves
@@ -382,7 +384,7 @@ def HT2({HT2P}, {LVP}, wr: {WRT}) -> HRT(C.Cr{{c, base, rs, halt}}, M, fo, {RCA2
       +h7 = Nt.lt.le(Nat.add(B, {MV}), Nat.add(1n+{SS}, {MV}), M, Nt.lt.add2(1n+{SS}, B, {MV}, {MV}, h5, Nt.le.refl({MV})), hM)
       ({CZ2}, (False{{}}, (CREQ(c, {CH2}, base, inb, rs, {RST}, halt, False{{}}, ec, eb, er, eh),
         ((hy, ({CW2}, ((%ec : {{Lp.stk(_) == False{{}} : Bool}}; Equal.trans(Bool, Lp.stk(c), Lsk.xstk(Lacc.nx(x)), False{{}}, hst, Lsk.NXK(x, z, I, N, n, d, hx))),
-          ((%ec : {{Lnf.nfc(_) == True{{}} : Bool}}; hnf), ({{==}}, (%Equal.sym(Nat, Lcr2.obn(out2, Wb2, Q), ob, hob) : Lcr2.VR<z, e, lim, Q, ml, e0, Pv, Q6, e32, _, B, I, N, eof, inb, vs, vt>; vr)))))),
+          ((%ec : {{Lnf.nfc(_) == True{{}} : Bool}}; hnf), ({{==}}, (%Equal.sym(Nat, Lcr2.obn(out2, Wb2, Q), ob, hob) : Lcr2.VR<z, e, lim, Q, ml, e0, Pv, Q6, e32, _, B, False{{}}, I, N, eof, inb, vs, vt>; vr)))))),
         (Lcr1.LTLE({MES2}, M, h7), ORR(fo, Nat.is_lt({MES2}, M), h7))))))
 
 def HT3({HT2P}, +ks: List<&2, Lg1.Cr>, +ms: List<&2, C.Mk>, +kk: U32, +lv: {LV(HRF, "vt")}, wr: {WRT}) -> HRT(C.Cr{{c, base, rs, halt}}, M, fo, {RCA2}):
@@ -426,8 +428,8 @@ def HTR(lhs: C.Cr, +K: R4.Km, +z: List<&2, U32>, +e: Nat, +lim: U32, +Q: Nat, +o
 {nest(RCRF, ("j", "hcw"), HTRB, 6)}""")
 
 FTOP = f"{RCP}, +hk: {{R4.isok(K) == True{{}} : Bool}}, {V0P}, +vds: List<&2, Lrg.Vd>, +fo: Bool"
-RNJ = f"K, {OJ('J')}, z, Q, lim, e0, ml, Pv, Q6, T0, W0, G0, done0, D0, kc, [], vds"
-VRO = VR("Lcr2.obn(out, Wb, Q)", "I0", "N0", "eof0", "base0", "stop0", "vds")
+RNJ = f"K, {OJ('J')}, z, Q, C.pl_lim(e0), e0, ml, Pv, Q6, T0, W0, G0, done0, D0, kc, [], vds"
+VRO = VR("Lcr2.obn(out, Wb, Q)", "I0", "N0", "eof0", "base0", "stop0", "vds", "hd0")
 CZF = "Lcr2.Cz{w, j, d, I, N, n, eof, P, v, base, stop, G, m, False{}, vds}"
 CZT = "Lcr2.Cz{w, j, d, I, N, n, eof, P, v, base, stop, G, m, True{}, vds}"
 HYP = ("+hk: {R4.isok(K) == True{} : Bool}, +hB0: {Nat.is_lt(0n, B) == True{} : Bool}, +h1: {Nat.is_lt(e0, 2n) == False{} : Bool}, +e15: Nat, +h15: {e15 == 15n : Nat}, +hQ: {S.p2(e15) == Q : Nat}, "
@@ -464,7 +466,7 @@ def HTF(lhs: C.Cr, {FTOP}, +fto: Lhr.FTO(lhs, K, z, e, lim, Q, out, Wb, ml, e0, 
                                   match f8:
                                     case (+r, +rcr):
                                       (J, HTR(lhs, K, z, e, lim, Q, {OJ("J")}, {WJ("J")}, ml, e0, Pv, Q6, e32, B, Lcr2.obn(out, Wb, Q), hk, Lrn1.rvt({RNJ}, r), Lrn1.rlh({RNJ}, r), Lcr2.mesv(B, vds), fo, hob, Lhu.RVM(B, {RNJ}, r), rcr,
-                                        VW(z, e, lim, Q, ml, e0, Pv, Q6, e32, Lcr2.obn(out, Wb, Q), B, I0, N0, eof0, base0, stop0, K, {OJ("J")}, T0, W0, G0, done0, D0, kc, [], vds, r, vr)))
+                                        VW(z, e, lim, Q, ml, e0, Pv, Q6, e32, Lcr2.obn(out, Wb, Q), B, I0, N0, eof0, base0, stop0, hd0, K, {OJ("J")}, T0, W0, G0, done0, D0, kc, [], vds, r, vr)))
 
 # Exported: the round from CRI at a hit whose flag is True: CRI again (son
 # True, the run's last view) with the run's junk, the measure down
@@ -485,7 +487,7 @@ def ROUNDHT(+cz: Lcr2.Cz, +h: Bool, {RCP}, +fuel: Nat, {HYP}, +hh: {{Lcr2.hitr(c
                         case (+hnf, +c4):
                           match c4:
                             case (+hdn, +vr):
-                              HTF(C.ch_round(Lcr2.crz({CZF}, z, e, ml, e0, h), fuel, lim, e), {RCA}, hk, I, N, eof, base, stop, vds, Lcr2.fin({CZF}),
+                              HTF(C.ch_round(Lcr2.crz({CZF}, z, e, ml, e0, h), fuel, lim, e), {RCA}, hk, I, N, eof, base, stop, False{{}}, vds, Lcr2.fin({CZF}),
                                 Lhu.ROUNDT({CZF}, h, {RCA}, fuel, hk, hB0, h1, e15, h15, hQ, pq, hp, hp32, h32e, hh, hf, (hy, (hcw, (hsk, (hnf, (hdn, vr)))))), vr)
 """)
 open("lhv.bend", "w").write("".join(o))

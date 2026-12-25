@@ -1182,6 +1182,25 @@ the views' into PROOF-PAR4.bend or PROOF-PAR5.bend).
     allows |z| < 2^29: views past 2^28 - N get no HY. Likely fix (proof,
     not tried): lplace's SH3 / ADV8 at `2 + v < 32` (x << 3 does not wrap
     for x < 2^29).
+    **xpb 50: (c), (d), (e) fixed (proof only).** (c) The chain's lc is
+    split from the regions' lim: lcr2's VX has ev2 at `C.pl_lim(e0)` and
+    hLL `U32.is_lt(lim, C.pl_lim(e0)) == False` (lim the chain's); lhr's
+    region terms (EV, VC, FRN / FRC, HN, FIRST, the run's rvt / rlh) are at
+    pl_lim(e0), the chain's (HY, OW, ch_hit / ch_res, RCR) at lim; lhv's
+    RN at pl_lim(e0). lwin's W2-W4 / RCX take the run at the regions' lim
+    and give CW / RCR at the chain's lc (hll: lim <= lc), moving the end
+    reader through llc.bend's RIL. **RI(lim) -> RI(lc) is false in
+    general**: sok's RFull case `wfull(lim, zz)` = isfull && lim < pos +
+    258 breaks at a larger lc (pos within 258 of lim); RIL holds at RGo
+    only (sok True, OW monotone), which is the status the chain takes the
+    reader at (W4). A probe (not kept) builds VX at run.bend's `Rn.lim()`,
+    e0 = E0, hd True, Sx = 0, hLL by `{==}`. (d) VR has an index hd (after
+    B): VX's hP1 is `or(hd, 0 < Sx)`, RZ's pv at hd, RN / RG's pv and vx's
+    views after at False; lvr's VRC at False; lfst's FIRST / FROUNDS /
+    FRG (and the RTK0 copy) and lhv's VH / VWT / VWB / VW / HTF (hd0) at
+    any hd. (e) lplace's P2LE / IX0W (Eb.ix0 at e < 32), SH3 / ADV2 / ADV8
+    / STOPQ / HY / .. at `2 + v < 32` (lhq's ARG): N + base < 2^29, the
+    draft laws' hz; no law change.
 11. **`lrun`**: batches: the views tile the input, `next` moves on (each batch by
     K * cs >= 64 KiB), so `dec` ends. Uses: 10.
     **xpb 35 (lbt, lbt2; root PROOF-PAR5).** lbt: `nreg` (NR.lo 0 < n,

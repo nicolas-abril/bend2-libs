@@ -16,7 +16,9 @@ PRE = r"""# The chain's window after a run (PAR-PLAN.md 10, step 6, item 1).
 #
 # CJ: a chain in that state; CW: CI (lround's) or CJ; RCX: CW for the
 # chain a run leaves, from CF's fields; CRE: that chain in the round's
-# record; RB.JC: rebase from CJ.
+# record; RB.JC: rebase from CJ. The run is at the regions' lim, the chain
+# at its own lc >= lim (run.bend: pl_lim(E0) and pl_lim(1 + E0)): W4 moves
+# the end reader's facts to lc (llc's RIL, the reader at RGo).
 import Base
 import ../../../deflate/deflate.bend as D
 import ../../../deflate/window.bend as W
@@ -51,6 +53,7 @@ import ./ljr1.bend as Ljr
 import ./lplace.bend as Lp
 import ./lnfl.bend as Lnf
 import ./lstk.bend as Lsk
+import ./llc.bend as Llc
 import ../../../deflate/proof/outbuf.bend as Ob
 
 # Nat and list facts
@@ -154,6 +157,12 @@ LU = "List<&2, U32>"
 KP = f"+K: R4.Km, +d: Nat, +z: {LU}, +I: Nat, +N: Nat, +n: U32, +eof: Bool, +e: Nat, +lim: U32, +Q: Nat, +out: {LU}, +Wb: {LU}, +P: Nat, +cf: Lr.CF(P, e, lim, Q), +G: {LU}, +m: Nat"
 KA = "K, d, z, I, N, n, eof, e, lim, Q, out, Wb, P, cf, G, m"
 CWA = "K, d, z, I, N, n, eof, e, lim, Q, out, Wb, G, m"
+# W2..W4: the run's facts at the regions' lim, the chain's at lc
+HLL = "+hll: {Nat.is_lt(U32.to_nat(lim), 1n+U32.to_nat(lc)) == True{} : Bool}"
+KPC = KP.replace("+lim: U32, ", f"+lim: U32, +lc: U32, {HLL}, ").replace("Lr.CF(P, e, lim, Q)", "Lr.CF(P, e, lc, Q)")
+KAC = KA.replace("e, lim, Q", "e, lim, lc, hll, Q")
+KAL = KA.replace("e, lim, Q", "e, lc, Q")
+CWAC = CWA.replace("e, lim, Q", "e, lc, Q")
 H = "C.hist()"
 Y = "Arr.AR.toArr(y)"
 PK = "Arr.AR.toArr(Pk.packr(e, os))"
@@ -169,8 +178,8 @@ def ch(win, pos, frm, at="Lr.pa(p)", em="hh"):
     return f"C.Ch{{{rd(win, pos, frm, at)}, {em}, OC}}"
 
 
-def cw(j, c):
-    return f"CW({j}, {c}, {c}, {c}, {CWA})"
+def cw(j, c, a=None):
+    return f"CW({j}, {c}, {c}, {c}, {a or CWA})"
 
 
 def ci(c):
@@ -215,6 +224,8 @@ FACTS = (f"+os: {LU}, +ey: Nat, +y: Arr.D.BT, +hp: {{U32.to_nat(pos) == Pk.lenn(
          f"+he: {{Nat.is_lt(U32.to_nat(pos), U32.to_nat(hh)) == False{{}} : Bool}}, ou: Lr.OUP(U32.to_nat(hh), OC, out, G, Wb), "
          f"+ri: R4.RI(K, {rd(PK, 'pos', 'pos')}, d, z, I, N, n, eof, e, lim, Q, G, out, m)")
 FA = "os, ey, y, hp, hO, sv, h2y, hy, hOy, hby, he, ou, ri"
+FAL = (FA.replace("hO,", "Nt.le.trans(Pk.lenn(os), U32.to_nat(lim), U32.to_nat(lc), hO, hll),")
+       .replace("ou, ri", f"ou, Llc.RIL(K, W.Wz{{br, {PK}, pos, ph, last}}, crc, cnt, total, pos, Lr.pa(p), eofr, eof, d, z, I, N, n, e, lim, lc, Q, G, out, m, hll, ri)"))
 RDP = "+hh: U32, +heh: {hh == C.hist() : U32}, br: D.Br, +pos: U32, -ph: W.Ph, -last: Bool, +crc: U32, +cnt: U32, +total: U32, +p: Lr.Pl, +eofr: Bool, -OC: List<&1, C.Oc>"
 RDA = "hh, heh, br, pos, ph, last, crc, cnt, total, p, eofr, OC"
 CH = f"C.roomy({ch(Y, 'pos', 'pos')}, e)"
@@ -278,10 +289,10 @@ def W5(b: Bool, {KP}, {RDP}, {FACTS}, +hb: {{U32.is_eq(pos, C.hist()) == b : Boo
       (True{{}}, W7({KA}, {RDA}, {FA}, hb))
 
 # a reader at the region's end, its window y: the chain the run's last
-# roomy leaves has CW
-def W4({KP}, {RDP}, {FACTS}, -c: C.Ch, +hc: {{c == {ch(Y, 'pos', 'pos')} : C.Ch}}) -> Sigma<&2, &2, Bool, j => {cw('j', 'C.roomy(c, e)')}>:
-  %Equal.sym(C.Ch, c, {ch(Y, 'pos', 'pos')}, hc) : Sigma<&2, &2, Bool, j => {cw('j', 'C.roomy(_, e)')}>
-  W5(U32.is_eq(pos, C.hist()), {KA}, {RDA}, {FA}, {{==}})
+# roomy leaves has CW, at the chain's lc
+def W4({KPC}, {RDP}, {FACTS}, -c: C.Ch, +hc: {{c == {ch(Y, 'pos', 'pos')} : C.Ch}}) -> Sigma<&2, &2, Bool, j => {cw('j', 'C.roomy(c, e)', CWAC)}>:
+  %Equal.sym(C.Ch, c, {ch(Y, 'pos', 'pos')}, hc) : Sigma<&2, &2, Bool, j => {cw('j', 'C.roomy(_, e)', CWAC)}>
+  W5(U32.is_eq(pos, C.hist()), {KAL}, {RDA}, {FAL}, {{==}})
 """)
 
 
@@ -294,12 +305,12 @@ FACTS3 = (FACTS.replace("+hp: {U32.to_nat(pos)", "+hp: {U32.to_nat(Lacc.xpos(x2)
           .replace(f"+ri: R4.RI(K, {rd(PK, 'pos', 'pos')}", f"+ri: R4.RI(K, {crd('x2', PK)}"))
 assert FACTS3.count("x2") == 3
 o.append(f"""
-def W3({KP}, -c: C.Ch, +x2: Lg1.Xd, +crc: U32, +cnt: U32, +total: U32, +eofr: Bool, +hh: U32, +heh: {{hh == C.hist() : U32}}, -OC: List<&1, C.Oc>, {FACTS3}, +hc: {{c == C.Ch{{{crd('x2', Y)}, hh, OC}} : C.Ch}}) -> Sigma<&2, &2, Bool, j => {cw('j', 'C.roomy(c, e)')}>:
+def W3({KPC}, -c: C.Ch, +x2: Lg1.Xd, +crc: U32, +cnt: U32, +total: U32, +eofr: Bool, +hh: U32, +heh: {{hh == C.hist() : U32}}, -OC: List<&1, C.Oc>, {FACTS3}, +hc: {{c == C.Ch{{{crd('x2', Y)}, hh, OC}} : C.Ch}}) -> Sigma<&2, &2, Bool, j => {cw('j', 'C.roomy(c, e)', CWAC)}>:
   match x2:
     case Lg1.XL{{+t, +pos, +s, +k}}:
-      W4({KA}, hh, heh, Hb.BR(d, Wp.win(z, I, N), n, Ws.srd(s)), pos, Ws.sph(s), Ws.slast(s), crc, cnt, total, Lr.PMem{{32768}}, eofr, OC, {FA}, c, hc)
+      W4({KAC}, hh, heh, Hb.BR(d, Wp.win(z, I, N), n, Ws.srd(s)), pos, Ws.sph(s), Ws.slast(s), crc, cnt, total, Lr.PMem{{32768}}, eofr, OC, {FA}, c, hc)
     case Lg1.XE{{+t, +pos, +p}}:
-      W4({KA}, hh, heh, D.Br{{H2.AZ(d, Gj.ZW(z, I, N)), p, n, 0, 0}}, pos, W.PEnd{{}}, True{{}}, crc, cnt, total, Lr.PTrl{{}}, eofr, OC, {FA}, c, hc)
+      W4({KAC}, hh, heh, D.Br{{H2.AZ(d, Gj.ZW(z, I, N)), p, n, 0, 0}}, pos, W.PEnd{{}}, True{{}}, crc, cnt, total, Lr.PTrl{{}}, eofr, OC, {FA}, c, hc)
 """)
 
 SM = "La.Sm{ta, bp, n0, buf, cnt, to, pos0, D, tot, from, eof0, em, outs, base}"
@@ -311,12 +322,12 @@ def crx(s):
 
 SNX = "Ljr3.snx(x, y, Dz, s, eof, z, I, N, n, d, inb)"
 CHf = f"C.roomy(Lput2.fco(s, oc, {crx('s')}), e)"
-W2P = (f"+K: R4.Km, +z: {LU}, +e: Nat, +lim: U32, +Q: Nat, +out: {LU}, +Wb: {LU}, +P: Nat, +cf: Lr.CF(P, e, lim, Q), -oc: List<&1, C.Oc>, "
+W2P = (f"+K: R4.Km, +z: {LU}, +e: Nat, +lim: U32, +lc: U32, {HLL}, +Q: Nat, +out: {LU}, +Wb: {LU}, +P: Nat, +cf: Lr.CF(P, e, lc, Q), -oc: List<&1, C.Oc>, "
        f"+x: Lg1.Xd, +y: Arr.D.BT, +Dz: {LU}, +s: La.Sm, +eof: Bool, +I: Nat, +N: Nat, +n: U32, +d: Nat, +inb: U32, +os: {LU}, +e1: Nat, +G: {LU}, +done: {LU}, "
        f"+hy: {{Bool.and(Arr.AR.perf(e1, y), Rs.BA(e1, y, os)) == True{{}} : Bool}}, +hOx: {{Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim)) == True{{}} : Bool}}, +h2x: {{Nat.is_lt(2n+e1, 32n) == True{{}} : Bool}}, +hBx: {{Nat.is_lt(Pk.lenn(os), 1n+Lk.Bd(e1)) == True{{}} : Bool}}, +svx: Ws.SFX(St.onto(out, []), Lk.lapp(os, G)), "
        f"bi: Lput.BI({SNX}, oc, out, Wb, Lk.lapp(os, G)), +ax: Lacc.AX<K, out, z, I, N, n, d, Q, lim, e, eof, Lh2.stot({SNX}), x, os, G, done, Dz>")
-W2A = "K, z, e, lim, Q, out, Wb, P, cf, oc, x, y, Dz, s, eof, I, N, n, d, inb, os, e1, G, done, hy, hOx, h2x, hBx, svx, bi, ax"
-CW2 = f"Sigma<&2, &2, Nat, m => Sigma<&2, &2, Bool, j => CW(j, {CHf}, {CHf}, {CHf}, K, d, z, I, N, n, eof, e, lim, Q, out, Wb, G, m)>>"
+W2A = "K, z, e, lim, lc, hll, Q, out, Wb, P, cf, oc, x, y, Dz, s, eof, I, N, n, d, inb, os, e1, G, done, hy, hOx, h2x, hBx, svx, bi, ax"
+CW2 = f"Sigma<&2, &2, Nat, m => Sigma<&2, &2, Bool, j => CW(j, {CHf}, {CHf}, {CHf}, K, d, z, I, N, n, eof, e, lc, Q, out, Wb, G, m)>>"
 OCX = "Con{C.Oc{Arr.AR.toArr(to), em, (pos0 - em : U32)}, La.ocs(outs, oc)}"
 o.append(f"""
 def HEh(+a: Nat, +b: Nat, +k: Nat, +e: {{a == b : Nat}}, +h: {{Nat.is_lt(b, k) == False{{}} : Bool}}) -> {{Nat.is_lt(a, k) == False{{}} : Bool}}:
@@ -354,7 +365,7 @@ def W2({W2P}) -> {CW2}:
                                           +hat2 = Equal.trans(Nat, U32.to_nat(Lacc.xpos(Lacc.nx(x))), U32.to_nat(Lacc.xpos(x)), Pk.lenn(os), enx, hat)
                                           +eo2 = Equal.trans(Nat, U32.to_nat(Lacc.xpos(Lacc.nx(x))), U32.to_nat(Lacc.xpos(x)), Pk.lenn(os2), enx, hp2)
                                           +he = HEh(U32.to_nat(Lacc.xpos(Lacc.nx(x))), Pk.lenn(os2), U32.to_nat(C.hist()), eo2, he2)
-                                          (m, W3({KA.replace(', m', ', m')}, Lput2.fco({SM}, oc, {crx(SM)}), Lacc.nx(x), Crc32.list(0, Dz), U32.from_nat(List.length(&2, U32, Dz)), (tot + (Lacc.xpos(x) - C.hist()) : U32), eof, C.hist(), {{==}}, {OCX}, os, e1, y, hat2, hOx, svx, h2x, Lhq.ANDL(Arr.AR.perf(e1, y), Rs.BA(e1, y, os), hy), hBx, Lhq.ANDR(Arr.AR.perf(e1, y), Rs.BA(e1, y, os), hy), he, OUG(U32.to_nat(C.hist()), to, em, pos0, outs, oc, out, G, G2, Wb, eG, ou), ri, {{==}}))
+                                          (m, W3({KAC}, Lput2.fco({SM}, oc, {crx(SM)}), Lacc.nx(x), Crc32.list(0, Dz), U32.from_nat(List.length(&2, U32, Dz)), (tot + (Lacc.xpos(x) - C.hist()) : U32), eof, C.hist(), {{==}}, {OCX}, os, e1, y, hat2, hOx, svx, h2x, Lhq.ANDL(Arr.AR.perf(e1, y), Rs.BA(e1, y, os), hy), hBx, Lhq.ANDR(Arr.AR.perf(e1, y), Rs.BA(e1, y, os), hy), he, OUG(U32.to_nat(C.hist()), to, em, pos0, outs, oc, out, G, G2, Wb, eG, ou), ri, {{==}}))
 """)
 CRX = crx("s")
 o.append(f"""
@@ -370,13 +381,14 @@ def RCR(lhs: C.Cr, +K: R4.Km, +z: {LU}, +e: Nat, +lim: U32, +Q: Nat, +out: {LU},
       Sigma<&2, &2, {{Lp.stk(c) == Lsk.xstk(Lacc.nx(x)) : Bool}}, _ => Sigma<&2, &2, {{Lnf.nfc(c) == True{{}} : Bool}}, _ =>
       Sigma<&2, &2, {LU}, G => Sigma<&2, &2, Nat, m => Sigma<&2, &2, Bool, j => CW(j, c, c, c, K, d, z, I, N, n, eof, e, lim, Q, out, Wb, G, m)>>>>>>>>>>>>>>>>>>>>
 
-# Exported: RCR from lrun3's CF
-def RCX(+K: R4.Km, +out: {LU}, +Q: Nat, +lim: U32, +Wb: {LU}, +z: {LU}, +e: Nat, +fuel: Nat, +lc: U32, -oc: List<&1, C.Oc>, -lhs: C.Cr, -rest: List<&1, C.Sx>, -lh: Ljr.Hr, +P: Nat, +cf: Lr.CF(P, e, lim, Q),
-    +h: Lrn3.CF<K, out, Q, lim, Wb, z, e, fuel, lc, oc, lhs, rest, lh>) -> RCR(lhs, K, z, e, lim, Q, out, Wb, rest, lh):
+# Exported: RCR from lrun3's CF: the run at the regions' lim, the chain
+# (its CF, RCR) at its lc >= lim
+def RCX(+K: R4.Km, +out: {LU}, +Q: Nat, +lim: U32, +Wb: {LU}, +z: {LU}, +e: Nat, +fuel: Nat, +lc: U32, {HLL}, -oc: List<&1, C.Oc>, -lhs: C.Cr, -rest: List<&1, C.Sx>, -lh: Ljr.Hr, +P: Nat, +cf: Lr.CF(P, e, lc, Q),
+    +h: Lrn3.CF<K, out, Q, lim, Wb, z, e, fuel, lc, oc, lhs, rest, lh>) -> RCR(lhs, K, z, e, lc, Q, out, Wb, rest, lh):
   match h:
     case Lrn3.CF{{+x, +y, +Dz, +s, +eof, +I, +N, +n, +d, +inb, +vs, +os, +e1, +G, +done, +hy, +hOx, +h2x, +hBx, +svx, +eq, bi, +ax, +ks, +ms, +kk, +hlh}}:
-      %Equal.sym(C.Cr, lhs, C.cr_of(C.ac_list([], Lh2.fin(s, oc, {CRX}, inb), e, False{{}}, fuel, lc, vs), rest), eq) : RCR(_, K, z, e, lim, Q, out, Wb, rest, lh)
-      %Equal.sym(C.Cb, Lh2.fin(s, oc, {CRX}, inb), C.Cb{{Lput2.fco(s, oc, {CRX}), inb}}, Lput2.FCO(s, oc, {CRX}, inb)) : RCR(C.cr_of(C.ac_list([], _, e, False{{}}, fuel, lc, vs), rest), K, z, e, lim, Q, out, Wb, rest, lh)
+      %Equal.sym(C.Cr, lhs, C.cr_of(C.ac_list([], Lh2.fin(s, oc, {CRX}, inb), e, False{{}}, fuel, lc, vs), rest), eq) : RCR(_, K, z, e, lc, Q, out, Wb, rest, lh)
+      %Equal.sym(C.Cb, Lh2.fin(s, oc, {CRX}, inb), C.Cb{{Lput2.fco(s, oc, {CRX}), inb}}, Lput2.FCO(s, oc, {CRX}, inb)) : RCR(C.cr_of(C.ac_list([], _, e, False{{}}, fuel, lc, vs), rest), K, z, e, lc, Q, out, Wb, rest, lh)
       (d, (I, (N, (n, (eof, (inb, (vs, ({{==}}, ({{==}}, ({{==}}, (x, (ks, (ms, (kk, (hlh, (Lsk.CXS(s, oc, x, y, Dz, eof, z, I, N, n, d, e), (Lsk.CXN(s, oc, x, y, Dz, eof, z, I, N, n, d, e), (G, W2({W2A})))))))))))))))))))
 """)
 open(sys.argv[1] if len(sys.argv) > 1 else "lwin.bend", "w").write("".join(o))

@@ -44,13 +44,14 @@ def HITR(cz):
   return f"hitr({cz}, z, e, lim, ml, e0)"
 
 
-def VR(I, N, eof, base, stop, vds):
-  return f"VR<{VRP}, {I}, {N}, {eof}, {base}, {stop}, {vds}>"
+def VR(I, N, eof, base, stop, vds, hd="False{}"):
+  """hd: the views' head is the first view (its VX's hP1 is or(hd, 0 < Sx))"""
+  return f"VR<{VRP}, {hd}, {I}, {N}, {eof}, {base}, {stop}, {vds}>"
 
 
-def VRI(I, N, eof, base, stop, vds):
+def VRI(I, N, eof, base, stop, vds, hd="False{}"):
   """inside VR's type: its own index ob"""
-  return VR(I, N, eof, base, stop, vds).replace(OBX, "ob")
+  return VR(I, N, eof, base, stop, vds, hd).replace(OBX, "ob")
 
 
 def VS(vds):
@@ -192,17 +193,21 @@ def SGE(s: C.Sx, -A: Array<U32>, +n2: U32, +inb2: U32, +eof2: Bool, +stop2: U32,
       Sigma<&2, &2, {vw == C.Vw{A, n2, inb2, eof2, stop2} : C.Vw}, _ => {k == key : U32}>
 
 """)
-o.append("""# Exported: lrg's VN facts of a view I2 = I + Sx whose spec_go runs
-type VX<-z: List<&2, U32>, -Q: Nat, -lim: U32, -e0: Nat, -m: Nat, -P: Nat, -Q6: Nat, -e32: Nat, -I2: Nat, -Sx: Nat, -N2: Nat, -n2: U32, -d2: Nat, -k2: U32, -inb2: U32> is Data:
-  VX{hP1: {Nat.is_lt(0n, Sx) == True{} : Bool}, hX2: {Nat.is_lt(Rd.e8(U32.to_nat(inb2)), Arr.C4.Nat.up(e32, 1n)) == True{} : Bool}, hK2: {Nat.is_lt(U32.to_nat(U32.shrn(k2, 3n)), N2) == True{} : Bool},
+o.append("""# Exported: lrg's VN facts of a view I2 = I + Sx whose spec_go runs (0 <
+# Sx unless it is the first view, hd), its region's EV at the regions' lim
+# pl_lim(e0), at most the chain's lim (hLL: run.bend's chain runs at
+# pl_lim(1 + E0), its regions at pl_lim(E0))
+type VX<-z: List<&2, U32>, -Q: Nat, -lim: U32, -e0: Nat, -m: Nat, -P: Nat, -Q6: Nat, -e32: Nat, -hd: Bool, -I2: Nat, -Sx: Nat, -N2: Nat, -n2: U32, -d2: Nat, -k2: U32, -inb2: U32> is Data:
+  VX{hP1: {Bool.or(hd, Nat.is_lt(0n, Sx)) == True{} : Bool}, hX2: {Nat.is_lt(Rd.e8(U32.to_nat(inb2)), Arr.C4.Nat.up(e32, 1n)) == True{} : Bool}, hK2: {Nat.is_lt(U32.to_nat(U32.shrn(k2, 3n)), N2) == True{} : Bool},
      hE2: {Nat.is_lt(Rd.e8(Nat.add(U32.to_nat(inb2), N2)), Arr.C4.Nat.up(e32, 1n)) == True{} : Bool}, hS2: {Nat.is_lt(Nat.add(Rd.e8(Nat.add(Sx, N2)), 64n), Arr.C4.Nat.up(e32, 1n)) == True{} : Bool},
-     ev2: Lg1.EV<z, I2, N2, n2, d2, Q, lim, e0, m, P, Q6>, h6: {Nat.is_lt(6n+d2, 32n) == True{} : Bool}, hEd: {Nat.is_lt(Wr.ew(8n, False{}, N2), Lk.Bd(d2)) == True{} : Bool}}
+     ev2: Lg1.EV<z, I2, N2, n2, d2, Q, C.pl_lim(e0), e0, m, P, Q6>, h6: {Nat.is_lt(6n+d2, 32n) == True{} : Bool}, hEd: {Nat.is_lt(Wr.ew(8n, False{}, N2), Lk.Bd(d2)) == True{} : Bool},
+     hLL: {U32.is_lt(lim, C.pl_lim(e0)) == False{} : Bool}}
 
 # Exported: VX if ok2 (spec_go runs), nothing otherwise
-def OX(+ok2: Bool, +z: List<&2, U32>, +Q: Nat, +lim: U32, +e0: Nat, +m: Nat, +P: Nat, +Q6: Nat, +e32: Nat, +I2: Nat, +Sx: Nat, +N2: Nat, +n2: U32, +d2: Nat, +k2: U32, +inb2: U32) -> Data:
+def OX(+hd: Bool, +ok2: Bool, +z: List<&2, U32>, +Q: Nat, +lim: U32, +e0: Nat, +m: Nat, +P: Nat, +Q6: Nat, +e32: Nat, +I2: Nat, +Sx: Nat, +N2: Nat, +n2: U32, +d2: Nat, +k2: U32, +inb2: U32) -> Data:
   match ok2:
     case True{}:
-      VX<z, Q, lim, e0, m, P, Q6, e32, I2, Sx, N2, n2, d2, k2, inb2>
+      VX<z, Q, lim, e0, m, P, Q6, e32, hd, I2, Sx, N2, n2, d2, k2, inb2>
     case False{}:
       {False{} == False{} : Bool}
 
@@ -225,12 +230,13 @@ o.append(f"""# Exported: the views vds left after the view [I, I + N) (eof, base
 # view's own stop, which its region keeps; vs2 is the Vd's stop, where its
 # spec_go's segment ends) and, if its spec_go runs (ok2), lrg's VN facts
 # (vx: VX), so that VR gives lrg's VC (lvr's VRC); RZ's view has ok False
-# (lrg's VZ)
-type VR<-z: List<&2, U32>, -e: Nat, -lim: U32, -Q: Nat, -ml: Nat, -e0: Nat, -Pv: Nat, -Q6: Nat, -e32: Nat, -ob: Nat, -B: Nat, -I: Nat, -N: Nat, -eof: Bool, -base: U32, -stop: U32, -vds: List<&2, Lrg.Vd>> is Data:
+# (lrg's VZ). hd: the head of vds is the first view a chain meets (lfst's
+# FIRST: Sx = 0 there); the views after a view are at hd False
+type VR<-z: List<&2, U32>, -e: Nat, -lim: U32, -Q: Nat, -ml: Nat, -e0: Nat, -Pv: Nat, -Q6: Nat, -e32: Nat, -ob: Nat, -B: Nat, -hd: Bool, -I: Nat, -N: Nat, -eof: Bool, -base: U32, -stop: U32, -vds: List<&2, Lrg.Vd>> is Data:
   RE{{ev: {{vds == [] : List<&2, Lrg.Vd>}}}}
-  RZ{{vd2: Lrg.Vd, vt: List<&2, Lrg.Vd>, ev: {{vds == Con{{vd2, vt}} : List<&2, Lrg.Vd>}}, hz: ZE({VSX}), pv: {VRI("I", "N", "eof", "base", "stop", "vt")}, zI: Nat, zN: Nat, zn: U32, zd: Nat, zk: U32, zinb: U32, zeof: Bool, zvs: U32, zstop: U32, hvd: {{vd2 == Lrg.Vd{{zI, zN, zn, zd, False{{}}, zk, zinb, zeof, zvs, zstop}} : Lrg.Vd}}}}
-  RN{{vd2: Lrg.Vd, vt: List<&2, Lrg.Vd>, ev: {{vds == Con{{vd2, vt}} : List<&2, Lrg.Vd>}}, {NVT}, hsx: {{{VSX} == {SNONE} : C.Sx}}, hne: {{U32.is_eq(n2, 0) == False{{}} : Bool}}, pv: {VRI(I2, "N2", "eof2", "inb2", "stop2", "vt")}, ok2: Bool, k2: U32, vs2: U32, hvd: {{vd2 == Lrg.Vd{{{I2}, N2, n2, d2, ok2, k2, inb2, eof2, stop2, vs2}} : Lrg.Vd}}, vx: OX(ok2, z, Q, lim, e0, ml, Pv, Q6, e32, {I2}, Sx, N2, n2, d2, k2, inb2)}}
-  RG{{vd2: Lrg.Vd, vt: List<&2, Lrg.Vd>, ev: {{vds == Con{{vd2, vt}} : List<&2, Lrg.Vd>}}, {NVT}, key: U32, hyk: {HYK}, hsg: SGE({VSX}, {A2}, n2, inb2, eof2, stop2, key), pv: {VRI(I2, "N2", "eof2", "inb2", "stop2", "vt")}, ok2: Bool, k2: U32, vs2: U32, hvd: {{vd2 == Lrg.Vd{{{I2}, N2, n2, d2, ok2, k2, inb2, eof2, stop2, vs2}} : Lrg.Vd}}, vx: OX(ok2, z, Q, lim, e0, ml, Pv, Q6, e32, {I2}, Sx, N2, n2, d2, k2, inb2)}}
+  RZ{{vd2: Lrg.Vd, vt: List<&2, Lrg.Vd>, ev: {{vds == Con{{vd2, vt}} : List<&2, Lrg.Vd>}}, hz: ZE({VSX}), pv: {VRI("I", "N", "eof", "base", "stop", "vt", "hd")}, zI: Nat, zN: Nat, zn: U32, zd: Nat, zk: U32, zinb: U32, zeof: Bool, zvs: U32, zstop: U32, hvd: {{vd2 == Lrg.Vd{{zI, zN, zn, zd, False{{}}, zk, zinb, zeof, zvs, zstop}} : Lrg.Vd}}}}
+  RN{{vd2: Lrg.Vd, vt: List<&2, Lrg.Vd>, ev: {{vds == Con{{vd2, vt}} : List<&2, Lrg.Vd>}}, {NVT}, hsx: {{{VSX} == {SNONE} : C.Sx}}, hne: {{U32.is_eq(n2, 0) == False{{}} : Bool}}, pv: {VRI(I2, "N2", "eof2", "inb2", "stop2", "vt")}, ok2: Bool, k2: U32, vs2: U32, hvd: {{vd2 == Lrg.Vd{{{I2}, N2, n2, d2, ok2, k2, inb2, eof2, stop2, vs2}} : Lrg.Vd}}, vx: OX(hd, ok2, z, Q, lim, e0, ml, Pv, Q6, e32, {I2}, Sx, N2, n2, d2, k2, inb2)}}
+  RG{{vd2: Lrg.Vd, vt: List<&2, Lrg.Vd>, ev: {{vds == Con{{vd2, vt}} : List<&2, Lrg.Vd>}}, {NVT}, key: U32, hyk: {HYK}, hsg: SGE({VSX}, {A2}, n2, inb2, eof2, stop2, key), pv: {VRI(I2, "N2", "eof2", "inb2", "stop2", "vt")}, ok2: Bool, k2: U32, vs2: U32, hvd: {{vd2 == Lrg.Vd{{{I2}, N2, n2, d2, ok2, k2, inb2, eof2, stop2, vs2}} : Lrg.Vd}}, vx: OX(hd, ok2, z, Q, lim, e0, ml, Pv, Q6, e32, {I2}, Sx, N2, n2, d2, k2, inb2)}}
 
 # The state
 # ---------
