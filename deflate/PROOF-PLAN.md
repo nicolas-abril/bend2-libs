@@ -1789,6 +1789,17 @@ os)) with os copyable through the far walk (as gsa does forward), so the
 frame can rebuild the array. (a) is the smallest; nothing of the frame
 walk was committed.
 
+Route (a), done (xgs 12, proof-only): the far walk's bad results carry
+their output array relevantly. fhd's SDead (by hand), ffl's SB / FBad and
+ffr's FBad (gen_ffl.py, gen_ffr.py) have `out: Array<U32>`; ffs's SBad
+(gen_ffs.py) gains the field `out` and its D.bad is stated on it (the
+type's out0 index stays, unused by SBad), so ffl's SLOW hands SBad's out
+to SB. Every producer already held the array it got (ffs CPa/CPc/CPd/DPa,
+fhd FSD/FHT on sh1's SBad and sh4's TBad, whose out is a type index the
+caller has live; fwalk FOE / FOC), so sh1, sh4 and the s5* matches are
+unchanged (their uses of out are erased). Gates: deflate 92 s,
+gzip-frame 127 s.
+
 ## Bounds (L8): why every fuel suffices
 
 - Blocks: a lazy level only checks a split once a block covers 10000 bytes

@@ -66,7 +66,7 @@ def VXL(+X: List<&2, U32>, +Y: List<&2, U32>, +E: Nat, +r: Hb.RS) -> {S.blen(Hb.
 # a turn's state: a plain reader with room, or bad
 type ST<-d: Nat, -rs: List<&2, U32>, -n: U32, -E: Nat, -lit: D.Huf, -dst: D.Huf, -last: Bool, -f: Nat, -L0: Nat, -x: F.Fl> is Type:
   SP{+r: Hb.RS, out: Array<U32>, +cap: U32, +pos: U32, +done: Bool, +left: Nat, +c: Nat, +hi: {Hb.rinv(r) == True{} : Bool}, +hL: {Nat.add(c, S.blen(Hb.rview(rs, E, r))) == L0 : Nat}, +hR: {Nat.is_lt(S.blen(Hb.rview(rs, E, r)), Nat.add(Fz.N52(left), Nat.add(N80(f), 200n))) == False{} : Bool}, he: {x == F.Fl{D.Cd{D.Inf{Hb.BR(d, rs, n, r), out, cap, pos, last}, D.Hs{lit, dst}, done}, left} : F.Fl}}
-  SB{-br: D.Br, -out: Array<U32>, +pos: U32, +left: Nat, he: {x == F.Fl{D.bad(br, out, pos, lit, dst, last), left} : F.Fl}}
+  SB{-br: D.Br, out: Array<U32>, +pos: U32, +left: Nat, he: {x == F.Fl{D.bad(br, out, pos, lit, dst, last), left} : F.Fl}}
 
 def ST.tr(-d: Nat, -rs: List<&2, U32>, -n: U32, -E: Nat, -lit: D.Huf, -dst: D.Huf, -last: Bool, -f: Nat, -L0: Nat, -x: F.Fl, -y: F.Fl, +q: {x == y : F.Fl}, h: ST<d, rs, n, E, lit, dst, last, f, L0, y>) -> ST<d, rs, n, E, lit, dst, last, f, L0, x>:
   match h:
@@ -77,7 +77,7 @@ def ST.tr(-d: Nat, -rs: List<&2, U32>, -n: U32, -E: Nat, -lit: D.Huf, -dst: D.Hu
 
 # Exported: fl_loop's end: bad, or a plain reader c bits on
 type FR<-d: Nat, -rs: List<&2, U32>, -n: U32, -E: Nat, -lit: D.Huf, -dst: D.Huf, -last: Bool, -L0: Nat, -x: D.Cd> is Type:
-  FBad{-br: D.Br, -out: Array<U32>, +pos: U32, he: {x == D.bad(br, out, pos, lit, dst, last) : D.Cd}}
+  FBad{-br: D.Br, out: Array<U32>, +pos: U32, he: {x == D.bad(br, out, pos, lit, dst, last) : D.Cd}}
   FOk{+r: Hb.RS, out: Array<U32>, +cap: U32, +pos: U32, +done: Bool, +c: Nat, +hi: {Hb.rinv(r) == True{} : Bool}, +hL: {Nat.add(c, S.blen(Hb.rview(rs, E, r))) == L0 : Nat}, he: {x == D.Cd{D.Inf{Hb.BR(d, rs, n, r), out, cap, pos, last}, D.Hs{lit, dst}, done} : D.Cd}}
 
 def FR.tr(-d: Nat, -rs: List<&2, U32>, -n: U32, -E: Nat, -lit: D.Huf, -dst: D.Huf, -last: Bool, -L0: Nat, -x: D.Cd, -y: D.Cd, +q: {x == y : D.Cd}, h: FR<d, rs, n, E, lit, dst, last, L0, y>) -> FR<d, rs, n, E, lit, dst, last, L0, x>:
@@ -100,8 +100,8 @@ def FL0(+g: Nat, -cd: D.Cd, +mb: U32) -> {F.fl_loop(g, F.Fl{cd, 0n}, mb) == cd :
 # a slow step's end (ffs's SR): bad, or a plain reader c <= K <= 80 bits on
 def SLOW(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +rs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(rs), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(rs) : Nat}, +dE: Nat, +hdE: {Nat.is_lt(2n+dE, 32n) == True{} : Bool}, +E: Nat, +hEd: {Nat.is_lt(E, Lk.Bd(dE)) == True{} : Bool}, +Q: Nat, +hQ: {S.p2(15n) == Q : Nat}, +dl1: Nat, +Lt1: Arr.D.BT, +l1: List<&2, Nat>, +nU1: U32, +ht1: {Hb.tbv(dl1, Lt1, l1, nU1, Q) == True{} : Bool}, +dl2: Nat, +Lt2: Arr.D.BT, +l2: List<&2, Nat>, +nU2: U32, +ht2: {Hb.tbv(dl2, Lt2, l2, nU2, Q) == True{} : Bool}, +mb: U32, +g: Nat, +L0: Nat, +cap: U32, +last: Bool, +ca: Nat, +Lb: Nat, +hA: {Nat.add(ca, Lb) == L0 : Nat}, +left: Nat, +K: Nat, +hK: {Nat.is_lt(K, 1n+80n) == True{} : Bool}, +hR: {Nat.is_lt(Lb, Nat.add(Fz.N52(left), Nat.add(Nat.add(80n, N80(g)), 200n))) == False{} : Bool}, -out0: Array<U32>, +pos0: U32, -y: D.Cd, sr: Ffs.SR<d, rs, n, E, Lb, K, out0, pos0, Hb.RHF(Lt1, l1, nU1, False{}), Hb.RHF(Lt2, l2, nU2, True{}), last, y>) -> ST<d, rs, n, E, Hb.RHF(Lt1, l1, nU1, False{}), Hb.RHF(Lt2, l2, nU2, True{}), last, g, L0, F.Fl{y, left}>:
   match sr:
-    case Ffs.SBad{br, he}:
-      SB{br, out0, pos0, left, Equal.cong(D.Cd, F.Fl, z => F.Fl{z, left}, y, D.bad(br, out0, pos0, Hb.RHF(Lt1, l1, nU1, False{}), Hb.RHF(Lt2, l2, nU2, True{}), last), he)}
+    case Ffs.SBad{br, out, he}:
+      SB{br, out, pos0, left, Equal.cong(D.Cd, F.Fl, z => F.Fl{z, left}, y, D.bad(br, out, pos0, Hb.RHF(Lt1, l1, nU1, False{}), Hb.RHF(Lt2, l2, nU2, True{}), last), he)}
     case Ffs.SOk{+r, out, +cap2, +pos, +done, +c, +hi, +hc, +hL, he}:
       +hL2 : {Nat.add(Nat.add(ca, c), S.blen(Hb.rview(rs, E, r))) == L0 : Nat} = Equal.trans(Nat, Nat.add(Nat.add(ca, c), S.blen(Hb.rview(rs, E, r))), Nat.add(ca, Nat.add(c, S.blen(Hb.rview(rs, E, r)))), L0, Fv.aas(ca, c, S.blen(Hb.rview(rs, E, r))), Equal.trans(Nat, Nat.add(ca, Nat.add(c, S.blen(Hb.rview(rs, E, r)))), Nat.add(ca, Lb), L0, Equal.cong(Nat, Nat, z => Nat.add(ca, z), Nat.add(c, S.blen(Hb.rview(rs, E, r))), Lb, hL), hA))
       SP{r, out, cap2, pos, done, left, Nat.add(ca, c), hi, hL2, POT(c, S.blen(Hb.rview(rs, E, r)), Lb, Fz.N52(left), N80(g), hL, Nt.le.trans(c, K, 80n, hc, hK), hR), Equal.cong(D.Cd, F.Fl, z => F.Fl{z, left}, y, D.Cd{D.Inf{Hb.BR(d, rs, n, r), out, cap2, pos, last}, D.Hs{Hb.RHF(Lt1, l1, nU1, False{}), Hb.RHF(Lt2, l2, nU2, True{})}, done}, he)}

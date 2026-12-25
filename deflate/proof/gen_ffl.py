@@ -100,7 +100,7 @@ def VXL(+X: List<&2, U32>, +Y: List<&2, U32>, +E: Nat, +r: Hb.RS) -> {eq('S.blen
 # a turn's state: a plain reader with room, or bad
 type ST<{STP}, -x: F.Fl> is Type:
   SP{{+r: Hb.RS, out: Array<U32>, +cap: U32, +pos: U32, +done: Bool, +left: Nat, +c: Nat, +hi: {isT('Hb.rinv(r)')}, +hL: {eq('Nat.add(c, ' + LR('r') + ')', 'L0', 'Nat')}, +hR: {POTT(LR('r'), 'left', 'N80(f)')}, he: {eq('x', 'F.Fl{' + CDL + ', left}', 'F.Fl')}}}
-  SB{{-br: D.Br, -out: Array<U32>, +pos: U32, +left: Nat, he: {eq('x', 'F.Fl{D.bad(br, out, pos, lit, dst, last), left}', 'F.Fl')}}}
+  SB{{-br: D.Br, out: Array<U32>, +pos: U32, +left: Nat, he: {eq('x', 'F.Fl{D.bad(br, out, pos, lit, dst, last), left}', 'F.Fl')}}}
 
 def ST.tr({STP}, -x: F.Fl, -y: F.Fl, +q: {eq('x', 'y', 'F.Fl')}, h: ST<d, rs, n, E, lit, dst, last, f, L0, y>) -> ST<d, rs, n, E, lit, dst, last, f, L0, x>:
   match h:
@@ -111,7 +111,7 @@ def ST.tr({STP}, -x: F.Fl, -y: F.Fl, +q: {eq('x', 'y', 'F.Fl')}, h: ST<d, rs, n,
 
 # Exported: fl_loop's end: bad, or a plain reader c bits on
 type FR<{FRP}, -x: D.Cd> is Type:
-  FBad{{-br: D.Br, -out: Array<U32>, +pos: U32, he: {eq('x', 'D.bad(br, out, pos, lit, dst, last)', 'D.Cd')}}}
+  FBad{{-br: D.Br, out: Array<U32>, +pos: U32, he: {eq('x', 'D.bad(br, out, pos, lit, dst, last)', 'D.Cd')}}}
   FOk{{+r: Hb.RS, out: Array<U32>, +cap: U32, +pos: U32, +done: Bool, +c: Nat, +hi: {isT('Hb.rinv(r)')}, +hL: {eq('Nat.add(c, ' + LR('r') + ')', 'L0', 'Nat')}, he: {eq('x', CDL, 'D.Cd')}}}
 
 def FR.tr({FRP}, -x: D.Cd, -y: D.Cd, +q: {eq('x', 'y', 'D.Cd')}, h: FR<d, rs, n, E, lit, dst, last, L0, y>) -> FR<d, rs, n, E, lit, dst, last, L0, x>:
@@ -138,8 +138,8 @@ P(f'''
 # a slow step's end (ffs's SR): bad, or a plain reader c <= K <= 80 bits on
 def SLOW({STG}, +ca: Nat, +Lb: Nat, +hA: {eq('Nat.add(ca, Lb)', 'L0', 'Nat')}, +left: Nat, +K: Nat, +hK: {isT('Nat.is_lt(K, 1n+80n)')}, +hR: {isF('Nat.is_lt(Lb, Nat.add(Fz.N52(left), Nat.add(Nat.add(80n, N80(g)), 200n)))')}, -out0: Array<U32>, +pos0: U32, -y: D.Cd, sr: Ffs.SR<d, rs, n, E, Lb, K, out0, pos0, @H1@, @H2@, last, y>) -> {ST_('F.Fl{y, left}')}:
   match sr:
-    case Ffs.SBad{{br, he}}:
-      SB{{br, out0, pos0, left, Equal.cong(D.Cd, F.Fl, z => F.Fl{{z, left}}, y, D.bad(br, out0, pos0, @H1@, @H2@, last), he)}}
+    case Ffs.SBad{{br, out, he}}:
+      SB{{br, out, pos0, left, Equal.cong(D.Cd, F.Fl, z => F.Fl{{z, left}}, y, D.bad(br, out, pos0, @H1@, @H2@, last), he)}}
     case Ffs.SOk{{+r, out, +cap2, +pos, +done, +c, +hi, +hc, +hL, he}}:
       +hL2 : {eq('Nat.add(Nat.add(ca, c), ' + LR('r') + ')', 'L0', 'Nat')} = Equal.trans(Nat, Nat.add(Nat.add(ca, c), {LR('r')}), Nat.add(ca, Nat.add(c, {LR('r')})), L0, Fv.aas(ca, c, {LR('r')}), Equal.trans(Nat, Nat.add(ca, Nat.add(c, {LR('r')})), Nat.add(ca, Lb), L0, Equal.cong(Nat, Nat, z => Nat.add(ca, z), Nat.add(c, {LR('r')}), Lb, hL), hA))
       SP{{r, out, cap2, pos, done, left, Nat.add(ca, c), hi, hL2, POT(c, {LR('r')}, Lb, Fz.N52(left), N80(g), hL, Nt.le.trans(c, K, 80n, hc, hK), hR), Equal.cong(D.Cd, F.Fl, z => F.Fl{{z, left}}, y, {CD('r', 'out', 'cap2', 'pos', 'done')}, he)}}

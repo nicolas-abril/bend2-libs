@@ -49,7 +49,7 @@ type PK<-Q: Nat, -ph: W.Ph> is Type:
 # before a header, in a Huffman block with two valid tables, in a stored
 # block, past the end, or one of these out of room (PFull) or input (PIn)
 type SR<-d: Nat, -rs: List<&2, U32>, -n: U32, -E: Nat, -Q: Nat, -L0: Nat, -x: W.Wz> is Type:
-  SDead{-br: D.Br, -out: Array<U32>, +pos: U32, he: {x == W.Wz{br, out, pos, W.PEnd{}, False{}} : W.Wz}}
+  SDead{-br: D.Br, out: Array<U32>, +pos: U32, he: {x == W.Wz{br, out, pos, W.PEnd{}, False{}} : W.Wz}}
   SHd{+r: Hb.RS, out: Array<U32>, +pos: U32, +last: Bool, +hi: {Hb.rinv(r) == True{} : Bool}, +hle: {Nat.is_lt(S.blen(Hb.rview(rs, E, r)), 1n+L0) == True{} : Bool}, +h33: {Nat.is_lt(S.blen(Hb.rview(rs, E, r)), 33n) == False{} : Bool}, he: {x == W.Wz{Hb.BR(d, rs, n, r), out, pos, W.PHead{}, last} : W.Wz}}
   SHf{+r: Hb.RS, out: Array<U32>, +pos: U32, +last: Bool, +hi: {Hb.rinv(r) == True{} : Bool}, +hle: {Nat.is_lt(S.blen(Hb.rview(rs, E, r)), 1n+L0) == True{} : Bool}, +h33: {Nat.is_lt(S.blen(Hb.rview(rs, E, r)), 33n) == False{} : Bool}, +dl1: Nat, +Lt1: Arr.D.BT, +l1: List<&2, Nat>, +nU1: U32, +ht1: {Hb.tbv(dl1, Lt1, l1, nU1, Q) == True{} : Bool}, +dl2: Nat, +Lt2: Arr.D.BT, +l2: List<&2, Nat>, +nU2: U32, +ht2: {Hb.tbv(dl2, Lt2, l2, nU2, Q) == True{} : Bool}, he: {x == W.Wz{Hb.BR(d, rs, n, r), out, pos, W.PHuf{D.Hs{Hb.RHF(Lt1, l1, nU1, False{}), Hb.RHF(Lt2, l2, nU2, True{})}}, last} : W.Wz}}
   SSt{+r: Hb.RS, out: Array<U32>, +pos: U32, +last: Bool, +hi: {Hb.rinv(r) == True{} : Bool}, +hle: {Nat.is_lt(S.blen(Hb.rview(rs, E, r)), 1n+L0) == True{} : Bool}, +h33: {Nat.is_lt(S.blen(Hb.rview(rs, E, r)), 33n) == False{} : Bool}, +left: U32, he: {x == W.Wz{Hb.BR(d, rs, n, r), out, pos, W.PSto{left}, last} : W.Wz}}

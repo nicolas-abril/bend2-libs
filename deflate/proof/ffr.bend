@@ -33,7 +33,7 @@ def R200(+L: Nat, +A: Nat, +B: Nat, +h: {Nat.is_lt(L, Nat.add(A, Nat.add(B, 200n
 # Exported: fl_loop's end: bad, or a plain reader c bits on with 200 bits
 # of view left
 type FR2<-d: Nat, -rs: List<&2, U32>, -n: U32, -E: Nat, -lit: D.Huf, -dst: D.Huf, -last: Bool, -L0: Nat, -x: D.Cd> is Type:
-  FBad{-br: D.Br, -out: Array<U32>, +pos: U32, he: {x == D.bad(br, out, pos, lit, dst, last) : D.Cd}}
+  FBad{-br: D.Br, out: Array<U32>, +pos: U32, he: {x == D.bad(br, out, pos, lit, dst, last) : D.Cd}}
   FOk{+r: Hb.RS, out: Array<U32>, +cap: U32, +pos: U32, +done: Bool, +c: Nat, +hi: {Hb.rinv(r) == True{} : Bool}, +hL: {Nat.add(c, S.blen(Hb.rview(rs, E, r))) == L0 : Nat}, +hR: {Nat.is_lt(S.blen(Hb.rview(rs, E, r)), 200n) == False{} : Bool}, he: {x == D.Cd{D.Inf{Hb.BR(d, rs, n, r), out, cap, pos, last}, D.Hs{lit, dst}, done} : D.Cd}}
 
 def FR2.tr(-d: Nat, -rs: List<&2, U32>, -n: U32, -E: Nat, -lit: D.Huf, -dst: D.Huf, -last: Bool, -L0: Nat, -x: D.Cd, -y: D.Cd, +q: {x == y : D.Cd}, h: FR2<d, rs, n, E, lit, dst, last, L0, y>) -> FR2<d, rs, n, E, lit, dst, last, L0, x>:

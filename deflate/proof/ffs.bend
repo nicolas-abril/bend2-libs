@@ -25,21 +25,21 @@ import ../deflate.bend as D
 # -------
 # x is bad, or a plain reader r whose view has c bits less than L0 (c <= K)
 type SR<-d: Nat, -rs: List<&2, U32>, -n: U32, -E: Nat, -L0: Nat, -K: Nat, -out0: Array<U32>, -pos0: U32, -lit: D.Huf, -dst: D.Huf, -last: Bool, -x: D.Cd> is Type:
-  SBad{-br: D.Br, he: {x == D.bad(br, out0, pos0, lit, dst, last) : D.Cd}}
+  SBad{-br: D.Br, out: Array<U32>, he: {x == D.bad(br, out, pos0, lit, dst, last) : D.Cd}}
   SOk{r: Hb.RS, out: Array<U32>, +cap: U32, +pos: U32, +done: Bool, +c: Nat, +hi: {Hb.rinv(r) == True{} : Bool}, +hc: {Nat.is_lt(c, 1n+K) == True{} : Bool}, +hL: {Nat.add(c, S.blen(Hb.rview(rs, E, r))) == L0 : Nat}, he: {x == D.Cd{D.Inf{Hb.BR(d, rs, n, r), out, cap, pos, last}, D.Hs{lit, dst}, done} : D.Cd}}
 
 def SR.tr(-d: Nat, -rs: List<&2, U32>, -n: U32, -E: Nat, -L0: Nat, -K: Nat, -out0: Array<U32>, -pos0: U32, -lit: D.Huf, -dst: D.Huf, -last: Bool, -x: D.Cd, -y: D.Cd, +q: {x == y : D.Cd}, h: SR<d, rs, n, E, L0, K, out0, pos0, lit, dst, last, y>) -> SR<d, rs, n, E, L0, K, out0, pos0, lit, dst, last, x>:
   match h:
-    case SBad{br, he}:
-      SBad{br, Equal.trans(D.Cd, x, y, D.bad(br, out0, pos0, lit, dst, last), q, he)}
+    case SBad{br, out, he}:
+      SBad{br, out, Equal.trans(D.Cd, x, y, D.bad(br, out, pos0, lit, dst, last), q, he)}
     case SOk{+r, out, +cap, +pos, +done, +c, +hi, +hc, +hL, he}:
       SOk{r, out, cap, pos, done, c, hi, hc, hL, Equal.trans(D.Cd, x, y, D.Cd{D.Inf{Hb.BR(d, rs, n, r), out, cap, pos, last}, D.Hs{lit, dst}, done}, q, he)}
 
 # c1 more bits before: L1 = L0 - c1
 def SR.up(+d: Nat, +rs: List<&2, U32>, +n: U32, +E: Nat, -out0: Array<U32>, -pos0: U32, -lit: D.Huf, -dst: D.Huf, -last: Bool, +L1: Nat, +K1: Nat, +L0: Nat, +c1: Nat, +C1: Nat, +hc1: {Nat.is_lt(c1, 1n+C1) == True{} : Bool}, +e1: {Nat.add(c1, L1) == L0 : Nat}, -x: D.Cd, h: SR<d, rs, n, E, L1, K1, out0, pos0, lit, dst, last, x>) -> SR<d, rs, n, E, L0, Nat.add(C1, K1), out0, pos0, lit, dst, last, x>:
   match h:
-    case SBad{br, he}:
-      SBad{br, he}
+    case SBad{br, out, he}:
+      SBad{br, out, he}
     case SOk{+r, out, +cap, +pos, +done, +c, +hi, +hc, +hL, he}:
       +Lr = S.blen(Hb.rview(rs, E, r))
       +e2 : {Nat.add(Nat.add(c1, c), Lr) == L0 : Nat} = Equal.trans(Nat, Nat.add(Nat.add(c1, c), Lr), Nat.add(c1, Nat.add(c, Lr)), L0, Fv.aas(c1, c, Lr), Equal.trans(Nat, Nat.add(c1, Nat.add(c, Lr)), Nat.add(c1, L1), L0, Equal.cong(Nat, Nat, z => Nat.add(c1, z), Nat.add(c, Lr), L1, hL), e1))
@@ -58,7 +58,7 @@ def LENR(+A: List<&2, Bool>, +R: List<&2, Bool>, +V: List<&2, Bool>, +W: List<&2
 def DPa(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +dE: Nat, +hdE: {Nat.is_lt(2n+dE, 32n) == True{} : Bool}, +rs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(rs), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(rs) : Nat}, +E: Nat, +hEd: {Nat.is_lt(E, Lk.Bd(dE)) == True{} : Bool}, +Q: Nat, +hQ: {S.p2(15n) == Q : Nat}, +dl2: Nat, +Lt2: Arr.D.BT, +l2: List<&2, Nat>, +nU2: U32, +ht2: {Hb.tbv(dl2, Lt2, l2, nU2, Q) == True{} : Bool}, +r: Hb.RS, -lit: D.Huf, out: Array<U32>, +cap: U32, +pos: U32, +len: U32, +last: Bool, +mb: U32, -x: D.Cd, ds: V6.DS<Hb.rview(rs, E, r), l2, d, rs, n, E, pos, mb, out, lit, Hb.RHF(Lt2, l2, nU2, True{}), cap, len, last, x>) -> SR<d, rs, n, E, S.blen(Hb.rview(rs, E, r)), 28n, out, pos, lit, Hb.RHF(Lt2, l2, nU2, True{}), last, x>:
   match ds:
     case V6.DBad{br, he}:
-      SBad{br, he}
+      SBad{br, out, he}
     case V6.DOk{+dc, +dx, +R, +r4, +h30, +hlv, +hdx, +hR, +hv, +hi4, +hv4, +hmb, he}:
       +t = U32.to_nat(dc)
       +A1 = S.hbits(l2, t)
@@ -111,7 +111,7 @@ def GEs(+a: Nat, +b: Nat, +L: Nat, +A: Nat, +M: Nat, +e: {Nat.add(a, b) == L : N
 def CPd(ok: Bool, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +dE: Nat, +hdE: {Nat.is_lt(2n+dE, 32n) == True{} : Bool}, +rs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(rs), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(rs) : Nat}, +E: Nat, +hEd: {Nat.is_lt(E, Lk.Bd(dE)) == True{} : Bool}, +Q: Nat, +hQ: {S.p2(15n) == Q : Nat}, +dl2: Nat, +Lt2: Arr.D.BT, +l2: List<&2, Nat>, +nU2: U32, +ht2: {Hb.tbv(dl2, Lt2, l2, nU2, Q) == True{} : Bool}, +r2: Hb.RS, +hi2: {Hb.rinv(r2) == True{} : Bool}, +hV2: {Nat.is_lt(S.blen(Hb.rview(rs, E, r2)), 156n) == False{} : Bool}, -lit: D.Huf, out: Array<U32>, +cap: U32, +pos: U32, +len: U32, +last: Bool, +mb: U32) -> SR<d, rs, n, E, S.blen(Hb.rview(rs, E, r2)), 28n, out, pos, lit, Hb.RHF(Lt2, l2, nU2, True{}), last, D.len_okc(ok, Hb.BR(d, rs, n, r2), lit, Hb.RHF(Lt2, l2, nU2, True{}), out, cap, pos, len, last, mb)>:
   match ok:
     case False{}:
-      SBad{Hb.BR(d, rs, n, r2), {==}}
+      SBad{Hb.BR(d, rs, n, r2), out, {==}}
     case True{}:
       DP(d, hd, dE, hdE, rs, hl, n, hn, E, hEd, Q, hQ, dl2, Lt2, l2, nU2, ht2, r2, hi2, hV2, lit, out, cap, pos, len, last, mb)
 
@@ -119,7 +119,7 @@ def CPd(ok: Bool, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +dE: Nat, 
 def CPc(ok: Bool, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +dE: Nat, +hdE: {Nat.is_lt(2n+dE, 32n) == True{} : Bool}, +rs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(rs), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(rs) : Nat}, +E: Nat, +hEd: {Nat.is_lt(E, Lk.Bd(dE)) == True{} : Bool}, +Q: Nat, +hQ: {S.p2(15n) == Q : Nat}, +dl2: Nat, +Lt2: Arr.D.BT, +l2: List<&2, Nat>, +nU2: U32, +ht2: {Hb.tbv(dl2, Lt2, l2, nU2, Q) == True{} : Bool}, +r1: Hb.RS, +hi1: {Hb.rinv(r1) == True{} : Bool}, +hV1: {Nat.is_lt(S.blen(Hb.rview(rs, E, r1)), 165n) == False{} : Bool}, -lit: D.Huf, out: Array<U32>, +cap: U32, +pos: U32, +last: Bool, +mb: U32, +v: U32) -> SR<d, rs, n, E, S.blen(Hb.rview(rs, E, r1)), Nat.add(7n, 28n), out, pos, lit, Hb.RHF(Lt2, l2, nU2, True{}), last, D.len_symc(ok, Hb.BR(d, rs, n, r1), lit, Hb.RHF(Lt2, l2, nU2, True{}), out, cap, pos, v, last, mb)>:
   match ok:
     case False{}:
-      SBad{Hb.BR(d, rs, n, r1), {==}}
+      SBad{Hb.BR(d, rs, n, r1), out, {==}}
     case True{}:
       +k = U32.to_nat(U32.and(U32.shrn(v, 9n), 7))
       +hk8 : {Nat.is_lt(k, Arr.AR.P2(3n)) == True{} : Bool} = Am.UMlt(U32.shrn(v, 9n), 7, 3n, {==})
@@ -149,7 +149,7 @@ def CPb(lit_: Bool, eob: Bool, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool
 def CPa(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +dE: Nat, +hdE: {Nat.is_lt(2n+dE, 32n) == True{} : Bool}, +rs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(rs), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(rs) : Nat}, +E: Nat, +hEd: {Nat.is_lt(E, Lk.Bd(dE)) == True{} : Bool}, +dl1: Nat, +Lt1: Arr.D.BT, +l1: List<&2, Nat>, +nU1: U32, +Q: Nat, +hQ: {S.p2(15n) == Q : Nat}, +ht1: {Hb.tbv(dl1, Lt1, l1, nU1, Q) == True{} : Bool}, +dl2: Nat, +Lt2: Arr.D.BT, +l2: List<&2, Nat>, +nU2: U32, +ht2: {Hb.tbv(dl2, Lt2, l2, nU2, Q) == True{} : Bool}, +r: Hb.RS, +hi: {Hb.rinv(r) == True{} : Bool}, out: Array<U32>, +cap: U32, +pos: U32, +last: Bool, +mb: U32, -x: D.Hd, +hx: {x == D.huf_rdec(Hb.BR(d, rs, n, r), Hb.RHF(Lt1, l1, nU1, False{}), False{}) : D.Hd}, vd: V6.VD<d, rs, n, E, r, Lt1, l1, nU1, False{}, 165n, x>) -> SR<d, rs, n, E, S.blen(Hb.rview(rs, E, r)), Nat.add(15n, Nat.add(7n, 28n)), out, pos, Hb.RHF(Lt1, l1, nU1, False{}), Hb.RHF(Lt2, l2, nU2, True{}), last, D.sym_stepc(x, Hb.RHF(Lt2, l2, nU2, True{}), out, cap, pos, last, mb)>:
   match vd:
     case V6.VMiss{br, +he}:
-      SBad{br, V5.LBX(x, br, Hb.RHF(Lt1, l1, nU1, False{}), he, Hb.RHF(Lt2, l2, nU2, True{}), out, cap, pos, last, mb)}
+      SBad{br, out, V5.LBX(x, br, Hb.RHF(Lt1, l1, nU1, False{}), he, Hb.RHF(Lt2, l2, nU2, True{}), out, cap, pos, last, mb)}
     case V6.VSym{+s, +R, +hs, +hR, +hv}:
       +h128 = V6.GE.tr(S.blen(R), 165n, 128n, hR, {==})
       +r1 = Hb.rk(rs, 15n, S.nth(l1, s), r)
