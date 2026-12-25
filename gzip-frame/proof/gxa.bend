@@ -10,8 +10,9 @@
 # - else the budget is 64 and the zeros read as a stored block (BFINAL 0,
 #   BTYPE 00) whose LEN 0 and NLEN 0 disagree: bad (PEnd, last False; LWH).
 # Either way mem_new's status is RBadData (RUNB), so no drive from there
-# ends done (QFAR). The arrays are only carried: any window (AZ(d, zw)),
-# any output window (toArr(packr(e, os))).
+# ends done (QFAR). The arrays are only carried: any input window array A
+# and any output window array OA (xgs 10: generalized from AZ(d, zw) and
+# toArr(packr(e, os)) for the frame's far walk, gxb).
 import Base
 import ../reader.bend as Rr
 import ../drive.bend as Dr
@@ -55,32 +56,6 @@ def phb(ph: W.Ph, last: Bool, eof: Bool) -> Bool:
     case W.PSto{left}:
       True{}
 
-# mem_crc (whatever the CRC) then mem_ph: damage
-def MCP(r: Array<U32> & U32, -br: D.Br, ph: W.Ph, +pos: U32, last: Bool, +cnt: U32, +total: U32, eof: Bool, +seen: U32, +h: {phb(ph, last, eof) == True{} : Bool}) -> {bd(Rr.mem_crc(r, br, ph, pos, last, cnt, total, eof, seen)) == True{} : Bool}:
-  match r:
-    case (o, c):
-      match ph:
-        case W.PIn{q}:
-          match eof:
-            case True{}:
-              {==}
-            case False{}:
-              Nt.clash.ft({bd(Rr.mem_crc((o, c), br, W.PIn{q}, pos, last, cnt, total, False{}, seen)) == True{} : Bool}, h)
-        case W.PEnd{}:
-          match last:
-            case True{}:
-              Nt.clash.ft({bd(Rr.mem_crc((o, c), br, W.PEnd{}, pos, True{}, cnt, total, eof, seen)) == True{} : Bool}, h)
-            case False{}:
-              {==}
-        case W.PFull{q}:
-          Nt.clash.ft({bd(Rr.mem_crc((o, c), br, W.PFull{q}, pos, last, cnt, total, eof, seen)) == True{} : Bool}, h)
-        case W.PHead{}:
-          {==}
-        case W.PHuf{hs}:
-          {==}
-        case W.PSto{left}:
-          {==}
-
 # Numbers
 # -------
 
@@ -111,21 +86,21 @@ def LE4(+Q: Nat, +X: Nat, +h: {Nat.is_lt(Q, 1n+X) == True{} : Bool}) -> {Nat.is_
 
 # from byte q >= n with an empty buffer, the header's 3 bits are zeros
 # (BFINAL 0, BTYPE 00: stored), LEN and NLEN are zeros: NLEN is not ~LEN
-def LWH(+d: Nat, +zw: List<&2, U32>, +q: U32, +n: U32, +e: Nat, +os: List<&2, U32>, +pos: U32,
+def LWH(-A: Array<U32>, +q: U32, +n: U32, -OA: Array<U32>, +pos: U32,
     +h0: {U32.is_lt(q, n) == False{} : Bool}, +h1: {U32.is_lt((q + 1 : U32), n) == False{} : Bool}, +h2: {U32.is_lt(((q + 1 : U32) + 1 : U32), n) == False{} : Bool},
     +h3: {U32.is_lt((((q + 1 : U32) + 1 : U32) + 1 : U32), n) == False{} : Bool}, +h4: {U32.is_lt(((((q + 1 : U32) + 1 : U32) + 1 : U32) + 1 : U32), n) == False{} : Bool})
-    -> {W.wh_head(D.br_bits(3n, D.Br{H2.AZ(d, zw), q, n, 0, 0}), Arr.AR.toArr(Pk.packr(e, os)), pos) == W.bad(D.Br{H2.AZ(d, zw), (((((q + 1 : U32) + 1 : U32) + 1 : U32) + 1 : U32) + 1 : U32), n, 0, 0}, Arr.AR.toArr(Pk.packr(e, os)), pos) : W.Wz}:
-  %Equal.sym(Bool, U32.is_lt(q, n), False{}, h0) : {W.wh_head(D.br_take(3n, 3, D.bf_br(D.bf_loop(3n, D.bf_step(H2.AZ(d, zw), q, n, 0, 0, 25, _), 25))), Arr.AR.toArr(Pk.packr(e, os)), pos) == W.bad(D.Br{H2.AZ(d, zw), (((((q + 1 : U32) + 1 : U32) + 1 : U32) + 1 : U32) + 1 : U32), n, 0, 0}, Arr.AR.toArr(Pk.packr(e, os)), pos) : W.Wz}
-  %Equal.sym(Bool, U32.is_lt((q + 1 : U32), n), False{}, h1) : {W.wh_head(D.br_take(3n, 3, D.bf_br(D.bf_loop(2n, D.bf_step(H2.AZ(d, zw), (q + 1 : U32), n, 0, 8, 25, _), 25))), Arr.AR.toArr(Pk.packr(e, os)), pos) == W.bad(D.Br{H2.AZ(d, zw), (((((q + 1 : U32) + 1 : U32) + 1 : U32) + 1 : U32) + 1 : U32), n, 0, 0}, Arr.AR.toArr(Pk.packr(e, os)), pos) : W.Wz}
-  %Equal.sym(Bool, U32.is_lt(((q + 1 : U32) + 1 : U32), n), False{}, h2) : {W.wh_head(D.br_take(3n, 3, D.bf_br(D.bf_loop(1n, D.bf_step(H2.AZ(d, zw), ((q + 1 : U32) + 1 : U32), n, 0, 16, 25, _), 25))), Arr.AR.toArr(Pk.packr(e, os)), pos) == W.bad(D.Br{H2.AZ(d, zw), (((((q + 1 : U32) + 1 : U32) + 1 : U32) + 1 : U32) + 1 : U32), n, 0, 0}, Arr.AR.toArr(Pk.packr(e, os)), pos) : W.Wz}
-  %Equal.sym(Bool, U32.is_lt((((q + 1 : U32) + 1 : U32) + 1 : U32), n), False{}, h3) : {W.wh_head(D.br_take(3n, 3, D.bf_br(D.bf_loop(0n, D.bf_step(H2.AZ(d, zw), (((q + 1 : U32) + 1 : U32) + 1 : U32), n, 0, 24, 25, _), 25))), Arr.AR.toArr(Pk.packr(e, os)), pos) == W.bad(D.Br{H2.AZ(d, zw), (((((q + 1 : U32) + 1 : U32) + 1 : U32) + 1 : U32) + 1 : U32), n, 0, 0}, Arr.AR.toArr(Pk.packr(e, os)), pos) : W.Wz}
-  %Equal.sym(Bool, U32.is_lt(((((q + 1 : U32) + 1 : U32) + 1 : U32) + 1 : U32), n), False{}, h4) : {W.wh_left(D.br_take(16n, 16, D.bf_br(D.bf_loop(3n, D.bf_step(H2.AZ(d, zw), ((((q + 1 : U32) + 1 : U32) + 1 : U32) + 1 : U32), n, 0, 8, 16, _), 16))), Arr.AR.toArr(Pk.packr(e, os)), pos, 0, False{}) == W.bad(D.Br{H2.AZ(d, zw), (((((q + 1 : U32) + 1 : U32) + 1 : U32) + 1 : U32) + 1 : U32), n, 0, 0}, Arr.AR.toArr(Pk.packr(e, os)), pos) : W.Wz}
+    -> {W.wh_head(D.br_bits(3n, D.Br{A, q, n, 0, 0}), OA, pos) == W.bad(D.Br{A, (((((q + 1 : U32) + 1 : U32) + 1 : U32) + 1 : U32) + 1 : U32), n, 0, 0}, OA, pos) : W.Wz}:
+  %Equal.sym(Bool, U32.is_lt(q, n), False{}, h0) : {W.wh_head(D.br_take(3n, 3, D.bf_br(D.bf_loop(3n, D.bf_step(A, q, n, 0, 0, 25, _), 25))), OA, pos) == W.bad(D.Br{A, (((((q + 1 : U32) + 1 : U32) + 1 : U32) + 1 : U32) + 1 : U32), n, 0, 0}, OA, pos) : W.Wz}
+  %Equal.sym(Bool, U32.is_lt((q + 1 : U32), n), False{}, h1) : {W.wh_head(D.br_take(3n, 3, D.bf_br(D.bf_loop(2n, D.bf_step(A, (q + 1 : U32), n, 0, 8, 25, _), 25))), OA, pos) == W.bad(D.Br{A, (((((q + 1 : U32) + 1 : U32) + 1 : U32) + 1 : U32) + 1 : U32), n, 0, 0}, OA, pos) : W.Wz}
+  %Equal.sym(Bool, U32.is_lt(((q + 1 : U32) + 1 : U32), n), False{}, h2) : {W.wh_head(D.br_take(3n, 3, D.bf_br(D.bf_loop(1n, D.bf_step(A, ((q + 1 : U32) + 1 : U32), n, 0, 16, 25, _), 25))), OA, pos) == W.bad(D.Br{A, (((((q + 1 : U32) + 1 : U32) + 1 : U32) + 1 : U32) + 1 : U32), n, 0, 0}, OA, pos) : W.Wz}
+  %Equal.sym(Bool, U32.is_lt((((q + 1 : U32) + 1 : U32) + 1 : U32), n), False{}, h3) : {W.wh_head(D.br_take(3n, 3, D.bf_br(D.bf_loop(0n, D.bf_step(A, (((q + 1 : U32) + 1 : U32) + 1 : U32), n, 0, 24, 25, _), 25))), OA, pos) == W.bad(D.Br{A, (((((q + 1 : U32) + 1 : U32) + 1 : U32) + 1 : U32) + 1 : U32), n, 0, 0}, OA, pos) : W.Wz}
+  %Equal.sym(Bool, U32.is_lt(((((q + 1 : U32) + 1 : U32) + 1 : U32) + 1 : U32), n), False{}, h4) : {W.wh_left(D.br_take(16n, 16, D.bf_br(D.bf_loop(3n, D.bf_step(A, ((((q + 1 : U32) + 1 : U32) + 1 : U32) + 1 : U32), n, 0, 8, 16, _), 16))), OA, pos, 0, False{}) == W.bad(D.Br{A, (((((q + 1 : U32) + 1 : U32) + 1 : U32) + 1 : U32) + 1 : U32), n, 0, 0}, OA, pos) : W.Wz}
   {==}
 
 # ... from Nats: Q >= N, the budget's test (n + 8 < q) false, N + 1536 < 2^32
-def LWQ(+d: Nat, +zw: List<&2, U32>, +q: U32, +n: U32, +e: Nat, +os: List<&2, U32>, +pos: U32, +Q: Nat, +N: Nat, +hq: {U32.to_nat(q) == Q : Nat}, +hn: {U32.to_nat(n) == N : Nat},
+def LWQ(-A: Array<U32>, +q: U32, +n: U32, -OA: Array<U32>, +pos: U32, +Q: Nat, +N: Nat, +hq: {U32.to_nat(q) == Q : Nat}, +hn: {U32.to_nat(n) == N : Nat},
     +hQN: {Nat.is_lt(Q, N) == False{} : Bool}, +hNU: {Nat.is_lt(Nat.add(N, 1536n), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}, +e8: {U32.is_lt((n + 8 : U32), q) == False{} : Bool})
-    -> {W.wh_head(D.br_bits(3n, D.Br{H2.AZ(d, zw), q, n, 0, 0}), Arr.AR.toArr(Pk.packr(e, os)), pos) == W.bad(D.Br{H2.AZ(d, zw), (((((q + 1 : U32) + 1 : U32) + 1 : U32) + 1 : U32) + 1 : U32), n, 0, 0}, Arr.AR.toArr(Pk.packr(e, os)), pos) : W.Wz}:
+    -> {W.wh_head(D.br_bits(3n, D.Br{A, q, n, 0, 0}), OA, pos) == W.bad(D.Br{A, (((((q + 1 : U32) + 1 : U32) + 1 : U32) + 1 : U32) + 1 : U32), n, 0, 0}, OA, pos) : W.Wz}:
   +U = Arr.C4.Nat.up(32n, 1n)
   +X = Nat.add(N, 8n)
   +b8 = Arr.BP.lt.trans(X, Nat.add(N, 1536n), U, Nt.lt.addl(N, 8n, 1536n, {==}), hNU)
@@ -142,7 +117,7 @@ def LWQ(+d: Nat, +zw: List<&2, U32>, +q: U32, +n: U32, +e: Nat, +os: List<&2, U3
   +t2 = Nt.succ.gen((q + 1 : U32), 1n+Q, t1, b2)
   +t3 = Nt.succ.gen(((q + 1 : U32) + 1 : U32), 2n+Q, t2, b3)
   +t4 = Nt.succ.gen((((q + 1 : U32) + 1 : U32) + 1 : U32), 3n+Q, t3, b4)
-  LWH(d, zw, q, n, e, os, pos, ULF(q, n, Q, N, hq, hn, hQN),
+  LWH(A, q, n, OA, pos, ULF(q, n, Q, N, hq, hn, hQN),
     ULF((q + 1 : U32), n, 1n+Q, N, t1, hn, NLQ(1n, Q, N, hQN)),
     ULF(((q + 1 : U32) + 1 : U32), n, 2n+Q, N, t2, hn, NLQ(2n, Q, N, hQN)),
     ULF((((q + 1 : U32) + 1 : U32) + 1 : U32), n, 3n+Q, N, t3, hn, NLQ(3n, Q, N, hQN)),
@@ -151,75 +126,97 @@ def LWQ(+d: Nat, +zw: List<&2, U32>, +q: U32, +n: U32, +e: Nat, +os: List<&2, U3
 # The run
 # -------
 
+# mem_crc (whatever the CRC) then mem_ph on a damaged result: no drive from
+# there ends done (the CRC's pair matched once: the arrays are used once)
+def MCPN(-T: Type, +F: Nat, +k: Nat, r: Array<U32> & U32, -br: D.Br, ph: W.Ph, +pos: U32, last: Bool, +cnt: U32, +total: U32, eof: Bool, +seen: U32,
+    +g: Rr.Gi, +ss: List<&2, U32>, +base: U64.U64, +acc: List<&2, Dr.Wv>, +z: List<&2, U32>, +lim: U32, +h: {phb(ph, last, eof) == True{} : Bool},
+    +hv: {Gx9.pt(F, Rr.mem_crc(r, br, ph, pos, last, cnt, total, eof, seen), k, g, ss, base, acc, z, lim) == True{} : Bool}) -> T:
+  match r:
+    case (o, +c):
+      match ph:
+        case W.PIn{q}:
+          match eof:
+            case True{}:
+              Gx9.NBD(T, F, k, W.Wz{br, o, pos, W.PIn{q}, last}, c, cnt, total, pos, Rr.AMem{seen}, True{}, g, ss, base, acc, z, lim, hv)
+            case False{}:
+              Nt.clash.ft(T, h)
+        case W.PEnd{}:
+          match last:
+            case True{}:
+              Nt.clash.ft(T, h)
+            case False{}:
+              Gx9.NBD(T, F, k, W.Wz{br, o, pos, W.PEnd{}, True{}}, c, cnt, total, pos, Rr.AMem{seen}, eof, g, ss, base, acc, z, lim, hv)
+        case W.PFull{q}:
+          Nt.clash.ft(T, h)
+        case W.PHead{}:
+          Gx9.NBD(T, F, k, W.Wz{br, o, pos, W.PEnd{}, True{}}, c, cnt, total, pos, Rr.AMem{seen}, eof, g, ss, base, acc, z, lim, hv)
+        case W.PHuf{hs}:
+          Gx9.NBD(T, F, k, W.Wz{br, o, pos, W.PEnd{}, True{}}, c, cnt, total, pos, Rr.AMem{seen}, eof, g, ss, base, acc, z, lim, hv)
+        case W.PSto{left}:
+          Gx9.NBD(T, F, k, W.Wz{br, o, pos, W.PEnd{}, True{}}, c, cnt, total, pos, Rr.AMem{seen}, eof, g, ss, base, acc, z, lim, hv)
+
+# a done point after the member's run (go fuel k, drive fuel G)
+def AP(+G: Nat, +k: Nat, y: W.Wz, +crc: U32, +cnt: U32, +total: U32, +from: U32, +seen: U32, +g: Rr.Gi, +ss: List<&2, U32>, +base: U64.U64, +acc: List<&2, Dr.Wv>, +z: List<&2, U32>, +lim: U32) -> Bool:
+  Gx9.pt(G, Rr.mem_new(y, crc, cnt, total, from, True{}, seen), k, g, ss, base, acc, z, lim)
+
 # after the first slice's budget test (c8: n + 8 < q, budget 0, or 64)
-def RUNC(F1: Nat, +d: Nat, +zw: List<&2, U32>, +q: U32, +n: U32, +e: Nat, +os: List<&2, U32>, +pos: U32, +lim: U32, +mb: U32, +crc: U32, +cnt: U32, +total: U32, +from: U32, +seen: U32,
-    +Q: Nat, +N: Nat, +hq: {U32.to_nat(q) == Q : Nat}, +hn: {U32.to_nat(n) == N : Nat}, +hQN: {Nat.is_lt(Q, N) == False{} : Bool}, +hNU: {Nat.is_lt(Nat.add(N, 1536n), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}, c8: Bool, +e8: {U32.is_lt((n + 8 : U32), q) == c8 : Bool})
-    -> {bd(Rr.mem_new(W.run(F1, W.sl_head(U32.is_le(1, D.pick(c8, 0, (0 + 64 : U32))), D.Br{H2.AZ(d, zw), q, n, 0, 0}, Arr.AR.toArr(Pk.packr(e, os)), pos), lim, True{}, mb), crc, cnt, total, from, True{}, seen)) == True{} : Bool}:
+def RUNC(-T: Type, F1: Nat, -A: Array<U32>, +q: U32, +n: U32, OA: Array<U32>, +pos: U32, +lim: U32, +mb: U32, +crc: U32, +cnt: U32, +total: U32, +from: U32, +seen: U32,
+    +Q: Nat, +N: Nat, +hq: {U32.to_nat(q) == Q : Nat}, +hn: {U32.to_nat(n) == N : Nat}, +hQN: {Nat.is_lt(Q, N) == False{} : Bool}, +hNU: {Nat.is_lt(Nat.add(N, 1536n), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}, c8: Bool, +e8: {U32.is_lt((n + 8 : U32), q) == c8 : Bool},
+    +G: Nat, +k: Nat, +g: Rr.Gi, +ss: List<&2, U32>, +base: U64.U64, +acc: List<&2, Dr.Wv>, +z: List<&2, U32>,
+    +hv: {AP(G, k, W.run(F1, W.sl_head(U32.is_le(1, D.pick(c8, 0, (0 + 64 : U32))), D.Br{A, q, n, 0, 0}, OA, pos), lim, True{}, mb), crc, cnt, total, from, seen, g, ss, base, acc, z, lim) == True{} : Bool}) -> T:
   match F1:
     case 0n:
       match c8:
         case True{}:
-          MCP(Crc32.fast(Arr.AR.toArr(Pk.packr(e, os)), from, (pos - from : U32), crc), D.Br{H2.AZ(d, zw), q, n, 0, 0}, W.PIn{W.PHead{}}, pos, False{}, (cnt + (pos - from : U32) : U32), (total + (pos - from : U32) : U32), True{}, Rr.mem_seen(seen, (pos - from : U32)), {==})
+          MCPN(T, G, k, Crc32.fast(OA, from, (pos - from : U32), crc), D.Br{A, q, n, 0, 0}, W.PIn{W.PHead{}}, pos, False{}, (cnt + (pos - from : U32) : U32), (total + (pos - from : U32) : U32), True{}, Rr.mem_seen(seen, (pos - from : U32)), g, ss, base, acc, z, lim, {==}, hv)
         case False{}:
-          %Equal.sym(W.Wz, W.wh_head(D.br_bits(3n, D.Br{H2.AZ(d, zw), q, n, 0, 0}), Arr.AR.toArr(Pk.packr(e, os)), pos), W.bad(D.Br{H2.AZ(d, zw), (((((q + 1 : U32) + 1 : U32) + 1 : U32) + 1 : U32) + 1 : U32), n, 0, 0}, Arr.AR.toArr(Pk.packr(e, os)), pos), LWQ(d, zw, q, n, e, os, pos, Q, N, hq, hn, hQN, hNU, e8)) : {bd(Rr.mem_new(W.run(0n, _, lim, True{}, mb), crc, cnt, total, from, True{}, seen)) == True{} : Bool}
-          MCP(Crc32.fast(Arr.AR.toArr(Pk.packr(e, os)), from, (pos - from : U32), crc), D.Br{H2.AZ(d, zw), (((((q + 1 : U32) + 1 : U32) + 1 : U32) + 1 : U32) + 1 : U32), n, 0, 0}, W.PEnd{}, pos, False{}, (cnt + (pos - from : U32) : U32), (total + (pos - from : U32) : U32), True{}, Rr.mem_seen(seen, (pos - from : U32)), {==})
+          +eW = Equal.sym(W.Wz, W.wh_head(D.br_bits(3n, D.Br{A, q, n, 0, 0}), OA, pos), W.bad(D.Br{A, (((((q + 1 : U32) + 1 : U32) + 1 : U32) + 1 : U32) + 1 : U32), n, 0, 0}, OA, pos), LWQ(A, q, n, OA, pos, Q, N, hq, hn, hQN, hNU, e8))
+          +hv2 = Equal.trans(Bool, AP(G, k, W.run(0n, W.bad(D.Br{A, (((((q + 1 : U32) + 1 : U32) + 1 : U32) + 1 : U32) + 1 : U32), n, 0, 0}, OA, pos), lim, True{}, mb), crc, cnt, total, from, seen, g, ss, base, acc, z, lim), AP(G, k, W.run(0n, W.wh_head(D.br_bits(3n, D.Br{A, q, n, 0, 0}), OA, pos), lim, True{}, mb), crc, cnt, total, from, seen, g, ss, base, acc, z, lim), True{},
+            Equal.cong(W.Wz, Bool, x => AP(G, k, W.run(0n, x, lim, True{}, mb), crc, cnt, total, from, seen, g, ss, base, acc, z, lim), W.bad(D.Br{A, (((((q + 1 : U32) + 1 : U32) + 1 : U32) + 1 : U32) + 1 : U32), n, 0, 0}, OA, pos), W.wh_head(D.br_bits(3n, D.Br{A, q, n, 0, 0}), OA, pos), eW), hv)
+          MCPN(T, G, k, Crc32.fast(OA, from, (pos - from : U32), crc), D.Br{A, (((((q + 1 : U32) + 1 : U32) + 1 : U32) + 1 : U32) + 1 : U32), n, 0, 0}, W.PEnd{}, pos, False{}, (cnt + (pos - from : U32) : U32), (total + (pos - from : U32) : U32), True{}, Rr.mem_seen(seen, (pos - from : U32)), g, ss, base, acc, z, lim, {==}, hv2)
     case 1n+(+F2):
       match c8:
         case True{}:
-          MCP(Crc32.fast(Arr.AR.toArr(Pk.packr(e, os)), from, (pos - from : U32), crc), D.Br{H2.AZ(d, zw), q, n, 0, 0}, W.PIn{W.PHead{}}, pos, False{}, (cnt + (pos - from : U32) : U32), (total + (pos - from : U32) : U32), True{}, Rr.mem_seen(seen, (pos - from : U32)), {==})
+          MCPN(T, G, k, Crc32.fast(OA, from, (pos - from : U32), crc), D.Br{A, q, n, 0, 0}, W.PIn{W.PHead{}}, pos, False{}, (cnt + (pos - from : U32) : U32), (total + (pos - from : U32) : U32), True{}, Rr.mem_seen(seen, (pos - from : U32)), g, ss, base, acc, z, lim, {==}, hv)
         case False{}:
-          %Equal.sym(W.Wz, W.wh_head(D.br_bits(3n, D.Br{H2.AZ(d, zw), q, n, 0, 0}), Arr.AR.toArr(Pk.packr(e, os)), pos), W.bad(D.Br{H2.AZ(d, zw), (((((q + 1 : U32) + 1 : U32) + 1 : U32) + 1 : U32) + 1 : U32), n, 0, 0}, Arr.AR.toArr(Pk.packr(e, os)), pos), LWQ(d, zw, q, n, e, os, pos, Q, N, hq, hn, hQN, hNU, e8)) : {bd(Rr.mem_new(W.run(1n+F2, _, lim, True{}, mb), crc, cnt, total, from, True{}, seen)) == True{} : Bool}
-          MCP(Crc32.fast(Arr.AR.toArr(Pk.packr(e, os)), from, (pos - from : U32), crc), D.Br{H2.AZ(d, zw), (((((q + 1 : U32) + 1 : U32) + 1 : U32) + 1 : U32) + 1 : U32), n, 0, 0}, W.PEnd{}, pos, False{}, (cnt + (pos - from : U32) : U32), (total + (pos - from : U32) : U32), True{}, Rr.mem_seen(seen, (pos - from : U32)), {==})
+          +eW = Equal.sym(W.Wz, W.wh_head(D.br_bits(3n, D.Br{A, q, n, 0, 0}), OA, pos), W.bad(D.Br{A, (((((q + 1 : U32) + 1 : U32) + 1 : U32) + 1 : U32) + 1 : U32), n, 0, 0}, OA, pos), LWQ(A, q, n, OA, pos, Q, N, hq, hn, hQN, hNU, e8))
+          +hv2 = Equal.trans(Bool, AP(G, k, W.run(1n+F2, W.bad(D.Br{A, (((((q + 1 : U32) + 1 : U32) + 1 : U32) + 1 : U32) + 1 : U32), n, 0, 0}, OA, pos), lim, True{}, mb), crc, cnt, total, from, seen, g, ss, base, acc, z, lim), AP(G, k, W.run(1n+F2, W.wh_head(D.br_bits(3n, D.Br{A, q, n, 0, 0}), OA, pos), lim, True{}, mb), crc, cnt, total, from, seen, g, ss, base, acc, z, lim), True{},
+            Equal.cong(W.Wz, Bool, x => AP(G, k, W.run(1n+F2, x, lim, True{}, mb), crc, cnt, total, from, seen, g, ss, base, acc, z, lim), W.bad(D.Br{A, (((((q + 1 : U32) + 1 : U32) + 1 : U32) + 1 : U32) + 1 : U32), n, 0, 0}, OA, pos), W.wh_head(D.br_bits(3n, D.Br{A, q, n, 0, 0}), OA, pos), eW), hv)
+          MCPN(T, G, k, Crc32.fast(OA, from, (pos - from : U32), crc), D.Br{A, (((((q + 1 : U32) + 1 : U32) + 1 : U32) + 1 : U32) + 1 : U32), n, 0, 0}, W.PEnd{}, pos, False{}, (cnt + (pos - from : U32) : U32), (total + (pos - from : U32) : U32), True{}, Rr.mem_seen(seen, (pos - from : U32)), g, ss, base, acc, z, lim, {==}, hv2)
 
 # Exported: the member's run from byte q >= n (the input's end) with an
-# empty buffer, any fuel, any floor: mem_new says damage
-def RUNB(F: Nat, +d: Nat, +zw: List<&2, U32>, +q: U32, +n: U32, +e: Nat, +os: List<&2, U32>, +pos: U32, +lim: U32, +mb: U32, +crc: U32, +cnt: U32, +total: U32, +from: U32, +seen: U32,
-    +Q: Nat, +N: Nat, +hq: {U32.to_nat(q) == Q : Nat}, +hn: {U32.to_nat(n) == N : Nat}, +hQN: {Nat.is_lt(Q, N) == False{} : Bool}, +hNU: {Nat.is_lt(Nat.add(N, 1536n), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool})
-    -> {bd(Rr.mem_new(W.run(F, W.Wz{D.Br{H2.AZ(d, zw), q, n, 0, 0}, Arr.AR.toArr(Pk.packr(e, os)), pos, W.PHead{}, False{}}, lim, True{}, mb), crc, cnt, total, from, True{}, seen)) == True{} : Bool}:
+# empty buffer, any fuel, any floor: mem_new says damage, so no drive from
+# its result ends done
+def RUNB(-T: Type, F: Nat, -A: Array<U32>, +q: U32, +n: U32, OA: Array<U32>, +pos: U32, +lim: U32, +mb: U32, +crc: U32, +cnt: U32, +total: U32, +from: U32, +seen: U32,
+    +Q: Nat, +N: Nat, +hq: {U32.to_nat(q) == Q : Nat}, +hn: {U32.to_nat(n) == N : Nat}, +hQN: {Nat.is_lt(Q, N) == False{} : Bool}, +hNU: {Nat.is_lt(Nat.add(N, 1536n), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool},
+    +G: Nat, +k: Nat, +g: Rr.Gi, +ss: List<&2, U32>, +base: U64.U64, +acc: List<&2, Dr.Wv>, +z: List<&2, U32>,
+    +hv: {AP(G, k, W.run(F, W.Wz{D.Br{A, q, n, 0, 0}, OA, pos, W.PHead{}, False{}}, lim, True{}, mb), crc, cnt, total, from, seen, g, ss, base, acc, z, lim) == True{} : Bool}) -> T:
   match F:
     case 0n:
-      MCP(Crc32.fast(Arr.AR.toArr(Pk.packr(e, os)), from, (pos - from : U32), crc), D.Br{H2.AZ(d, zw), q, n, 0, 0}, W.PHead{}, pos, False{}, (cnt + (pos - from : U32) : U32), (total + (pos - from : U32) : U32), True{}, Rr.mem_seen(seen, (pos - from : U32)), {==})
+      MCPN(T, G, k, Crc32.fast(OA, from, (pos - from : U32), crc), D.Br{A, q, n, 0, 0}, W.PHead{}, pos, False{}, (cnt + (pos - from : U32) : U32), (total + (pos - from : U32) : U32), True{}, Rr.mem_seen(seen, (pos - from : U32)), g, ss, base, acc, z, lim, {==}, hv)
     case 1n+(+F1):
-      %Equal.sym(Bool, U32.is_lt(q, n), False{}, ULF(q, n, Q, N, hq, hn, hQN)) : {bd(Rr.mem_new(W.run(F1, W.sl_head(U32.is_le(1, D.pick(U32.is_lt((n + 8 : U32), q), 0, (D.pick(_, (n - q : U32), 0) + 64 : U32))), D.Br{H2.AZ(d, zw), q, n, 0, 0}, Arr.AR.toArr(Pk.packr(e, os)), pos), lim, True{}, mb), crc, cnt, total, from, True{}, seen)) == True{} : Bool}
-      RUNC(F1, d, zw, q, n, e, os, pos, lim, mb, crc, cnt, total, from, seen, Q, N, hq, hn, hQN, hNU, U32.is_lt((n + 8 : U32), q), {==})
+      +hlt = ULF(q, n, Q, N, hq, hn, hQN)
+      +hv1 = Equal.trans(Bool, AP(G, k, W.run(F1, W.sl_head(U32.is_le(1, D.pick(U32.is_lt((n + 8 : U32), q), 0, (D.pick(False{}, (n - q : U32), 0) + 64 : U32))), D.Br{A, q, n, 0, 0}, OA, pos), lim, True{}, mb), crc, cnt, total, from, seen, g, ss, base, acc, z, lim),
+        AP(G, k, W.run(F1, W.sl_head(U32.is_le(1, D.pick(U32.is_lt((n + 8 : U32), q), 0, (D.pick(U32.is_lt(q, n), (n - q : U32), 0) + 64 : U32))), D.Br{A, q, n, 0, 0}, OA, pos), lim, True{}, mb), crc, cnt, total, from, seen, g, ss, base, acc, z, lim), True{},
+        Equal.cong(Bool, Bool, b => AP(G, k, W.run(F1, W.sl_head(U32.is_le(1, D.pick(U32.is_lt((n + 8 : U32), q), 0, (D.pick(b, (n - q : U32), 0) + 64 : U32))), D.Br{A, q, n, 0, 0}, OA, pos), lim, True{}, mb), crc, cnt, total, from, seen, g, ss, base, acc, z, lim), False{}, U32.is_lt(q, n), Equal.sym(Bool, U32.is_lt(q, n), False{}, hlt)), hv)
+      RUNC(T, F1, A, q, n, OA, pos, lim, mb, crc, cnt, total, from, seen, Q, N, hq, hn, hQN, hNU, U32.is_lt((n + 8 : U32), q), {==}, G, k, g, ss, base, acc, z, hv1)
 
 # The drive
 # ---------
 
-# a damaged reader never ends done
-def NBDB(-T: Type, +F: Nat, +k: Nat, r: Rr.Rd, +hb: {bd(r) == True{} : Bool}, +g: Rr.Gi, +ss: List<&2, U32>, +base: U64.U64, +acc: List<&2, Dr.Wv>, +z: List<&2, U32>, +lim: U32, +hv: {Gx9.pt(F, r, k, g, ss, base, acc, z, lim) == True{} : Bool}) -> T:
-  match r:
-    case Rr.Rd{zz, crc, cnt, total, from, at, eof, st}:
-      match st:
-        case Rr.RGo{}:
-          Nt.clash.ft(T, hb)
-        case Rr.RFull{}:
-          Nt.clash.ft(T, hb)
-        case Rr.RIn{}:
-          Nt.clash.ft(T, hb)
-        case Rr.RDone{}:
-          Nt.clash.ft(T, hb)
-        case Rr.RBadCrc{}:
-          Nt.clash.ft(T, hb)
-        case Rr.RBadSize{}:
-          Nt.clash.ft(T, hb)
-        case Rr.RBadData{}:
-          Gx9.NBD(T, F, k, zz, crc, cnt, total, from, at, eof, g, ss, base, acc, z, lim, hv)
-
 # Exported: the reader in a member's data at byte q >= n (the input's end),
 # an empty buffer, before its first block: no drive from there ends done
 # (any drive and go fuel)
-def QFAR(-T: Type, F: Nat, k: Nat, +d: Nat, +zw: List<&2, U32>, +q: U32, +n: U32, +e: Nat, +os: List<&2, U32>, +pos: U32, +crc: U32, +cnt: U32, +total: U32, +from: U32, +seen: U32,
+def QFAR(-T: Type, F: Nat, k: Nat, -A: Array<U32>, +q: U32, +n: U32, OA: Array<U32>, +pos: U32, +crc: U32, +cnt: U32, +total: U32, +from: U32, +seen: U32,
     +g: Rr.Gi, +ss: List<&2, U32>, +base: U64.U64, +acc: List<&2, Dr.Wv>, +z: List<&2, U32>, +lim: U32,
     +Q: Nat, +N: Nat, +hq: {U32.to_nat(q) == Q : Nat}, +hn: {U32.to_nat(n) == N : Nat}, +hQN: {Nat.is_lt(Q, N) == False{} : Bool}, +hNU: {Nat.is_lt(Nat.add(N, 1536n), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool},
-    +hv: {Gx9.pt(F, Rr.Rd{W.Wz{D.Br{H2.AZ(d, zw), q, n, 0, 0}, Arr.AR.toArr(Pk.packr(e, os)), pos, W.PHead{}, False{}}, crc, cnt, total, from, Rr.AMem{seen}, True{}, Rr.RGo{}}, k, g, ss, base, acc, z, lim) == True{} : Bool}) -> T:
+    +hv: {Gx9.pt(F, Rr.Rd{W.Wz{D.Br{A, q, n, 0, 0}, OA, pos, W.PHead{}, False{}}, crc, cnt, total, from, Rr.AMem{seen}, True{}, Rr.RGo{}}, k, g, ss, base, acc, z, lim) == True{} : Bool}) -> T:
   match F:
     case 0n:
       Nt.clash.ft(T, hv)
     case 1n+(+F1):
       match k:
         case 0n:
-          QFAR(T, F1, Nat.add(U32.to_nat(n), 8n), d, zw, q, n, e, os, pos, crc, cnt, total, from, seen, g, ss, base, acc, z, lim, Q, N, hq, hn, hQN, hNU, hv)
+          QFAR(T, F1, Nat.add(U32.to_nat(n), 8n), A, q, n, OA, pos, crc, cnt, total, from, seen, g, ss, base, acc, z, lim, Q, N, hq, hn, hQN, hNU, hv)
         case 1n+(+k1):
-          NBDB(T, 1n+F1, k1, Rr.step(Rr.AMem{seen}, W.Wz{D.Br{H2.AZ(d, zw), q, n, 0, 0}, Arr.AR.toArr(Pk.packr(e, os)), pos, W.PHead{}, False{}}, crc, cnt, total, from, lim, True{}),
-            RUNB(Rr.fuel(n, lim), d, zw, q, n, e, os, pos, lim, Rr.mem_floor(from, seen), crc, cnt, total, from, seen, Q, N, hq, hn, hQN, hNU), g, ss, base, acc, z, lim, hv)
+          RUNB(T, Rr.fuel(n, lim), A, q, n, OA, pos, lim, Rr.mem_floor(from, seen), crc, cnt, total, from, seen, Q, N, hq, hn, hQN, hNU, 1n+F1, k1, g, ss, base, acc, z, hv)
