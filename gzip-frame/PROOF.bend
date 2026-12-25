@@ -40,6 +40,8 @@ import ./proof/gucor.bend as Gcr
 import ./proof/gx1.bend as Gx1
 import ./proof/gx2.bend as Gx2
 import ./proof/gx3.bend as Gx3
+# soundness (S6, xgs 4/5): damaged bytes never drive to RDone (gx4's DNR)
+import ./proof/gx4.bend as Gx4
 
 # The gzip law: proof/gzl's GZIP.c (the law for bs from the law for a Data
 # copy c, up(c) == bs) given the per-batch list for c, gralha-deflate's

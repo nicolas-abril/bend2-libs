@@ -1569,6 +1569,18 @@ zstr_ok.go(nm), |pre| + |nm| = q (gch2's SKL backwards; q = |z| is the
 walk running out of window, the unterminated case). Next: skip_xlen and
 hcrc_at backwards, then hd_ok's fields and gz_body_at's q into Member's
 header facts (gx1 HDM/HD4).
+CRC route (a), the bridge (xgs 4, checked and pushed in xgs 5;
+gzip-frame/proof/gx4.bend, gen_gw.py -> gw1/gw3/gw5/gw6/gw7 from gq1/gq3/
+gq5/gq6/gq7's JF with gwp's PT): DNR: for Damaged<z, out>, bytes z below
+2^64, any ss, any fuel, either of inputs_ok's modes, Dr.run does not end
+RDone (DNV: an RDone run on damaged bytes is absurd). No all_ge, no fuel
+bound and no |out| < 2^64 (gwp's PT keeps only "eof or the second mode",
+which a feed needs); JND/JNG/JW/JF take d < 29 (the first mode allows d =
+28). DJ (gx4): the drive's state has gw1's JS with the size exact; DS
+keeps it (RFull: JW; RIn: JF with the fill never short, LGK, or at eof
+absurd, JNI; RDone absurd, JND; RGo absurd, JNG); ST* the start in both
+modes. xgs 4's WIP had gds's HQ0 mangled by a text substitution (the
+checker overflowed its stack on it); fixed in xgs 5. Gate gzip-frame 91 s.
 
 ## Bounds (L8): why every fuel suffices
 
