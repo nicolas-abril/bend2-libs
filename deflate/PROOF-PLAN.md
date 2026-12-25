@@ -1831,13 +1831,31 @@ GO.F, get_bytes, ask, slide; NXI: short input, GO.I, compact_in, take_in,
 GFill, fed; go's fuel n + 8 rewritten to 1 + (n + 7) by add_succ): damage
 (XB), the member's end (XE) or the next run's result (XQ). Dead ends: the
 end test inside Kx as a verdict (refusing the far window needs its out
-array twice: FJ and the continuation), and a def for Kx (y twice). Next:
-the rec, as deflate's s5dr DRV (a lambda calling the induction, on the
-drive's fuel): at a stop, the packed form (Ws.wz) through NXF's steps with
-gsg's DGB, Cj.fast.ok, ask, Wo.SHIFT (KF; gsg's GW does the same for the
-drive) or gd5's DRM.b / gsf's FEED.n and Wf.WZS (KI); JW and HL(os, L2,
-mb', osf') for the next run (osf' = |os| at its start: mb <= mb' by from <=
-pos); RTS transported back as s5j's DAFI.k does.
+array twice: FJ and the continuation), and a def for Kx (y twice). PKF /
+ZKF: at a full window in the packed form (Ws.wz(d, rs, n, e, os, pos, s,
+KF)) the done point and zend at fuel 1 + F1 equal those after the next run
+(W.run(fuel(n, lim), Ws.wz(.., tk(|os| - Dw, os), pos - Dw, s, KL), lim,
+eof, mem_floor(pos - Dw, seen')) at F1, go fuel n + 7, state (CV, cnt + k,
+total + k, pos - Dw, seen', asks(ss), base + Dw, Wv <> acc)); Dw =
+drop_for(pos, askw(ss)). Next (xgs 13 stopped here):
+- KF's JW for the next run: as s5j's DAFF (Gsg.DLE, Wf.USUB, Wo.tk.len;
+  hk {==}); KF's HL(os3, L2, mb', |os3|), mb' = mem_floor(pos - Dw, seen'):
+  mb' <= |os3| (gmf's FL.ge); |os3| <= L2 + mb' from nm(seen', P3) <= L2,
+  P3 = |os3| <= P = |os2|: nm(seen', P) <= (P - F) + nm(s, F) (seen' <=
+  nm(s, Q) + (P - F) by gmf's SEEN; s < F: nm(s, F) = s; else nm(seen', P)
+  <= P), and P - F + nm(s, F) <= L2 from HL's first fact (mb = F - nm(s,
+  F), gmf's FL.n), F = to_nat(from) <= P from HL's osf (osf := to_nat(from)
+  at each run's start: from = pos there);
+- KI: the same with gd5's DRM.b equation E (gsf's FEED.n, Wf.WZS; the
+  window moves: I + bS, N - bS + K, ssh(s)) and a zend twin of it; JW as
+  s5j's DAFI.k (Wf.F.* facts: the frame must carry cin's facts, gx9's WI);
+  HL(os2, L2, mem_floor(pos2, seen'), |os2|) by the same nm bound;
+- the induction DRVZ(F, ..) as s5dr's DRV: RUNF with Kx (gxc's kxl form),
+  hv = KVQ(run's result, hP, hZ), hfw = FQ(FJ), rec = a lambda calling DRVZ
+  at F1 with the stop's next state (hv2 at a stop is kfull / and(not eof,
+  Kx): ANDL/ANDR give the done point and zend there; PKF/ZKF or their KI
+  twins step them); KL stops refuted by hk; KI's RTS back by J.TRR/TRD/TRP;
+- zn: zend(F, stz(first run's result)), hZ there by UEQ.
 
 The run's start length (xgs 13, gen_s5m.py, proof-only): the member
 twin's history bound is J.HL(os, L, mb, osf), with a third fact osf <= |os|,
