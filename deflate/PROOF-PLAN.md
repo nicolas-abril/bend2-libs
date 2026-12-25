@@ -1716,6 +1716,29 @@ point the reduct gets stuck: bf_loop(3n, bf_step(.., _), 25)); a test
 generalized as a parameter (RUNC's c8 with e8: {test == c8}) avoids a
 clash on the other value.
 
+FOUND (xgs 9, design for tasks 3/5, not a false lemma): kside's PFull
+fact (at eof, a full output window has bp <= n + 4) is not something the
+frame can show from its later steps over an arbitrary run result y. A
+member's reader past the input's end can fill the window (a dynamic
+table whose all-zero code is a literal), and the frame then hands the
+window over, slides it and runs W.run again from there: it never ends
+done, but only a far walk over the resumed run shows it, and that walk
+(fwalk's FRUN) needs SR<K> at y, which MSOUND does not export (SR comes
+from the slice lemmas inside S5: s5hum's FENT). Proposed route
+(proof-only): in gen_s5m.py's member twin, kfull loses its far guard
+(kfull = Kx(y)) and MSOUND / RUNF / FARDW take instead a hypothesis
+hfar: for every y with Fh.SR<d, rs, n, E, Q, K, y> in phase SFu (a full
+window at eof, reader far), Kx(y) == False (FKV's SFu case uses it; SEd
+keeps end_at != zn, the rest stay False outright). The frame proves
+hfar by a frame twin of fwalk's FDV: from SR's SFu, mem_new / mem_ph
+(RFull), gs_after's GWin, dw_win / dw_next (any ss), slide / put /
+more's W.resume, then W.run keeps SR (FRUN), and at the next run's end
+SFu recurses on the drive's fuel, SEd gives the trailer at e > n (st_trl
+reads zeros at eof; the next header has p != n, so hd_at is not the end:
+damage or a far header, gxa's QFAR shape), SIn at eof is damage (rin),
+the rest are damage; so Dr.drive never ends done, any fuel. Then KVM's
+kside needs only the PEnd fact (zn := the member's final end_at, task 4).
+
 ## Bounds (L8): why every fuel suffices
 
 - Blocks: a lazy level only checks a split once a block covers 10000 bytes
