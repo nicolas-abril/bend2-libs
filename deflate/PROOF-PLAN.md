@@ -1606,6 +1606,24 @@ used twice must take it as (d, zw) and rebuild AZ. Next: FEXTRA step
 (SE.x/SE.m + XL), FHCRC step (ghm HMB), HDB assembling the fields, then
 the scanner path, refills, KVM/MTR glue and the induction to Members.
 
+Header fast path backwards, part 2 (xgs 6, gzip-frame/proof/gx6.bend;
+BA..STX hand-written, HDB/HDC from gen_gx6.py; checked). CH: every header
+read keeps the packed array (gget), so gz_body_at(AZ, p, n) == (AZ, xq)
+with xq the g1..g4 walk's end. STX: the FEXTRA step (XIn: extra_ok, the
+field's end; XOut). HDB: from hd_ok(y), y = W's member: HOk (SPEC.bend's
+header fields with extra_ok/zstr_ok, the CRC16's shape C2, the rest,
+to_nat(xq) = |W ++ header ++ c16|) or HFar (xq at or past the window's
+end). HDC/HDY: with hcrc_at passing at xq, hcrc_ok holds (HMB against the
+pass) and the header is bytes. Lessons: a Bend-side `List.drop` in a
+10-deep match spine doesn't reduce (`{==}` fails): use a count-first drop
+via a `tl` helper; a clash (Nt.clash.ft) must name the real goal type,
+or the checker evaluates crc32 of a symbolic header (hung > 3200 s);
+`Gx5.PB`'s BB(d) result had to be restated with B spelled out (PBX), or
+the conversion overflowed; give non-matched list params `+` (an unused
+relevant param errors). Gate gzip-frame 99 s. Next: the scanner path
+(AScan/hs_loop), q >= n, refills (MSOUND rec), zn, KVM/MTR + DNR glue,
+the Dr.drive induction, then source_sound / source_ends.
+
 ## Bounds (L8): why every fuel suffices
 
 - Blocks: a lazy level only checks a split once a block covers 10000 bytes
