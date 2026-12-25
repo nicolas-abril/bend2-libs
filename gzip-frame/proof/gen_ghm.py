@@ -41,7 +41,7 @@ w('''# A member's header CRC16 at byte w of z (the multi-member walk, gzw8 MF /
 import Base
 import ../../deflate/SPEC.bend as Sp
 import ../SPEC.bend as G
-import ../gzip.bend as Gz
+import ../head.bend as Gzh
 import ./gch2.bend as H2
 import ./gch4.bend as Gh4
 import ./gch5.bend as H5
@@ -118,11 +118,11 @@ def HQ.S(%(QP)s) -> {U32.to_nat((w + %(K)s : U32)) == Nat.add(%(LW)s, %(LH)s) : 
 
 HC_ARGS = 'd, hd, h2, z, hL, W, %s, c0, c1, rest, HQ.z(%s), w, hw, q, HQ.K(%s), HQ.S(%s), flg, hf3' % (HDR, QA, QA, QA)
 w('''# FHCRC set, the CRC16 two bytes c0 c1, SPEC's: hcrc_at passes
-def HM.on(%(QP)s, +hf3: {Words.byte_at(%(AZ)s, (w + 3 : U32)) == (%(AZ)s, flg) : %(PR)s}, +hs: {G.flag(flg, 1n) == True{} : Bool}, +hby: {Sp.is_bytes(%(HDR)s) == True{} : Bool}, +hok: {G.hcrc_ok(flg, %(HDR)s, [c0, c1]) == True{} : Bool}) -> {Gz.hcrc_at(%(AZ)s, w, q) == (%(AZ)s, True{}) : %(PB)s}:
+def HM.on(%(QP)s, +hf3: {Words.byte_at(%(AZ)s, (w + 3 : U32)) == (%(AZ)s, flg) : %(PR)s}, +hs: {G.flag(flg, 1n) == True{} : Bool}, +hby: {Sp.is_bytes(%(HDR)s) == True{} : Bool}, +hok: {G.hcrc_ok(flg, %(HDR)s, [c0, c1]) == True{} : Bool}) -> {Gzh.hcrc_at(%(AZ)s, w, q) == (%(AZ)s, True{}) : %(PB)s}:
   Hc.HC.on(%(HC)s, hs, hby, hok)
 
 # Exported: FHCRC set, the CRC16 two bytes c0 c1, not SPEC's: hcrc_at fails
-def HMB(%(QP)s, +hfb: {U32.is_lt(flg, 256) == True{} : Bool}, +hs: {G.flag(flg, 1n) == True{} : Bool}, +hby: {Sp.is_bytes(%(HDR)s) == True{} : Bool}, +hb0: {U32.is_lt(c0, 256) == True{} : Bool}, +hb1: {U32.is_lt(c1, 256) == True{} : Bool}, +hbad: {G.hcrc_ok(flg, %(HDR)s, [c0, c1]) == False{} : Bool}) -> {Gz.hcrc_at(%(AZ)s, w, q) == (%(AZ)s, False{}) : %(PB)s}:
+def HMB(%(QP)s, +hfb: {U32.is_lt(flg, 256) == True{} : Bool}, +hs: {G.flag(flg, 1n) == True{} : Bool}, +hby: {Sp.is_bytes(%(HDR)s) == True{} : Bool}, +hb0: {U32.is_lt(c0, 256) == True{} : Bool}, +hb1: {U32.is_lt(c1, 256) == True{} : Bool}, +hbad: {G.hcrc_ok(flg, %(HDR)s, [c0, c1]) == False{} : Bool}) -> {Gzh.hcrc_at(%(AZ)s, w, q) == (%(AZ)s, False{}) : %(PB)s}:
   +hf3 = F3(%(HA)s, hfb, BL.app(ex, BL.app(nm, BL.app(cm, BL.app([c0, c1], rest)))), hzR)
   Hc.HC.bad(%(HC)s, hs, hby, hb0, hb1, hbad)
 
@@ -138,7 +138,7 @@ def ANDF(b: Bool) -> {Bool.and(b, False{}) == False{} : Bool}:
 # HM.c: FHCRC set: c16 is two bytes
 GP = '%s, +c16: %s, +rest: %s, +hzR: {z == BL.app(W, %s) : %s}, +q: U32, +tq: {U32.to_nat(q) == Pk.lenn(BL.app(%s, c16)) : Nat}, +hf3: {Words.byte_at(%s, (w + 3 : U32)) == (%s, flg) : %s}, +hby: {Sp.is_bytes(%s) == True{} : Bool}' % (HP, L, L, RZ('c16'), L, X5, AZ, AZ, PR, HDR)
 GA = '%s, c16, rest, hzR, q, tq, hf3, hby' % HA
-GOAL = '{Gz.hcrc_at(%s, w, q) == (%s, True{}) : %s}' % (AZ, AZ, PB)
+GOAL = '{Gzh.hcrc_at(%s, w, q) == (%s, True{}) : %s}' % (AZ, AZ, PB)
 X0 = 'U32.and(U32.and(G.crc32(%s), 65535), 255)' % HDR
 X1 = 'U32.and(U32.shrn(U32.and(G.crc32(%s), 65535), 8n), 255)' % HDR
 w('''# FHCRC set: the CRC16 is two bytes c0 c1 (bytes_eq with le16's), then HM.on

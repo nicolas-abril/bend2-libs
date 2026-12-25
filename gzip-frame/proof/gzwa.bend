@@ -12,6 +12,7 @@ import Base
 import ../../deflate/deflate.bend as D
 import ../../byte-words/words.bend as Words
 import ../gzip.bend as Gz
+import ../head.bend as Gzh
 import ./gze.bend as Ge
 import ./gch2.bend as H2
 import ../../proof-kit/array.bend as Arr
@@ -120,12 +121,12 @@ def s.wk_hcv(r: Array<U32> & Bool, +q: U32, +at: U32, +n: U32) -> WkE:
 def s.wk_hdr(r: Array<U32> & U32, +pos: U32, +at: U32, +n: U32) -> WkE:
   (a, q) = r
   +qq = q
-  s.wk_hcv(Gz.hcrc_at(a, pos, qq), qq, at, n)
+  s.wk_hcv(Gzh.hcrc_at(a, pos, qq), qq, at, n)
 
 def s.wk_ok(ok: Bool, a: Array<U32>, +pos: U32, +at: U32, +n: U32) -> WkE:
   match ok:
     case True{}:
-      s.wk_hdr(Gz.gz_body_at(a, pos, n), pos, at, n)
+      s.wk_hdr(Gzh.gz_body_at(a, pos, n), pos, at, n)
     case False{}:
       WbadDataE{}
 
@@ -138,7 +139,7 @@ def s.wk_at(done: Bool, a: Array<U32>, +pos: U32, +at: U32, +n: U32) -> WkE:
     case True{}:
       WendE{a, at}
     case False{}:
-      s.wk_magic(Gz.magic_at(a, pos), pos, at, n)
+      s.wk_magic(Gzh.magic_at(a, pos), pos, at, n)
 
 def s.walk(fuel: Nat, st: WkE, +n: U32) -> WkE:
   match fuel:
@@ -217,12 +218,12 @@ def Q.hcv(r: Array<U32> & Bool, out: Array<U32>, +q: U32, +at: U32, +n: U32) -> 
 def Q.hdr(r: Array<U32> & U32, out: Array<U32>, +pos: U32, +at: U32, +n: U32) -> Sigma<&1, &1, Gz.Wk, w => {w == Gz.wk_hdr(r, out, pos, at, n, False{}) : Gz.Wk} & {WE(w) == s.wk_hdr(r, pos, at, n) : WkE}>:
   match r:
     case (a, +q):
-      Q.hcv(Gz.hcrc_at(a, pos, q), out, q, at, n)
+      Q.hcv(Gzh.hcrc_at(a, pos, q), out, q, at, n)
 
 def Q.ok(ok: Bool, a: Array<U32>, out: Array<U32>, +pos: U32, +at: U32, +n: U32) -> Sigma<&1, &1, Gz.Wk, w => {w == Gz.wk_magic((a, ok), out, pos, at, n, False{}) : Gz.Wk} & {WE(w) == s.wk_ok(ok, a, pos, at, n) : WkE}>:
   match ok:
     case True{}:
-      Q.hdr(Gz.gz_body_at(a, pos, n), out, pos, at, n)
+      Q.hdr(Gzh.gz_body_at(a, pos, n), out, pos, at, n)
     case False{}:
       (Gz.WbadData{}, ({==}, {==}))
 
@@ -236,7 +237,7 @@ def Q.at(done: Bool, a: Array<U32>, out: Array<U32>, +pos: U32, +at: U32, +n: U3
     case True{}:
       (Gz.Wend{a, out, at}, ({==}, {==}))
     case False{}:
-      Q.mag(Gz.magic_at(a, pos), out, pos, at, n)
+      Q.mag(Gzh.magic_at(a, pos), out, pos, at, n)
 
 def Q.walk(fuel: Nat, st: Gz.Wk, +n: U32) -> Sigma<&1, &1, Gz.Wk, w => {w == Gz.walk(fuel, st, n, False{}) : Gz.Wk} & {WE(w) == s.walk(fuel, WE(st), n) : WkE}>:
   match fuel:

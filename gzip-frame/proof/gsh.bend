@@ -11,7 +11,7 @@
 import Base
 import ../../deflate/SPEC.bend as Sp
 import ../SPEC.bend as G
-import ../gzip.bend as Gz
+import ../head.bend as Gzh
 import ./gch1.bend as H1
 import ./gch2.bend as H2
 import ./gzt.bend as Gt
@@ -27,13 +27,13 @@ import ../../byte-words/words.bend as Words
 import ../../byte-words/lists.bend as BL
 
 # a NUL-terminated field from a position at or past n: nothing read
-def SNP(-a: Array<U32>, +p: U32, +n: U32, +h: {U32.is_lt(p, n) == False{} : Bool}, +on: Bool) -> {Gz.skip_nul((a, p), n, on) == (a, p) : Array<U32> & U32}:
+def SNP(-a: Array<U32>, +p: U32, +n: U32, +h: {U32.is_lt(p, n) == False{} : Bool}, +on: Bool) -> {Gzh.skip_nul((a, p), n, on) == (a, p) : Array<U32> & U32}:
   match on:
     case False{}:
       {==}
     case True{}:
-      Equal.trans(Array<U32> & U32, Gz.sk_of(Gz.sk_loop(U32.to_nat(n), Gz.Sk{a, p, U32.is_lt(p, n)}, n)), Gz.sk_of(Gz.sk_loop(U32.to_nat(n), Gz.Sk{a, p, False{}}, n)), (a, p),
-        Equal.cong(Bool, Array<U32> & U32, x => Gz.sk_of(Gz.sk_loop(U32.to_nat(n), Gz.Sk{a, p, x}, n)), U32.is_lt(p, n), False{}, h),
+      Equal.trans(Array<U32> & U32, Gzh.sk_of(Gzh.sk_loop(U32.to_nat(n), Gzh.Sk{a, p, U32.is_lt(p, n)}, n)), Gzh.sk_of(Gzh.sk_loop(U32.to_nat(n), Gzh.Sk{a, p, False{}}, n)), (a, p),
+        Equal.cong(Bool, Array<U32> & U32, x => Gzh.sk_of(Gzh.sk_loop(U32.to_nat(n), Gzh.Sk{a, p, x}, n)), U32.is_lt(p, n), False{}, h),
         H2.SKF(U32.to_nat(n), a, p, n))
 
 # the le32 at a position J at or past z's end (and 4 bytes within the
@@ -67,18 +67,18 @@ def RSX(-a: Array<U32>, -r1: Array<U32> & U32, -r2: Array<U32> & U32, +J: Nat, +
 
 # the walk over bytes other than 0 that run to z's end (a field cut by
 # the window's end) stops at the end
-def SKC(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +z: List<&2, U32>, +hL: {Nat.is_lt(Nat.add(Pk.lenn(z), 8n), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(z) : Nat}, +fuel: Nat, +pre: List<&2, U32>, +xs: List<&2, U32>, +hz: {z == BL.app(pre, xs) : List<&2, U32>}, +p: U32, +hp: {U32.to_nat(p) == Pk.lenn(pre) : Nat}, +hf: {Nat.is_lt(Pk.lenn(xs), 1n+fuel) == True{} : Bool}, +hnz: {G.all_nonzero(xs) == True{} : Bool}, +hb: {Sp.is_bytes(xs) == True{} : Bool}, +hne: {Nat.is_lt(0n, Pk.lenn(xs)) == True{} : Bool}) -> H2.RS(H2.AZ(d, z), Gz.sk_of(Gz.sk_loop(fuel, Gz.Sk{H2.AZ(d, z), p, True{}}, n)), Pk.lenn(z)):
+def SKC(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +z: List<&2, U32>, +hL: {Nat.is_lt(Nat.add(Pk.lenn(z), 8n), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(z) : Nat}, +fuel: Nat, +pre: List<&2, U32>, +xs: List<&2, U32>, +hz: {z == BL.app(pre, xs) : List<&2, U32>}, +p: U32, +hp: {U32.to_nat(p) == Pk.lenn(pre) : Nat}, +hf: {Nat.is_lt(Pk.lenn(xs), 1n+fuel) == True{} : Bool}, +hnz: {G.all_nonzero(xs) == True{} : Bool}, +hb: {Sp.is_bytes(xs) == True{} : Bool}, +hne: {Nat.is_lt(0n, Pk.lenn(xs)) == True{} : Bool}) -> H2.RS(H2.AZ(d, z), Gzh.sk_of(Gzh.sk_loop(fuel, Gzh.Sk{H2.AZ(d, z), p, True{}}, n)), Pk.lenn(z)):
   match fuel:
     case 0n:
       match xs:
         case Nil{}:
-          Nt.clash.ft(H2.RS(H2.AZ(d, z), Gz.sk_of(Gz.sk_loop(0n, Gz.Sk{H2.AZ(d, z), p, True{}}, n)), Pk.lenn(z)), hne)
+          Nt.clash.ft(H2.RS(H2.AZ(d, z), Gzh.sk_of(Gzh.sk_loop(0n, Gzh.Sk{H2.AZ(d, z), p, True{}}, n)), Pk.lenn(z)), hne)
         case Con{+b, +t}:
-          Nt.lt0.no(H2.RS(H2.AZ(d, z), Gz.sk_of(Gz.sk_loop(0n, Gz.Sk{H2.AZ(d, z), p, True{}}, n)), Pk.lenn(z)), Pk.lenn(t), hf)
+          Nt.lt0.no(H2.RS(H2.AZ(d, z), Gzh.sk_of(Gzh.sk_loop(0n, Gzh.Sk{H2.AZ(d, z), p, True{}}, n)), Pk.lenn(z)), Pk.lenn(t), hf)
     case 1n+(+f):
       match xs:
         case Nil{}:
-          Nt.clash.ft(H2.RS(H2.AZ(d, z), Gz.sk_of(Gz.sk_loop(1n+f, Gz.Sk{H2.AZ(d, z), p, True{}}, n)), Pk.lenn(z)), hne)
+          Nt.clash.ft(H2.RS(H2.AZ(d, z), Gzh.sk_of(Gzh.sk_loop(1n+f, Gzh.Sk{H2.AZ(d, z), p, True{}}, n)), Pk.lenn(z)), hne)
         case Con{+b, +t}:
           match t:
             case Nil{}:
@@ -98,14 +98,14 @@ def SKC(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d
               +ek = Equal.cong(Bool, Bool, x => Bool.and(x, U32.is_lt((p + 1 : U32), n)), U32.is_ne(b, 0), True{}, hne0)
               +hc = Equal.trans(Bool, U32.is_lt((p + 1 : U32), n), Nat.is_lt(U32.to_nat((p + 1 : U32)), U32.to_nat(n)), Nat.is_lt(Pk.lenn(P1), Pk.lenn(z)), Arr.AR.u32.lt((p + 1 : U32), n),
                 Equal.trans(Bool, Nat.is_lt(U32.to_nat((p + 1 : U32)), U32.to_nat(n)), Nat.is_lt(Pk.lenn(P1), U32.to_nat(n)), Nat.is_lt(Pk.lenn(P1), Pk.lenn(z)), Equal.cong(Nat, Bool, w => Nat.is_lt(w, U32.to_nat(n)), U32.to_nat((p + 1 : U32)), Pk.lenn(P1), hp1b), Equal.cong(Nat, Bool, w => Nat.is_lt(Pk.lenn(P1), w), U32.to_nat(n), Pk.lenn(z), hn)))
-              +e1 = Equal.trans(Array<U32> & U32, Gz.sk_of(Gz.sk_loop(1n+f, Gz.Sk{H2.AZ(d, z), p, True{}}, n)), Gz.sk_of(Gz.sk_loop(f, Gz.Sk{H2.AZ(d, z), (p + 1 : U32), Bool.and(U32.is_ne(b, 0), U32.is_lt((p + 1 : U32), n))}, n)), Gz.sk_of(Gz.sk_loop(f, Gz.Sk{H2.AZ(d, z), (p + 1 : U32), Nat.is_lt(Pk.lenn(P1), Pk.lenn(z))}, n)),
+              +e1 = Equal.trans(Array<U32> & U32, Gzh.sk_of(Gzh.sk_loop(1n+f, Gzh.Sk{H2.AZ(d, z), p, True{}}, n)), Gzh.sk_of(Gzh.sk_loop(f, Gzh.Sk{H2.AZ(d, z), (p + 1 : U32), Bool.and(U32.is_ne(b, 0), U32.is_lt((p + 1 : U32), n))}, n)), Gzh.sk_of(Gzh.sk_loop(f, Gzh.Sk{H2.AZ(d, z), (p + 1 : U32), Nat.is_lt(Pk.lenn(P1), Pk.lenn(z))}, n)),
                 H2.SKA(d, hd, h2, z, hL, n, f, pre, b, t, hz, p, hp, hb0),
-                Equal.cong(Bool, Array<U32> & U32, x => Gz.sk_of(Gz.sk_loop(f, Gz.Sk{H2.AZ(d, z), (p + 1 : U32), x}, n)), Bool.and(U32.is_ne(b, 0), U32.is_lt((p + 1 : U32), n)), Nat.is_lt(Pk.lenn(P1), Pk.lenn(z)), Equal.trans(Bool, Bool.and(U32.is_ne(b, 0), U32.is_lt((p + 1 : U32), n)), U32.is_lt((p + 1 : U32), n), Nat.is_lt(Pk.lenn(P1), Pk.lenn(z)), ek, hc)))
+                Equal.cong(Bool, Array<U32> & U32, x => Gzh.sk_of(Gzh.sk_loop(f, Gzh.Sk{H2.AZ(d, z), (p + 1 : U32), x}, n)), Bool.and(U32.is_ne(b, 0), U32.is_lt((p + 1 : U32), n)), Nat.is_lt(Pk.lenn(P1), Pk.lenn(z)), Equal.trans(Bool, Bool.and(U32.is_ne(b, 0), U32.is_lt((p + 1 : U32), n)), U32.is_lt((p + 1 : U32), n), Nat.is_lt(Pk.lenn(P1), Pk.lenn(z)), ek, hc)))
               +eZ0 = Equal.trans(Nat, Pk.lenn(z), Nat.add(Pk.lenn(P1), 0n), Pk.lenn(P1), eZ, Arr.C4.Nat.add_zero(Pk.lenn(P1)))
               +hF = Equal.trans(Bool, Nat.is_lt(Pk.lenn(P1), Pk.lenn(z)), Nat.is_lt(Pk.lenn(P1), Pk.lenn(P1)), False{}, Equal.cong(Nat, Bool, w => Nat.is_lt(Pk.lenn(P1), w), Pk.lenn(z), Pk.lenn(P1), eZ0), Pk.lt.irrefl(Pk.lenn(P1)))
-              ((p + 1 : U32), (Equal.trans(Array<U32> & U32, Gz.sk_of(Gz.sk_loop(1n+f, Gz.Sk{H2.AZ(d, z), p, True{}}, n)), Gz.sk_of(Gz.sk_loop(f, Gz.Sk{H2.AZ(d, z), (p + 1 : U32), Nat.is_lt(Pk.lenn(P1), Pk.lenn(z))}, n)), (H2.AZ(d, z), (p + 1 : U32)), e1,
-                Equal.trans(Array<U32> & U32, Gz.sk_of(Gz.sk_loop(f, Gz.Sk{H2.AZ(d, z), (p + 1 : U32), Nat.is_lt(Pk.lenn(P1), Pk.lenn(z))}, n)), Gz.sk_of(Gz.sk_loop(f, Gz.Sk{H2.AZ(d, z), (p + 1 : U32), False{}}, n)), (H2.AZ(d, z), (p + 1 : U32)),
-                  Equal.cong(Bool, Array<U32> & U32, x => Gz.sk_of(Gz.sk_loop(f, Gz.Sk{H2.AZ(d, z), (p + 1 : U32), x}, n)), Nat.is_lt(Pk.lenn(P1), Pk.lenn(z)), False{}, hF),
+              ((p + 1 : U32), (Equal.trans(Array<U32> & U32, Gzh.sk_of(Gzh.sk_loop(1n+f, Gzh.Sk{H2.AZ(d, z), p, True{}}, n)), Gzh.sk_of(Gzh.sk_loop(f, Gzh.Sk{H2.AZ(d, z), (p + 1 : U32), Nat.is_lt(Pk.lenn(P1), Pk.lenn(z))}, n)), (H2.AZ(d, z), (p + 1 : U32)), e1,
+                Equal.trans(Array<U32> & U32, Gzh.sk_of(Gzh.sk_loop(f, Gzh.Sk{H2.AZ(d, z), (p + 1 : U32), Nat.is_lt(Pk.lenn(P1), Pk.lenn(z))}, n)), Gzh.sk_of(Gzh.sk_loop(f, Gzh.Sk{H2.AZ(d, z), (p + 1 : U32), False{}}, n)), (H2.AZ(d, z), (p + 1 : U32)),
+                  Equal.cong(Bool, Array<U32> & U32, x => Gzh.sk_of(Gzh.sk_loop(f, Gzh.Sk{H2.AZ(d, z), (p + 1 : U32), x}, n)), Nat.is_lt(Pk.lenn(P1), Pk.lenn(z)), False{}, hF),
                   H2.SKF(f, H2.AZ(d, z), (p + 1 : U32), n))),
                 Equal.trans(Nat, U32.to_nat((p + 1 : U32)), Pk.lenn(P1), Pk.lenn(z), hp1b, Equal.sym(Nat, Pk.lenn(z), Pk.lenn(P1), eZ0))))
             case Con{+c, +t2}:
@@ -125,14 +125,14 @@ def SKC(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d
               +ek = Equal.cong(Bool, Bool, x => Bool.and(x, U32.is_lt((p + 1 : U32), n)), U32.is_ne(b, 0), True{}, hne0)
               +hc = Equal.trans(Bool, U32.is_lt((p + 1 : U32), n), Nat.is_lt(U32.to_nat((p + 1 : U32)), U32.to_nat(n)), Nat.is_lt(Pk.lenn(P1), Pk.lenn(z)), Arr.AR.u32.lt((p + 1 : U32), n),
                 Equal.trans(Bool, Nat.is_lt(U32.to_nat((p + 1 : U32)), U32.to_nat(n)), Nat.is_lt(Pk.lenn(P1), U32.to_nat(n)), Nat.is_lt(Pk.lenn(P1), Pk.lenn(z)), Equal.cong(Nat, Bool, w => Nat.is_lt(w, U32.to_nat(n)), U32.to_nat((p + 1 : U32)), Pk.lenn(P1), hp1b), Equal.cong(Nat, Bool, w => Nat.is_lt(Pk.lenn(P1), w), U32.to_nat(n), Pk.lenn(z), hn)))
-              +e1 = Equal.trans(Array<U32> & U32, Gz.sk_of(Gz.sk_loop(1n+f, Gz.Sk{H2.AZ(d, z), p, True{}}, n)), Gz.sk_of(Gz.sk_loop(f, Gz.Sk{H2.AZ(d, z), (p + 1 : U32), Bool.and(U32.is_ne(b, 0), U32.is_lt((p + 1 : U32), n))}, n)), Gz.sk_of(Gz.sk_loop(f, Gz.Sk{H2.AZ(d, z), (p + 1 : U32), Nat.is_lt(Pk.lenn(P1), Pk.lenn(z))}, n)),
+              +e1 = Equal.trans(Array<U32> & U32, Gzh.sk_of(Gzh.sk_loop(1n+f, Gzh.Sk{H2.AZ(d, z), p, True{}}, n)), Gzh.sk_of(Gzh.sk_loop(f, Gzh.Sk{H2.AZ(d, z), (p + 1 : U32), Bool.and(U32.is_ne(b, 0), U32.is_lt((p + 1 : U32), n))}, n)), Gzh.sk_of(Gzh.sk_loop(f, Gzh.Sk{H2.AZ(d, z), (p + 1 : U32), Nat.is_lt(Pk.lenn(P1), Pk.lenn(z))}, n)),
                 H2.SKA(d, hd, h2, z, hL, n, f, pre, b, t, hz, p, hp, hb0),
-                Equal.cong(Bool, Array<U32> & U32, x => Gz.sk_of(Gz.sk_loop(f, Gz.Sk{H2.AZ(d, z), (p + 1 : U32), x}, n)), Bool.and(U32.is_ne(b, 0), U32.is_lt((p + 1 : U32), n)), Nat.is_lt(Pk.lenn(P1), Pk.lenn(z)), Equal.trans(Bool, Bool.and(U32.is_ne(b, 0), U32.is_lt((p + 1 : U32), n)), U32.is_lt((p + 1 : U32), n), Nat.is_lt(Pk.lenn(P1), Pk.lenn(z)), ek, hc)))
+                Equal.cong(Bool, Array<U32> & U32, x => Gzh.sk_of(Gzh.sk_loop(f, Gzh.Sk{H2.AZ(d, z), (p + 1 : U32), x}, n)), Bool.and(U32.is_ne(b, 0), U32.is_lt((p + 1 : U32), n)), Nat.is_lt(Pk.lenn(P1), Pk.lenn(z)), Equal.trans(Bool, Bool.and(U32.is_ne(b, 0), U32.is_lt((p + 1 : U32), n)), U32.is_lt((p + 1 : U32), n), Nat.is_lt(Pk.lenn(P1), Pk.lenn(z)), ek, hc)))
               +hT = H2.LTP(z, P1, c, t2, hz1)
               +ih = SKC(d, hd, h2, z, hL, n, hn, f, P1, Con{c, t2}, hz1, (p + 1 : U32), hp1b, hf, hnzt, hbt, {==})
-              RSX(H2.AZ(d, z), Gz.sk_of(Gz.sk_loop(1n+f, Gz.Sk{H2.AZ(d, z), p, True{}}, n)), Gz.sk_of(Gz.sk_loop(f, Gz.Sk{H2.AZ(d, z), (p + 1 : U32), True{}}, n)), Pk.lenn(z),
-                Equal.trans(Array<U32> & U32, Gz.sk_of(Gz.sk_loop(1n+f, Gz.Sk{H2.AZ(d, z), p, True{}}, n)), Gz.sk_of(Gz.sk_loop(f, Gz.Sk{H2.AZ(d, z), (p + 1 : U32), Nat.is_lt(Pk.lenn(P1), Pk.lenn(z))}, n)), Gz.sk_of(Gz.sk_loop(f, Gz.Sk{H2.AZ(d, z), (p + 1 : U32), True{}}, n)), e1,
-                  Equal.cong(Bool, Array<U32> & U32, x => Gz.sk_of(Gz.sk_loop(f, Gz.Sk{H2.AZ(d, z), (p + 1 : U32), x}, n)), Nat.is_lt(Pk.lenn(P1), Pk.lenn(z)), True{}, hT)),
+              RSX(H2.AZ(d, z), Gzh.sk_of(Gzh.sk_loop(1n+f, Gzh.Sk{H2.AZ(d, z), p, True{}}, n)), Gzh.sk_of(Gzh.sk_loop(f, Gzh.Sk{H2.AZ(d, z), (p + 1 : U32), True{}}, n)), Pk.lenn(z),
+                Equal.trans(Array<U32> & U32, Gzh.sk_of(Gzh.sk_loop(1n+f, Gzh.Sk{H2.AZ(d, z), p, True{}}, n)), Gzh.sk_of(Gzh.sk_loop(f, Gzh.Sk{H2.AZ(d, z), (p + 1 : U32), Nat.is_lt(Pk.lenn(P1), Pk.lenn(z))}, n)), Gzh.sk_of(Gzh.sk_loop(f, Gzh.Sk{H2.AZ(d, z), (p + 1 : U32), True{}}, n)), e1,
+                  Equal.cong(Bool, Array<U32> & U32, x => Gzh.sk_of(Gzh.sk_loop(f, Gzh.Sk{H2.AZ(d, z), (p + 1 : U32), x}, n)), Nat.is_lt(Pk.lenn(P1), Pk.lenn(z)), True{}, hT)),
                 ih)
 
 # Numbers
@@ -158,7 +158,7 @@ def UA(+a: U32, +b: U32, +A: Nat, +B: Nat, +ha: {U32.to_nat(a) == A : Nat}, +hb:
   Equal.trans(Nat, U32.to_nat((a + b : U32)), Nat.add(U32.to_nat(a), U32.to_nat(b)), Nat.add(A, B), Arr.BP.U.add(a, b, Nt.lt.sub(Nat.add(U32.to_nat(a), U32.to_nat(b)), Nat.add(A, B), Arr.C4.Nat.up(32n, 1n), e, h)), e)
 
 # skip_n's 2 bytes (or none)
-def SKN(+q: U32, +Q: Nat, +hq: {U32.to_nat(q) == Q : Nat}, +fh: Bool, +hb: {Nat.is_lt(Nat.add(Q, 2n), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}) -> {U32.to_nat((q + Gz.pick(fh, 2, 0) : U32)) == Nat.add(Q, c2(fh)) : Nat}:
+def SKN(+q: U32, +Q: Nat, +hq: {U32.to_nat(q) == Q : Nat}, +fh: Bool, +hb: {Nat.is_lt(Nat.add(Q, 2n), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}) -> {U32.to_nat((q + Gzh.pick(fh, 2, 0) : U32)) == Nat.add(Q, c2(fh)) : Nat}:
   match fh:
     case True{}:
       UA(q, 2, Q, 2n, hq, {==}, hb)
@@ -186,12 +186,12 @@ def LTA(+J0: Nat, +Qt: Nat, +S: Nat, +K: Nat, +hq: {Nat.is_lt(Qt, J0) == False{}
 # The walk's tail past n
 # ---------------------
 
-def TL1(-a: Array<U32>, +q: U32, +n: U32, +fc: Bool, +fh: Bool, +h: {U32.is_lt(q, n) == False{} : Bool}) -> {Gz.skip_n(Gz.skip_nul((a, q), n, fc), 2, fh) == (a, (q + Gz.pick(fh, 2, 0) : U32)) : Array<U32> & U32}:
-  Equal.cong(Array<U32> & U32, Array<U32> & U32, r => Gz.skip_n(r, 2, fh), Gz.skip_nul((a, q), n, fc), (a, q), SNP(a, q, n, h, fc))
+def TL1(-a: Array<U32>, +q: U32, +n: U32, +fc: Bool, +fh: Bool, +h: {U32.is_lt(q, n) == False{} : Bool}) -> {Gzh.skip_n(Gzh.skip_nul((a, q), n, fc), 2, fh) == (a, (q + Gzh.pick(fh, 2, 0) : U32)) : Array<U32> & U32}:
+  Equal.cong(Array<U32> & U32, Array<U32> & U32, r => Gzh.skip_n(r, 2, fh), Gzh.skip_nul((a, q), n, fc), (a, q), SNP(a, q, n, h, fc))
 
-def TL2(-a: Array<U32>, +q: U32, +n: U32, +fn: Bool, +fc: Bool, +fh: Bool, +h: {U32.is_lt(q, n) == False{} : Bool}) -> {Gz.skip_n(Gz.skip_nul(Gz.skip_nul((a, q), n, fn), n, fc), 2, fh) == (a, (q + Gz.pick(fh, 2, 0) : U32)) : Array<U32> & U32}:
-  Equal.trans(Array<U32> & U32, Gz.skip_n(Gz.skip_nul(Gz.skip_nul((a, q), n, fn), n, fc), 2, fh), Gz.skip_n(Gz.skip_nul((a, q), n, fc), 2, fh), (a, (q + Gz.pick(fh, 2, 0) : U32)),
-    Equal.cong(Array<U32> & U32, Array<U32> & U32, r => Gz.skip_n(Gz.skip_nul(r, n, fc), 2, fh), Gz.skip_nul((a, q), n, fn), (a, q), SNP(a, q, n, h, fn)),
+def TL2(-a: Array<U32>, +q: U32, +n: U32, +fn: Bool, +fc: Bool, +fh: Bool, +h: {U32.is_lt(q, n) == False{} : Bool}) -> {Gzh.skip_n(Gzh.skip_nul(Gzh.skip_nul((a, q), n, fn), n, fc), 2, fh) == (a, (q + Gzh.pick(fh, 2, 0) : U32)) : Array<U32> & U32}:
+  Equal.trans(Array<U32> & U32, Gzh.skip_n(Gzh.skip_nul(Gzh.skip_nul((a, q), n, fn), n, fc), 2, fh), Gzh.skip_n(Gzh.skip_nul((a, q), n, fc), 2, fh), (a, (q + Gzh.pick(fh, 2, 0) : U32)),
+    Equal.cong(Array<U32> & U32, Array<U32> & U32, r => Gzh.skip_n(Gzh.skip_nul(r, n, fc), 2, fh), Gzh.skip_nul((a, q), n, fn), (a, q), SNP(a, q, n, h, fn)),
     TL1(a, q, n, fc, fh, h))
 
 # the walk's result: a position past the window, below Qt + 512
@@ -200,15 +200,15 @@ def HQ(-a: Array<U32>, -r: Array<U32> & U32, +N: Nat, +Qt: Nat) -> Data:
 
 # from the field cut by the window's end on: the field's end Q1 at or
 # past the window's end N, below Qt + 510; then the rest of the walk
-def HQT(-a: Array<U32>, -r: Array<U32> & U32, +n: U32, +N: Nat, +hn: {U32.to_nat(n) == N : Nat}, +Qt: Nat, +q1: U32, +Q1: Nat, +hq1: {U32.to_nat(q1) == Q1 : Nat}, +fh: Bool, +e: {r == (a, (q1 + Gz.pick(fh, 2, 0) : U32)) : Array<U32> & U32}, +lo: {Nat.is_lt(Q1, N) == False{} : Bool}, +hi: {Nat.is_lt(Nat.add(Q1, 2n), Nat.add(Qt, 512n)) == True{} : Bool}, +hU: {Nat.is_lt(Nat.add(Qt, 512n), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}) -> HQ(a, r, N, Qt):
+def HQT(-a: Array<U32>, -r: Array<U32> & U32, +n: U32, +N: Nat, +hn: {U32.to_nat(n) == N : Nat}, +Qt: Nat, +q1: U32, +Q1: Nat, +hq1: {U32.to_nat(q1) == Q1 : Nat}, +fh: Bool, +e: {r == (a, (q1 + Gzh.pick(fh, 2, 0) : U32)) : Array<U32> & U32}, +lo: {Nat.is_lt(Q1, N) == False{} : Bool}, +hi: {Nat.is_lt(Nat.add(Q1, 2n), Nat.add(Qt, 512n)) == True{} : Bool}, +hU: {Nat.is_lt(Nat.add(Qt, 512n), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}) -> HQ(a, r, N, Qt):
   +ek = SKN(q1, Q1, hq1, fh, Arr.BP.lt.trans(Nat.add(Q1, 2n), Nat.add(Qt, 512n), Arr.C4.Nat.up(32n, 1n), hi, hU))
   +hc = Nt.le.lt(Nat.add(Q1, c2(fh)), Nat.add(Q1, 2n), Nat.add(Qt, 512n), Nt.add.le.r(Q1, c2(fh), 2n, C2L(fh)), hi)
-  ((q1 + Gz.pick(fh, 2, 0) : U32), (e, (Equal.trans(Bool, Nat.is_lt(U32.to_nat((q1 + Gz.pick(fh, 2, 0) : U32)), N), Nat.is_lt(Nat.add(Q1, c2(fh)), N), False{}, Equal.cong(Nat, Bool, x => Nat.is_lt(x, N), U32.to_nat((q1 + Gz.pick(fh, 2, 0) : U32)), Nat.add(Q1, c2(fh)), ek), GER(Q1, c2(fh), N, lo)),
-    Equal.trans(Bool, Nat.is_lt(U32.to_nat((q1 + Gz.pick(fh, 2, 0) : U32)), Nat.add(Qt, 512n)), Nat.is_lt(Nat.add(Q1, c2(fh)), Nat.add(Qt, 512n)), True{}, Equal.cong(Nat, Bool, x => Nat.is_lt(x, Nat.add(Qt, 512n)), U32.to_nat((q1 + Gz.pick(fh, 2, 0) : U32)), Nat.add(Q1, c2(fh)), ek), hc))))
+  ((q1 + Gzh.pick(fh, 2, 0) : U32), (e, (Equal.trans(Bool, Nat.is_lt(U32.to_nat((q1 + Gzh.pick(fh, 2, 0) : U32)), N), Nat.is_lt(Nat.add(Q1, c2(fh)), N), False{}, Equal.cong(Nat, Bool, x => Nat.is_lt(x, N), U32.to_nat((q1 + Gzh.pick(fh, 2, 0) : U32)), Nat.add(Q1, c2(fh)), ek), GER(Q1, c2(fh), N, lo)),
+    Equal.trans(Bool, Nat.is_lt(U32.to_nat((q1 + Gzh.pick(fh, 2, 0) : U32)), Nat.add(Qt, 512n)), Nat.is_lt(Nat.add(Q1, c2(fh)), Nat.add(Qt, 512n)), True{}, Equal.cong(Nat, Bool, x => Nat.is_lt(x, Nat.add(Qt, 512n)), U32.to_nat((q1 + Gzh.pick(fh, 2, 0) : U32)), Nat.add(Q1, c2(fh)), ek), hc))))
 
 # a NUL field from p over the window's bytes xs to its end, all other
 # than 0 (none, or a field cut by the end): read to the end
-def SNZ(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +z: List<&2, U32>, +hL: {Nat.is_lt(Nat.add(Pk.lenn(z), 8n), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(z) : Nat}, +pre: List<&2, U32>, +xs: List<&2, U32>, +hz: {z == BL.app(pre, xs) : List<&2, U32>}, +p: U32, +hp: {U32.to_nat(p) == Pk.lenn(pre) : Nat}, +hnz: {G.all_nonzero(xs) == True{} : Bool}, +hb: {Sp.is_bytes(xs) == True{} : Bool}) -> H2.RS(H2.AZ(d, z), Gz.skip_nul((H2.AZ(d, z), p), n, True{}), Pk.lenn(z)):
+def SNZ(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +z: List<&2, U32>, +hL: {Nat.is_lt(Nat.add(Pk.lenn(z), 8n), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(z) : Nat}, +pre: List<&2, U32>, +xs: List<&2, U32>, +hz: {z == BL.app(pre, xs) : List<&2, U32>}, +p: U32, +hp: {U32.to_nat(p) == Pk.lenn(pre) : Nat}, +hnz: {G.all_nonzero(xs) == True{} : Bool}, +hb: {Sp.is_bytes(xs) == True{} : Bool}) -> H2.RS(H2.AZ(d, z), Gzh.skip_nul((H2.AZ(d, z), p), n, True{}), Pk.lenn(z)):
   match xs:
     case Nil{}:
       +ez = Equal.trans(Nat, Pk.lenn(z), Pk.lenn(BL.app(pre, [])), Pk.lenn(pre), Equal.cong(List<&2, U32>, Nat, l => Pk.lenn(l), z, BL.app(pre, []), hz), Equal.cong(List<&2, U32>, Nat, l => Pk.lenn(l), BL.app(pre, []), pre, Lk.app.nil(pre)))
@@ -222,8 +222,8 @@ def SNZ(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d
       +ez = Equal.trans(Nat, Pk.lenn(z), Pk.lenn(BL.app(pre, Con{b, t})), Nat.add(Pk.lenn(pre), Pk.lenn(Con{b, t})), Equal.cong(List<&2, U32>, Nat, l => Pk.lenn(l), z, BL.app(pre, Con{b, t}), hz), Lk.lenn.app(pre, Con{b, t}))
       +hle = Nt.le.rwb(Pk.lenn(Con{b, t}), Nat.add(Pk.lenn(pre), Pk.lenn(Con{b, t})), Pk.lenn(z), Equal.sym(Nat, Pk.lenn(z), Nat.add(Pk.lenn(pre), Pk.lenn(Con{b, t})), ez), Nt.le.addl(Pk.lenn(pre), Pk.lenn(Con{b, t})))
       +hf = Nt.le.rwb(Pk.lenn(Con{b, t}), Pk.lenn(z), U32.to_nat(n), Equal.sym(Nat, U32.to_nat(n), Pk.lenn(z), hn), hle)
-      RSX(H2.AZ(d, z), Gz.skip_nul((H2.AZ(d, z), p), n, True{}), Gz.sk_of(Gz.sk_loop(U32.to_nat(n), Gz.Sk{H2.AZ(d, z), p, True{}}, n)), Pk.lenn(z),
-        Equal.cong(Bool, Array<U32> & U32, x => Gz.sk_of(Gz.sk_loop(U32.to_nat(n), Gz.Sk{H2.AZ(d, z), p, x}, n)), U32.is_lt(p, n), True{}, hc),
+      RSX(H2.AZ(d, z), Gzh.skip_nul((H2.AZ(d, z), p), n, True{}), Gzh.sk_of(Gzh.sk_loop(U32.to_nat(n), Gzh.Sk{H2.AZ(d, z), p, True{}}, n)), Pk.lenn(z),
+        Equal.cong(Bool, Array<U32> & U32, x => Gzh.sk_of(Gzh.sk_loop(U32.to_nat(n), Gzh.Sk{H2.AZ(d, z), p, x}, n)), U32.is_lt(p, n), True{}, hc),
         SKC(d, hd, h2, z, hL, n, hn, U32.to_nat(n), pre, Con{b, t}, hz, p, hp, hf, hnz, hb, {==}))
 
 # Lists

@@ -105,7 +105,7 @@ BAD = '{Bool.and(U32.is_eq(crc, %s), U32.is_eq(isize, %s)) == False{} : Bool}' %
 HDMF = '+hdmF: %s' % FALSE('Gz.dm(%s, n)' % AZ)
 # the one member's facts at depth E1 (gzw8 MFR, tail [])
 FPP = ('%s, %s, +crc: U32, +isize: U32, +o2: %s, +bad: %s, +he1: %s, +h2e1: %s, +hbo: %s, +hvd: {U32.to_nat(BL.len(o2)) == Pk.lenn(o2) : Nat}, '
-       '+hob: {Sp.is_bytes(o2) == True{} : Bool}, +q: U32, +hm: {Gz.magic_at(%s, 0) == (%s, True{}) : Array<U32> & Bool}, +hq: {Gz.gz_body_at(%s, 0, n) == (%s, q) : %s}, +hh: {Gz.hcrc_at(%s, 0, q) == (%s, True{}) : Array<U32> & Bool}, '
+       '+hob: {Sp.is_bytes(o2) == True{} : Bool}, +q: U32, +hm: {Gzh.magic_at(%s, 0) == (%s, True{}) : Array<U32> & Bool}, +hq: {Gzh.gz_body_at(%s, 0, n) == (%s, q) : %s}, +hh: {Gzh.hcrc_at(%s, 0, q) == (%s, True{}) : Array<U32> & Bool}, '
        '+PRE: %s, +en: U32, +hen: {U32.to_nat(en) == Pk.lenn(PRE) : Nat}, +hzP: {z == BL.app(PRE, %s) : %s}, +k: U32, +hk: {U32.to_nat(k) == Pk.lenn(%s) : Nat}, '
        '+hfin: {%s == Gz.Fin{%s, %s, k, en} : Gz.Fin}') % (
     BP, HDMF, L, BAD, lt(E1, '32n'), lt('2n+%s' % E1, '32n'), lt('Pk.lenn(o2)', 'Lk.Bd(%s)' % E1),
@@ -128,6 +128,7 @@ import Base
 import ../../deflate/SPEC.bend as Sp
 import ../SPEC.bend as G
 import ../gzip.bend as Gz
+import ../head.bend as Gzh
 import ../../deflate/proof/spec.bend as S
 import ../../deflate/proof/dfsc.bend as Fs
 import ../../deflate/proof/cs12.bend as C12
@@ -157,7 +158,7 @@ import ../../byte-words/lists.bend as BL
 
 # the walk at t (after Wt, at wt), wherever it stands, fails
 def BDT(+d: Nat, +z: List<&2, U32>, +n: U32, +out: List<&2, U32>, +t: List<&2, U32>) -> Type:
-  @Wt: List<&2, U32> -> @wt: U32 -> @att: U32 -> {z == BL.app(Wt, t) : List<&2, U32>} -> {U32.to_nat(wt) == Pk.lenn(Wt) : Nat} -> {Gz.wk_magic(Gz.magic_at(H2.AZ(d, z), wt), Arr.AR.toArr(Pk.packr(Words.depth_for(((BL.len(out) >> 2n) + 3 : U32)), Lk.rev_onto(out, []))), wt, att, n, False{}) == Gz.WbadData{} : Gz.Wk}
+  @Wt: List<&2, U32> -> @wt: U32 -> @att: U32 -> {z == BL.app(Wt, t) : List<&2, U32>} -> {U32.to_nat(wt) == Pk.lenn(Wt) : Nat} -> {Gz.wk_magic(Gzh.magic_at(H2.AZ(d, z), wt), Arr.AR.toArr(Pk.packr(Words.depth_for(((BL.len(out) >> 2n) + 3 : U32)), Lk.rev_onto(out, []))), wt, att, n, False{}) == Gz.WbadData{} : Gz.Wk}
 
 def GCF2(x: Bool, y: Bool, -a: Array<U32>, +m: U32, +h: {y == False{} : Bool}) -> %(G2)s:
   match x:
@@ -242,14 +243,14 @@ fpo_true = chain('Bool', P('Gz.dv_check(Words.le32_at(%s, %s), Wc.Fo(%s), k, isi
 eE = chain('Ga.FinE', 'Ga.Ef(%s)' % FXN, [
     ('Ga.Ef(%s)' % FX(A10), 'Ga.FEN(d, z, q, n, isize, %s, 0)' % E1),
     ('Ga.FinE{%s, k, en}' % AZ, cong('Gz.Fin', 'Ga.FinE', 'f => Ga.Ef(f)', FX(A10), 'Gz.Fin{%s, %s, k, en}' % (AZ, A1), 'hfin'))])
-fps_true = chain('Bool', P('Gz.dv_hdr(Gz.gz_body_at(%s, 0, n), n, isize)' % AZ), [
-    (P('Gz.dv_hdr((%s, q), n, isize)' % AZ), cong(PR, 'Bool', 'r => %s' % P('Gz.dv_hdr(r, n, isize)'), 'Gz.gz_body_at(%s, 0, n)' % AZ, '(%s, q)' % AZ, 'hq')),
-    (P('Gz.dv_body((%s, q), n, isize)' % AZ), cong('Array<U32> & Bool', 'Bool', 'r => %s' % P('Gz.dv_hcv(r, q, n, isize)'), 'Gz.hcrc_at(%s, 0, q)' % AZ, '(%s, True{})' % AZ, 'hh')),
+fps_true = chain('Bool', P('Gz.dv_hdr(Gzh.gz_body_at(%s, 0, n), n, isize)' % AZ), [
+    (P('Gz.dv_hdr((%s, q), n, isize)' % AZ), cong(PR, 'Bool', 'r => %s' % P('Gz.dv_hdr(r, n, isize)'), 'Gzh.gz_body_at(%s, 0, n)' % AZ, '(%s, q)' % AZ, 'hq')),
+    (P('Gz.dv_body((%s, q), n, isize)' % AZ), cong('Array<U32> & Bool', 'Bool', 'r => %s' % P('Gz.dv_hcv(r, q, n, isize)'), 'Gzh.hcrc_at(%s, 0, q)' % AZ, '(%s, True{})' % AZ, 'hh')),
     (P('Wc.DV2(Ga.Ef(%s), Wc.Fo(%s), n, isize)' % (FXN, FXN)), cong('Gz.Gv', 'Bool', 'g => Gz.passed(g)', 'Gz.dv_fin(%s, n, isize)' % FXN, 'Wc.DV2(Ga.Ef(%s), Wc.Fo(%s), n, isize)' % (FXN, FXN), 'Wc.DF(%s, n, isize)' % FXN)),
     (P('Wc.DV2(Ga.FinE{%s, k, en}, Wc.Fo(%s), n, isize)' % (AZ, FXN)), cong('Ga.FinE', 'Bool', 'f => %s' % P('Wc.DV2(f, Wc.Fo(%s), n, isize)' % FXN), 'Ga.Ef(%s)' % FXN, 'Ga.FinE{%s, k, en}' % AZ, eE)),
     ('False{}', 'FP.o(U32.is_eq(en, %s), %s)' % (N8, FPA))])
 fp_chain = chain('Bool', P('Gz.decode_verified(%s, n)' % AZ), [
-    (P('Gz.dv_magic((%s, True{}), n)' % AZ), cong('Array<U32> & Bool', 'Bool', 'r => %s' % P('Gz.dv_magic(r, n)'), 'Gz.magic_at(%s, 0)' % AZ, '(%s, True{})' % AZ, 'hm')),
+    (P('Gz.dv_magic((%s, True{}), n)' % AZ), cong('Array<U32> & Bool', 'Bool', 'r => %s' % P('Gz.dv_magic(r, n)'), 'Gzh.magic_at(%s, 0)' % AZ, '(%s, True{})' % AZ, 'hm')),
     (P('Gz.dv_size((%s, isize), n)' % AZ), cong(PR, 'Bool', 'r => %s' % P('Gz.dv_size(r, n)'), 'Words.le32_at(%s, %s)' % (AZ, N4), '(%s, isize)' % AZ, hI4)),
     ('False{}', 'FP.s(U32.is_le(isize, 1073741824), %s)' % FPA)])
 w(('''# The bad member alone
@@ -328,10 +329,10 @@ def SDG(%(SP)s) -> %(GD)s:
 ''' % dict(SP=SP, MWP=MWP, Q1=Q1, AZ=AZ, AHf=AHf, PW1=PW(Q1), sd=sd_chain, e0=e0, HFo=HFo, GD=FALSE('Gz.dm(%s, n)' % AZ), PDM=P('Gz.dm(%s, n)' % AZ), SPA=SPA,
            m=matchn(MWn, 'SD.s(f2, %s, %s, hf2, eqW)' % (SPA, MWA), 2)))
 SPH = SP.replace('bd: BDT(d, z, n, out, t)', '+hid: {Wf.hd_ok(t) == False{} : Bool}')
-WMGt = 'Gz.wk_magic(Gz.magic_at(%s, wt), %s, wt, att, n, False{})' % (AZ, AHf)
+WMGt = 'Gz.wk_magic(Gzh.magic_at(%s, wt), %s, wt, att, n, False{})' % (AZ, AHf)
 w('''# no member at t: the walk there fails (gzwf MAGF)
 def SD.b(%(BP)s, +out: %(L)s, +t: %(L)s, +isb: {Sp.is_bytes(z) == True{} : Bool}, +hid: {Wf.hd_ok(t) == False{} : Bool}, +Wt: %(L)s, +wt: U32, +att: U32, +hz: {z == BL.app(Wt, t) : %(L)s}, +hwt: {U32.to_nat(wt) == Pk.lenn(Wt) : Nat}) -> {%(WMGt)s == Gz.WbadData{} : Gz.Wk}:
-  Equal.cong(Array<U32> & Bool, Gz.Wk, r => %(WMGr)s, Gz.magic_at(%(AZ)s, wt), (%(AZ)s, False{}), Wf.MAGF(d, hd, h2, z, hL, Wt, wt, hwt, t, hz, Wf.IBR(z, Wt, t, hz, isb), hid))
+  Equal.cong(Array<U32> & Bool, Gz.Wk, r => %(WMGr)s, Gzh.magic_at(%(AZ)s, wt), (%(AZ)s, False{}), Wf.MAGF(d, hd, h2, z, hL, Wt, wt, hwt, t, hz, Wf.IBR(z, Wt, t, hz, isb), hid))
 
 # Exported: dm fails at bytes after the members that cannot begin one
 def SD(%(SPH)s) -> %(GD)s:
@@ -361,7 +362,7 @@ w('''# decode_verified
 
 # Exported: no member at 0
 def M0(%(BP)s, +t: %(L)s, +hz: {z == t : %(L)s}, +isb: {Sp.is_bytes(z) == True{} : Bool}, +hid: {Wf.hd_ok(t) == False{} : Bool}) -> %(GDV)s:
-  Equal.cong(Array<U32> & Bool, Bool, r => Gz.passed(Gz.dv_magic(r, n)), Gz.magic_at(%(AZ)s, 0), (%(AZ)s, False{}), Wf.MAGF(d, hd, h2, z, hL, [], 0, {==}, t, hz, Wf.IBR(z, [], t, hz, isb), hid))
+  Equal.cong(Array<U32> & Bool, Bool, r => Gz.passed(Gz.dv_magic(r, n)), Gzh.magic_at(%(AZ)s, 0), (%(AZ)s, False{}), Wf.MAGF(d, hd, h2, z, hL, [], 0, {==}, t, hz, Wf.IBR(z, [], t, hz, isb), hid))
 
 # Exported: a first member at 0, no longer than out, with bytes after it
 def FM(%(BP)s, %(HDMF)s, %(OKP)s, +o1: %(L)s, +rest: %(L)s, +m: G.Member<z, o1, rest>, +hb1: {Nat.is_lt(Pk.lenn(o1), 1n+Pk.lenn(out)) == True{} : Bool}, +h0r: %(H0R)s) -> %(GDV)s:

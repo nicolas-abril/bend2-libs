@@ -17,7 +17,7 @@ import ../byte-words/words.bend as Words
 import ../deflate/deflate.bend as D
 import ../deflate/window.bend as W
 import ../crc32/crc32.bend as Crc32
-import ./gzip.bend as Gz
+import ./head.bend as Gzh
 import ../u64/u64.bend as U64
 
 # what the reader says: decode on (RGo), the output window is full (RFull:
@@ -62,7 +62,7 @@ type At is Type:
 
 # the decoder, the member's CRC and count so far (mod 2^32; in a scanned
 # header, AScan: the header's CRC so far and whether its CRC16 disagreed,
-# Gz.hc_run), the output's total (mod 2^32; not checked), the window byte up to which the CRC has
+# Gzh.hc_run), the output's total (mod 2^32; not checked), the window byte up to which the CRC has
 # run, where the reader stands, whether the input window reaches the
 # input's end, and the status
 type Rd is Type:
@@ -97,10 +97,10 @@ def hd_scan(r: Array<U32> & U32, out: Array<U32>, +p: U32, +pos: U32, +n: U32, +
   (a, flg) = r
   Rd{at_byte(a, p, n, out, pos), 0, 0, total, pos, AScan{flg, HFix{10}}, eof, RGo{}}
 
-# the header's end q (Gz.gz_body_at) within the window with 1024 bytes
+# the header's end q (Gzh.gz_body_at) within the window with 1024 bytes
 # after it (the first block's header), or the input's end in the window:
 # the member's deflate data; else the header scanner
-# the header's CRC16 (Gz.hcrc_at) right: the member's deflate data
+# the header's CRC16 (Gzh.hcrc_at) right: the member's deflate data
 def hd_hc(r: Array<U32> & Bool, out: Array<U32>, +p: U32, +q: U32, +pos: U32, +n: U32, +total: U32, +eof: Bool, at: At) -> Rd:
   (a, ok) = r
   match ok:
@@ -112,7 +112,7 @@ def hd_hc(r: Array<U32> & Bool, out: Array<U32>, +p: U32, +q: U32, +pos: U32, +n
 def hd_ok(ok: Bool, a: Array<U32>, out: Array<U32>, +p: U32, +q: U32, +pos: U32, +n: U32, +total: U32, +eof: Bool, at: At) -> Rd:
   match ok:
     case True{}:
-      hd_hc(Gz.hcrc_at(a, p, q), out, p, q, pos, n, total, eof, at)
+      hd_hc(Gzh.hcrc_at(a, p, q), out, p, q, pos, n, total, eof, at)
     case False{}:
       hd_scan(Words.byte_at(a, (p + 3 : U32)), out, p, pos, n, total, eof)
 
@@ -126,7 +126,7 @@ def hd_magic(r: Array<U32> & Bool, out: Array<U32>, +p: U32, +pos: U32, +n: U32,
   (a, ok) = r
   match ok:
     case True{}:
-      hd_fits(Gz.gz_body_at(a, p, n), out, p, pos, n, total, eof, at)
+      hd_fits(Gzh.gz_body_at(a, p, n), out, p, pos, n, total, eof, at)
     case False{}:
       Rd{at_byte(a, p, n, out, pos), 0, 0, total, pos, AHdr{}, eof, RBadData{}}
 
@@ -137,7 +137,7 @@ def hd_at(end: Bool, room: Bool, a: Array<U32>, out: Array<U32>, +p: U32, +pos: 
     case True{}, k:
       Rd{at_byte(a, p, n, out, pos), 0, 0, total, pos, at, eof, ok}
     case False{}, True{}:
-      hd_magic(Gz.magic_at(a, p), out, p, pos, n, total, eof, at)
+      hd_magic(Gzh.magic_at(a, p), out, p, pos, n, total, eof, at)
     case False{}, False{}:
       Rd{at_byte(a, p, n, out, pos), 0, 0, total, pos, at, eof, RIn{}}
 
@@ -245,7 +245,7 @@ def hs_loop(fuel: Nat, st: Hz, +n: U32, +flg: U32) -> Hz:
           +h = hp
           hs_loop(k, hs_at(Words.byte_at(a, pp), pp, n, flg, h), n, flg)
 
-# the CRC16's bytes read before phase h (Gz.hc_run checks them): 2 - left
+# the CRC16's bytes read before phase h (Gzh.hc_run checks them): 2 - left
 # in HCrc{left}; 2 at the end if FHCRC is set; else none
 def hc_got(+flg: U32, +h: Hp) -> U32:
   match h:
@@ -289,9 +289,9 @@ def sc_at(open: Bool, good: Bool, a: Array<U32>, out: Array<U32>, +q: U32, +pos:
     case True{}, g:
       Rd{at_byte(a, q, n, out, pos), crc, bad, total, pos, AScan{flg, hp}, eof, rin(eof)}
 
-def sc_hc(c: Gz.Hc, out: Array<U32>, +q: U32, +hp: Hp, +pos: U32, +n: U32, +flg: U32, +total: U32, +eof: Bool) -> Rd:
+def sc_hc(c: Gzh.Hc, out: Array<U32>, +q: U32, +hp: Hp, +pos: U32, +n: U32, +flg: U32, +total: U32, +eof: Bool) -> Rd:
   match c:
-    case Gz.Hc{a, crc, bad}:
+    case Gzh.Hc{a, crc, bad}:
       +b = bad
       sc_at(hs_open(hp), U32.is_eq(b, 0), a, out, q, pos, n, flg, hp, crc, b, total, eof)
 
@@ -304,7 +304,7 @@ def sc_end(h: Hz, out: Array<U32>, +p0: U32, +h0: Hp, +crc: U32, +bad: U32, +pos
       +h1 = hp
       +g0 = hc_got(flg, h0)
       +g1 = hc_got(flg, h1)
-      sc_hc(Gz.hc_run(a, p0, ((qq - p0 : U32) - (g1 - g0 : U32) : U32), g0, g1, crc, bad), out, qq, h1, pos, n, flg, total, eof)
+      sc_hc(Gzh.hc_run(a, p0, ((qq - p0 : U32) - (g1 - g0 : U32) : U32), g0, g1, crc, bad), out, qq, h1, pos, n, flg, total, eof)
 
 def st_scan(z: W.Wz, +flg: U32, +hp: Hp, +crc: U32, +cnt: U32, +total: U32, +eof: Bool) -> Rd:
   match z:

@@ -22,7 +22,7 @@ import ../../../deflate/proof/wfill.bend as Wf
 import ../../../deflate/proof/wput.bend as Wp
 import ../../../deflate/proof/wstep.bend as Ws
 import ../../../gzip-frame/SPEC.bend as G
-import ../../../gzip-frame/gzip.bend as Gz
+import ../../../gzip-frame/head.bend as Gzh
 import ../../../gzip-frame/proof/gsz.bend as Gsz
 import ../../../gzip-frame/reader.bend as Rr
 import ../../../gzip-frame/proof/gb1.bend as Gb1
@@ -210,7 +210,7 @@ def HSO(+K: R4.Km, +out: List<&2, U32>, +z: List<&2, U32>, +I: Nat, +N: Nat, +n:
       +hp4 = Gh.UA(p, 4, Pb, 4n, hp1, {==}, Nt.lelt(Nat.add(Pb, 4n), Nat.add(Pb, 8n), Arr.C4.Nat.up(32n, 1n), Nt.add.le.r(Pb, 4n, 8n, {==}), Gj.U8b(d, h2, N, Pb, Nt.lelt(Nat.add(N, 8n), Nat.add(N, 15n), Lk.Bd(d), Nt.add.le.r(N, 8n, 15n, {==}), hN15), hPN)))
       +hroom = Gj.ANDT(U32.is_le((p + 4 : U32), n), U32.is_le(p, (p + 4 : U32)), Gj.ULE((p + 4 : U32), n, Nat.add(Pb, 4n), N, hp4, hn, False{}, h4), Gj.ULE(p, (p + 4 : U32), Pb, Nat.add(Pb, 4n), hp1, hp4, False{}, Gj.EXGE(Pb, 4n)))
       +E1 = Equal.cong(Bool, Rr.Rd, b => Rr.hd_at(False{}, b, A, O, p, pos, n, 0, False{}, Rr.AHdr{}, Rr.RDone{}), Bool.and(U32.is_le((p + 4 : U32), n), U32.is_le(p, (p + 4 : U32))), True{}, hroom)
-      +E2 = Equal.cong(Array<U32> & Bool, Rr.Rd, r => Rr.hd_magic(r, O, p, pos, n, 0, False{}, Rr.AHdr{}), Gz.magic_at(A, p), (A, False{}), hmg)
+      +E2 = Equal.cong(Array<U32> & Bool, Rr.Rd, r => Rr.hd_magic(r, O, p, pos, n, 0, False{}, Rr.AHdr{}), Gzh.magic_at(A, p), (A, False{}), hmg)
       HNO(K, out, z, I, N, n, d, Q, lim, e0, m, P, Q6, t, G, os, pos, dn, p, e, stop, crc, size, cs, ms, p, Rr.AHdr{}, Rr.RBadData{}, {==}, Equal.trans(Rr.Rd, HRD(d, z, I, N, n, p, t, pos), Rr.hd_at(False{}, True{}, A, O, p, pos, n, 0, False{}, Rr.AHdr{}, Rr.RDone{}), Rr.Rd{Rr.at_byte(A, p, n, O, pos), 0, 0, 0, pos, Rr.AHdr{}, False{}, Rr.RBadData{}}, E1, E2))
 
 # What a run's members can have there

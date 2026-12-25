@@ -10,7 +10,7 @@ import ../../../proof-kit/array.bend as Arr
 import ../../../byte-words/words.bend as Words
 import ../../../deflate/deflate.bend as D
 import ../../../deflate/window.bend as W
-import ../../../gzip-frame/gzip.bend as Gz
+import ../../../gzip-frame/head.bend as Gzh
 import ../../../gzip-frame/reader.bend as Rr
 import ../../../gzip-frame/proof/gzwg.bend as Wg
 import ../find.bend as F
@@ -50,7 +50,7 @@ def hdscan(+ta: Arr.D.BT, +to: Arr.D.BT, +pos: U32, r: Array<U32> & U32, +e: {Wg
 def hdok(ok: Bool, +ta: Arr.D.BT, +to: Arr.D.BT, +pos: U32, +p: U32, +n: U32, +total: U32, +eof: Bool, +q: U32, at: Rr.At) -> RK(ta, to, pos, n, Rr.hd_ok(ok, Arr.AR.toArr(ta), Arr.AR.toArr(to), p, q, pos, n, total, eof, at)):
   match ok:
     case True{}:
-      hdhc(ta, to, pos, Gz.hcrc_at(Arr.AR.toArr(ta), p, q), Wg.QX(Array<U32> & Bool, Wg.mA, Gz.hcrc_at(Arr.AR.toArr(ta), p, q), Arr.AR.toArr(ta), Wg.Q.hcrc_at(Arr.AR.toArr(ta), p, q)), p, n, total, eof, q, at)
+      hdhc(ta, to, pos, Gzh.hcrc_at(Arr.AR.toArr(ta), p, q), Wg.QX(Array<U32> & Bool, Wg.mA, Gzh.hcrc_at(Arr.AR.toArr(ta), p, q), Arr.AR.toArr(ta), Wg.Q.hcrc_at(Arr.AR.toArr(ta), p, q)), p, n, total, eof, q, at)
     case False{}:
       hdscan(ta, to, pos, Words.byte_at(Arr.AR.toArr(ta), U32.add(p, 3)), Wg.QX(Array<U32> & U32, Wg.rA, Words.byte_at(Arr.AR.toArr(ta), U32.add(p, 3)), Arr.AR.toArr(ta), Wg.Q.byte(Arr.AR.toArr(ta), U32.add(p, 3))), p, n, total, eof)
 
@@ -63,8 +63,8 @@ def hdfits(+ta: Arr.D.BT, +to: Arr.D.BT, +pos: U32, r: Array<U32> & U32, +e: {Wg
 def hdmagic(+ta: Arr.D.BT, +to: Arr.D.BT, +pos: U32, r: Array<U32> & Bool, +e: {Wg.mA(r) == Arr.AR.toArr(ta) : Array<U32>}, +p: U32, +n: U32, +total: U32, +eof: Bool, at: Rr.At) -> RK(ta, to, pos, n, Rr.hd_magic(r, Arr.AR.toArr(to), p, pos, n, total, eof, at)):
   match r:
     case (a, True{}):
-      %Equal.sym(Array<U32>, a, Arr.AR.toArr(ta), e) : RK(ta, to, pos, n, Rr.hd_fits(Gz.gz_body_at(_, p, n), Arr.AR.toArr(to), p, pos, n, total, eof, at))
-      hdfits(ta, to, pos, Gz.gz_body_at(Arr.AR.toArr(ta), p, n), Wg.QX(Array<U32> & U32, Wg.rA, Gz.gz_body_at(Arr.AR.toArr(ta), p, n), Arr.AR.toArr(ta), Wg.Q.gz_body_at(Arr.AR.toArr(ta), p, n)), p, n, total, eof, at)
+      %Equal.sym(Array<U32>, a, Arr.AR.toArr(ta), e) : RK(ta, to, pos, n, Rr.hd_fits(Gzh.gz_body_at(_, p, n), Arr.AR.toArr(to), p, pos, n, total, eof, at))
+      hdfits(ta, to, pos, Gzh.gz_body_at(Arr.AR.toArr(ta), p, n), Wg.QX(Array<U32> & U32, Wg.rA, Gzh.gz_body_at(Arr.AR.toArr(ta), p, n), Arr.AR.toArr(ta), Wg.Q.gz_body_at(Arr.AR.toArr(ta), p, n)), p, n, total, eof, at)
     case (a, False{}):
       RA{Equal.sym(Array<U32>, a, Arr.AR.toArr(ta), e), {==}, {==}, {==}}
 
@@ -73,7 +73,7 @@ def HDAT(end: Bool, room: Bool, +ta: Arr.D.BT, +to: Arr.D.BT, +pos: U32, +p: U32
     case True{}, k:
       RA{{==}, {==}, {==}, {==}}
     case False{}, True{}:
-      hdmagic(ta, to, pos, Gz.magic_at(Arr.AR.toArr(ta), p), Wg.QX(Array<U32> & Bool, Wg.mA, Gz.magic_at(Arr.AR.toArr(ta), p), Arr.AR.toArr(ta), Wg.Q.magic_at(Arr.AR.toArr(ta), p)), p, n, total, eof, at)
+      hdmagic(ta, to, pos, Gzh.magic_at(Arr.AR.toArr(ta), p), Wg.QX(Array<U32> & Bool, Wg.mA, Gzh.magic_at(Arr.AR.toArr(ta), p), Arr.AR.toArr(ta), Wg.Q.magic_at(Arr.AR.toArr(ta), p)), p, n, total, eof, at)
     case False{}, False{}:
       RA{{==}, {==}, {==}, {==}}
 

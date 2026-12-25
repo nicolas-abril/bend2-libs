@@ -1,4 +1,4 @@
-# The header scanner's CRC (reader.bend's sc_end: Gz.hc_run over the bytes
+# The header scanner's CRC (reader.bend's sc_end: Gzh.hc_run over the bytes
 # a scan read; laws source_complete / source_rejected). hcs is the CRC
 # and CRC16 check a scan of bytes keeps, a byte at a time (cb): a byte
 # read in a CRC16 phase HCrc{l} is checked (its index 2 - l) against the
@@ -10,7 +10,7 @@
 # the start to its value at the end), checked (chk). Hand-written.
 import Base
 import ../reader.bend as Rr
-import ../gzip.bend as Gz
+import ../head.bend as Gzh
 import ./gsv.bend as Gv
 import ../../crc32/crc32.bend as Crc32
 import ../../deflate/proof/wfill.bend as Wf
@@ -42,7 +42,7 @@ def cr1(+crc: U32, +b: U32) -> U32:
 def cb(+flg: U32, +hp: Rr.Hp, +b: U32, +crc: U32, +bad: U32) -> U32 & U32:
   match hp:
     case Rr.HCrc{+l}:
-      (crc, Gz.pick(Gz.hc_ne(b, (2 - l : U32), crc), 1, bad))
+      (crc, Gzh.pick(Gzh.hc_ne(b, (2 - l : U32), crc), 1, bad))
     case _:
       (cr1(crc, b), bad)
 
@@ -70,7 +70,7 @@ def chk(bs: List<&2, U32>, +j: U32, +crc: U32, +bad: U32) -> U32:
     case Nil{}:
       bad
     case Con{+b, t}:
-      chk(t, (j + 1 : U32), crc, Gz.pick(Gz.hc_ne(b, j, crc), 1, bad))
+      chk(t, (j + 1 : U32), crc, Gzh.pick(Gzh.hc_ne(b, j, crc), 1, bad))
 
 # Phases before the CRC16
 # -----------------------

@@ -36,7 +36,7 @@ import ./rest.bend as Rs
 import ./seg.bend as Sg
 import ./segm.bend as Sm
 import ../../deflate/proof/wvb.bend as Wv
-import ../../gzip-frame/gzip.bend as Gz
+import ../../gzip-frame/head.bend as Gzh
 import ../../byte-words/words.bend as Words
 import ./chstep.bend as Cs
 
@@ -183,7 +183,7 @@ def HO(+KM: R4.Km, +d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +eof: 
     -> CSR(KM, Rr.hd_ok(ok, a, o, p, q, pos, nn, total, ef, at), Rr.hd_ok(ok, a, o, p, q, pos, nn, total, ef, at), Rr.hd_ok(ok, a, o, p, q, pos, nn, total, ef, at), d, z, I, N, n, eof, e, lim, Q, G, out, stop, m):
   match ok:
     case True{}:
-      HC(KM, d, z, I, N, n, eof, e, lim, Q, G, out, stop, m, Gz.hcrc_at(a, p, q), o, p, q, pos, nn, total, ef, at, h)
+      HC(KM, d, z, I, N, n, eof, e, lim, Q, G, out, stop, m, Gzh.hcrc_at(a, p, q), o, p, q, pos, nn, total, ef, at, h)
     case False{}:
       HS(KM, d, z, I, N, n, eof, e, lim, Q, G, out, stop, m, Words.byte_at(a, (p + 3 : U32)), o, p, pos, nn, total, ef, h)
 
@@ -199,7 +199,7 @@ def HM(+KM: R4.Km, +d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +eof: 
     case (a, ok):
       match ok:
         case True{}:
-          HF(KM, d, z, I, N, n, eof, e, lim, Q, G, out, stop, m, Gz.gz_body_at(a, p, nn), o, p, pos, nn, total, ef, at, h)
+          HF(KM, d, z, I, N, n, eof, e, lim, Q, G, out, stop, m, Gzh.gz_body_at(a, p, nn), o, p, pos, nn, total, ef, at, h)
         case False{}:
           LST(KM, d, z, I, N, n, eof, e, lim, Q, G, out, stop, m, Rr.at_byte(a, p, nn, o, pos), 0, 0, total, pos, Rr.AHdr{}, ef, Rr.RBadData{}, {==}, h)
 
@@ -211,7 +211,7 @@ def HA(+KM: R4.Km, +d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +eof: 
     case False{}:
       match room:
         case True{}:
-          HM(KM, d, z, I, N, n, eof, e, lim, Q, G, out, stop, m, Gz.magic_at(a, p), o, p, pos, nn, total, ef, at, h)
+          HM(KM, d, z, I, N, n, eof, e, lim, Q, G, out, stop, m, Gzh.magic_at(a, p), o, p, pos, nn, total, ef, at, h)
         case False{}:
           LST(KM, d, z, I, N, n, eof, e, lim, Q, G, out, stop, m, Rr.at_byte(a, p, nn, o, pos), 0, 0, total, pos, at, ef, Rr.RIn{}, {==}, h)
 
@@ -242,10 +242,10 @@ def SA(+KM: R4.Km, +d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +eof: 
     case True{}:
       LST(KM, d, z, I, N, n, eof, e, lim, Q, G, out, stop, m, Rr.at_byte(a, q, nn, o, pos), crc, bad, total, pos, Rr.AScan{flg, hp}, ef, Rr.rin(ef), RIG(ef), h)
 
-def SC(+KM: R4.Km, +d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +eof: Bool, +e: Nat, +lim: U32, +Q: Nat, +G: List<&2, U32>, +out: List<&2, U32>, +stop: U32, +m: Nat, c: Gz.Hc, o: Array<U32>, +q: U32, +flg: U32, +hp: Rr.Hp, +pos: U32, +nn: U32, +total: U32, +ef: Bool, h: R4.SR(KM, Rr.sc_hc(c, o, q, hp, pos, nn, flg, total, ef), d, z, I, N, n, eof, e, lim, Q, G, out, m))
+def SC(+KM: R4.Km, +d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +eof: Bool, +e: Nat, +lim: U32, +Q: Nat, +G: List<&2, U32>, +out: List<&2, U32>, +stop: U32, +m: Nat, c: Gzh.Hc, o: Array<U32>, +q: U32, +flg: U32, +hp: Rr.Hp, +pos: U32, +nn: U32, +total: U32, +ef: Bool, h: R4.SR(KM, Rr.sc_hc(c, o, q, hp, pos, nn, flg, total, ef), d, z, I, N, n, eof, e, lim, Q, G, out, m))
     -> CSR(KM, Rr.sc_hc(c, o, q, hp, pos, nn, flg, total, ef), Rr.sc_hc(c, o, q, hp, pos, nn, flg, total, ef), Rr.sc_hc(c, o, q, hp, pos, nn, flg, total, ef), d, z, I, N, n, eof, e, lim, Q, G, out, stop, m):
   match c:
-    case Gz.Hc{a, +crc, +bad}:
+    case Gzh.Hc{a, +crc, +bad}:
       SA(KM, d, z, I, N, n, eof, e, lim, Q, G, out, stop, m, Rr.hs_open(hp), U32.is_eq(bad, 0), a, o, q, flg, hp, crc, bad, pos, nn, total, ef, h)
 
 def SE(+KM: R4.Km, +d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +eof: Bool, +e: Nat, +lim: U32, +Q: Nat, +G: List<&2, U32>, +out: List<&2, U32>, +stop: U32, +m: Nat, hz: Rr.Hz, o: Array<U32>, +p0: U32, +h0: Rr.Hp, +crc: U32, +bad: U32, +flg: U32, +pos: U32, +nn: U32, +total: U32, +ef: Bool, h: R4.SR(KM, Rr.sc_end(hz, o, p0, h0, crc, bad, pos, nn, flg, total, ef), d, z, I, N, n, eof, e, lim, Q, G, out, m))
@@ -254,7 +254,7 @@ def SE(+KM: R4.Km, +d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +eof: 
     case Rr.Hz{a, +q, +h1, go}:
       +g0 = Rr.hc_got(flg, h0)
       +g1 = Rr.hc_got(flg, h1)
-      SC(KM, d, z, I, N, n, eof, e, lim, Q, G, out, stop, m, Gz.hc_run(a, p0, ((q - p0 : U32) - (g1 - g0 : U32) : U32), g0, g1, crc, bad), o, q, flg, h1, pos, nn, total, ef, h)
+      SC(KM, d, z, I, N, n, eof, e, lim, Q, G, out, stop, m, Gzh.hc_run(a, p0, ((q - p0 : U32) - (g1 - g0 : U32) : U32), g0, g1, crc, bad), o, q, flg, h1, pos, nn, total, ef, h)
 
 def ST(+KM: R4.Km, +d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +eof: Bool, +e: Nat, +lim: U32, +Q: Nat, +G: List<&2, U32>, +out: List<&2, U32>, +stop: U32, +m: Nat, zz: W.Wz, +crc: U32, +cnt: U32, +total: U32, +ef: Bool, h: R4.SR(KM, Rr.st_trl(zz, crc, cnt, total, ef), d, z, I, N, n, eof, e, lim, Q, G, out, m))
     -> CSR(KM, Rr.st_trl(zz, crc, cnt, total, ef), Rr.st_trl(zz, crc, cnt, total, ef), Rr.st_trl(zz, crc, cnt, total, ef), d, z, I, N, n, eof, e, lim, Q, G, out, stop, m):

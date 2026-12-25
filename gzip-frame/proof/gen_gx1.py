@@ -53,7 +53,7 @@ import Base
 import ../../deflate/SPEC.bend as Sp
 import ../SPEC.bend as G
 import ../reader.bend as Rr
-import ../gzip.bend as Gz
+import ../head.bend as Gzh
 import ./gsj.bend as Gj
 import ./gst.bend as Gt
 import ./gch2.bend as H2
@@ -264,18 +264,18 @@ w(f"""# A member's start
 # the window zw = W ++ t (hd_magic on gzip.bend's magic_at, as st_hdr calls
 # it): t passes hd_ok (MAGF: else the word fails the test and hd_magic
 # stops with RBadData)
-def HDM.b(b: Bool, +d: Nat, +hd: {{Nat.is_lt(d, 32n) == True{{}} : Bool}}, +h2: {{Nat.is_lt(2n+d, 32n) == True{{}} : Bool}}, +zw: {L}, +hL: {{Nat.is_lt(Nat.add(Pk.lenn(zw), 8n), Lk.Bd(d)) == True{{}} : Bool}}, +W: {L}, +w: U32, +hw: {{U32.to_nat(w) == Pk.lenn(W) : Nat}}, +t: {L}, +hz: {{zw == BL.app(W, t) : {L}}}, +hb: {{Sp.is_bytes(t) == True{{}} : Bool}}, +eb: {{Gf.hd_ok(t) == b : Bool}}, -out: Array<U32>, +pos: U32, +n: U32, +total: U32, +eof: Bool, -at: Rr.At, +hv: {{RGO(Rr.hd_magic(Gz.magic_at(H2.AZ(d, zw), w), out, w, pos, n, total, eof, at)) == True{{}} : Bool}}) -> {{b == True{{}} : Bool}}:
+def HDM.b(b: Bool, +d: Nat, +hd: {{Nat.is_lt(d, 32n) == True{{}} : Bool}}, +h2: {{Nat.is_lt(2n+d, 32n) == True{{}} : Bool}}, +zw: {L}, +hL: {{Nat.is_lt(Nat.add(Pk.lenn(zw), 8n), Lk.Bd(d)) == True{{}} : Bool}}, +W: {L}, +w: U32, +hw: {{U32.to_nat(w) == Pk.lenn(W) : Nat}}, +t: {L}, +hz: {{zw == BL.app(W, t) : {L}}}, +hb: {{Sp.is_bytes(t) == True{{}} : Bool}}, +eb: {{Gf.hd_ok(t) == b : Bool}}, -out: Array<U32>, +pos: U32, +n: U32, +total: U32, +eof: Bool, -at: Rr.At, +hv: {{RGO(Rr.hd_magic(Gzh.magic_at(H2.AZ(d, zw), w), out, w, pos, n, total, eof, at)) == True{{}} : Bool}}) -> {{b == True{{}} : Bool}}:
   match b:
     case True{{}}:
       {{==}}
     case False{{}}:
       +hm = Gf.MAGF(d, hd, h2, zw, hL, W, w, hw, t, hz, hb, eb)
-      +e = Equal.trans(Bool, False{{}}, RGO(Rr.hd_magic(Gz.magic_at(H2.AZ(d, zw), w), out, w, pos, n, total, eof, at)), True{{}},
-        Equal.cong(Array<U32> & Bool, Bool, r => RGO(Rr.hd_magic(r, out, w, pos, n, total, eof, at)), (H2.AZ(d, zw), False{{}}), Gz.magic_at(H2.AZ(d, zw), w), Equal.sym(Array<U32> & Bool, Gz.magic_at(H2.AZ(d, zw), w), (H2.AZ(d, zw), False{{}}), hm)),
+      +e = Equal.trans(Bool, False{{}}, RGO(Rr.hd_magic(Gzh.magic_at(H2.AZ(d, zw), w), out, w, pos, n, total, eof, at)), True{{}},
+        Equal.cong(Array<U32> & Bool, Bool, r => RGO(Rr.hd_magic(r, out, w, pos, n, total, eof, at)), (H2.AZ(d, zw), False{{}}), Gzh.magic_at(H2.AZ(d, zw), w), Equal.sym(Array<U32> & Bool, Gzh.magic_at(H2.AZ(d, zw), w), (H2.AZ(d, zw), False{{}}), hm)),
         hv)
       Nt.clash.ft({{False{{}} == True{{}} : Bool}}, e)
 
-def HDM(+d: Nat, +hd: {{Nat.is_lt(d, 32n) == True{{}} : Bool}}, +h2: {{Nat.is_lt(2n+d, 32n) == True{{}} : Bool}}, +zw: {L}, +hL: {{Nat.is_lt(Nat.add(Pk.lenn(zw), 8n), Lk.Bd(d)) == True{{}} : Bool}}, +W: {L}, +w: U32, +hw: {{U32.to_nat(w) == Pk.lenn(W) : Nat}}, +t: {L}, +hz: {{zw == BL.app(W, t) : {L}}}, +hb: {{Sp.is_bytes(t) == True{{}} : Bool}}, -out: Array<U32>, +pos: U32, +n: U32, +total: U32, +eof: Bool, -at: Rr.At, +hv: {{RGO(Rr.hd_magic(Gz.magic_at(H2.AZ(d, zw), w), out, w, pos, n, total, eof, at)) == True{{}} : Bool}}) -> {{Gf.hd_ok(t) == True{{}} : Bool}}:
+def HDM(+d: Nat, +hd: {{Nat.is_lt(d, 32n) == True{{}} : Bool}}, +h2: {{Nat.is_lt(2n+d, 32n) == True{{}} : Bool}}, +zw: {L}, +hL: {{Nat.is_lt(Nat.add(Pk.lenn(zw), 8n), Lk.Bd(d)) == True{{}} : Bool}}, +W: {L}, +w: U32, +hw: {{U32.to_nat(w) == Pk.lenn(W) : Nat}}, +t: {L}, +hz: {{zw == BL.app(W, t) : {L}}}, +hb: {{Sp.is_bytes(t) == True{{}} : Bool}}, -out: Array<U32>, +pos: U32, +n: U32, +total: U32, +eof: Bool, -at: Rr.At, +hv: {{RGO(Rr.hd_magic(Gzh.magic_at(H2.AZ(d, zw), w), out, w, pos, n, total, eof, at)) == True{{}} : Bool}}) -> {{Gf.hd_ok(t) == True{{}} : Bool}}:
   HDM.b(Gf.hd_ok(t), d, hd, h2, zw, hL, W, w, hw, t, hz, hb, {{==}}, out, pos, n, total, eof, at, hv)
 """)
 
@@ -360,7 +360,7 @@ def HSN(r: Array<U32> & U32, out: Array<U32>, +p: U32, +pos: U32, +n: U32, +tota
 def HON(ok: Bool, a: Array<U32>, out: Array<U32>, +p: U32, +q: U32, +pos: U32, +n: U32, +total: U32, +eof: Bool, at: Rr.At) -> {RDN(Rr.hd_ok(ok, a, out, p, q, pos, n, total, eof, at)) == False{} : Bool}:
   match ok:
     case True{}:
-      HCN(Gz.hcrc_at(a, p, q), out, p, q, pos, n, total, eof, at)
+      HCN(Gzh.hcrc_at(a, p, q), out, p, q, pos, n, total, eof, at)
     case False{}:
       HSN(Words.byte_at(a, (p + 3 : U32)), out, p, pos, n, total, eof)
 
@@ -374,7 +374,7 @@ def HMN(r: Array<U32> & Bool, out: Array<U32>, +p: U32, +pos: U32, +n: U32, +tot
     case (a, ok):
       match ok:
         case True{}:
-          HFN(Gz.gz_body_at(a, p, n), out, p, pos, n, total, eof, at)
+          HFN(Gzh.gz_body_at(a, p, n), out, p, pos, n, total, eof, at)
         case False{}:
           {==}
 
@@ -383,7 +383,7 @@ def ENDB(end: Bool, room: Bool, a: Array<U32>, out: Array<U32>, +p: U32, +pos: U
     case True{}, k:
       {==}
     case False{}, True{}:
-      Nt.clash.ft({False{} == True{} : Bool}, Equal.trans(Bool, False{}, RDN(Rr.hd_magic(Gz.magic_at(a, p), out, p, pos, n, total, eof, Rr.AHdr{})), True{}, Equal.sym(Bool, RDN(Rr.hd_magic(Gz.magic_at(a, p), out, p, pos, n, total, eof, Rr.AHdr{})), False{}, HMN(Gz.magic_at(a, p), out, p, pos, n, total, eof, Rr.AHdr{})), hv))
+      Nt.clash.ft({False{} == True{} : Bool}, Equal.trans(Bool, False{}, RDN(Rr.hd_magic(Gzh.magic_at(a, p), out, p, pos, n, total, eof, Rr.AHdr{})), True{}, Equal.sym(Bool, RDN(Rr.hd_magic(Gzh.magic_at(a, p), out, p, pos, n, total, eof, Rr.AHdr{})), False{}, HMN(Gzh.magic_at(a, p), out, p, pos, n, total, eof, Rr.AHdr{})), hv))
     case False{}, False{}:
       Nt.clash.ft({False{} == True{} : Bool}, hv)
 

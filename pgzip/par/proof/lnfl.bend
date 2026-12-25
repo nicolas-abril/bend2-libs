@@ -9,7 +9,7 @@ import ../../../byte-words/words.bend as Words
 import ../../../deflate/deflate.bend as D
 import ../../../deflate/window.bend as W
 import ../../../gzip-frame/reader.bend as Rr
-import ../../../gzip-frame/gzip.bend as Gz
+import ../../../gzip-frame/head.bend as Gzh
 import ../../../proof-kit/nat.bend as Nt
 import ../../seg.bend as SG
 import ../chain.bend as C
@@ -167,7 +167,7 @@ def HDS(r: Array<U32> & U32, out: Array<U32>, +p: U32, +pos: U32, +n: U32, +tota
 def HDOK(ok: Bool, a: Array<U32>, out: Array<U32>, +p: U32, +q: U32, +pos: U32, +n: U32, +total: U32, +eof: Bool, at: Rr.At, +em: U32, -oc: List<&1, C.Oc>, +lim: U32, +e: Nat, +stop: U32, +base: U32) -> {nfc(Lp.pc(C.adv(0n, C.adv_go(C.place(C.Ch{Rr.hd_ok(ok, a, out, p, q, pos, n, total, eof, at), em, oc}, base), stop), lim, e, stop, base))) == True{} : Bool}:
   match ok:
     case True{}:
-      HDHC(Gz.hcrc_at(a, p, q), out, p, q, pos, n, total, eof, at, em, oc, lim, e, stop, base)
+      HDHC(Gzh.hcrc_at(a, p, q), out, p, q, pos, n, total, eof, at, em, oc, lim, e, stop, base)
     case False{}:
       HDS(Words.byte_at(a, (p + 3 : U32)), out, p, pos, n, total, eof, em, oc, lim, e, stop, base)
 
@@ -181,7 +181,7 @@ def HDM(r: Array<U32> & Bool, out: Array<U32>, +p: U32, +pos: U32, +n: U32, +tot
     case (a, ok):
       match ok:
         case True{}:
-          HDF(Gz.gz_body_at(a, p, n), out, p, pos, n, total, eof, at, em, oc, lim, e, stop, base)
+          HDF(Gzh.gz_body_at(a, p, n), out, p, pos, n, total, eof, at, em, oc, lim, e, stop, base)
         case False{}:
           NPRD0(Rr.Rd{Rr.at_byte(a, p, n, out, pos), 0, 0, total, pos, Rr.AHdr{}, eof, Rr.RBadData{}}, em, oc, lim, e, stop, base, {==})
 
@@ -192,7 +192,7 @@ def HDA(end: Bool, room: Bool, a: Array<U32>, out: Array<U32>, +p: U32, +pos: U3
     case False{}:
       match room:
         case True{}:
-          HDM(Gz.magic_at(a, p), out, p, pos, n, total, eof, at, em, oc, lim, e, stop, base)
+          HDM(Gzh.magic_at(a, p), out, p, pos, n, total, eof, at, em, oc, lim, e, stop, base)
         case False{}:
           NPRD0(Rr.Rd{Rr.at_byte(a, p, n, out, pos), 0, 0, total, pos, at, eof, Rr.RIn{}}, em, oc, lim, e, stop, base, {==})
 
@@ -221,15 +221,15 @@ def SCA(open: Bool, good: Bool, a: Array<U32>, out: Array<U32>, +q: U32, +pos: U
     case True{}:
       NPRD0(Rr.Rd{Rr.at_byte(a, q, n, out, pos), crc, bad, total, pos, Rr.AScan{flg, hp}, eof, Rr.rin(eof)}, em, oc, lim, e, stop, base, RIN(eof))
 
-def SCH(c: Gz.Hc, out: Array<U32>, +q: U32, +hp: Rr.Hp, +pos: U32, +n: U32, +flg: U32, +total: U32, +eof: Bool, +em: U32, -oc: List<&1, C.Oc>, +lim: U32, +e: Nat, +stop: U32, +base: U32) -> {nfc(Lp.pc(C.adv(0n, C.adv_go(C.place(C.Ch{Rr.sc_hc(c, out, q, hp, pos, n, flg, total, eof), em, oc}, base), stop), lim, e, stop, base))) == True{} : Bool}:
+def SCH(c: Gzh.Hc, out: Array<U32>, +q: U32, +hp: Rr.Hp, +pos: U32, +n: U32, +flg: U32, +total: U32, +eof: Bool, +em: U32, -oc: List<&1, C.Oc>, +lim: U32, +e: Nat, +stop: U32, +base: U32) -> {nfc(Lp.pc(C.adv(0n, C.adv_go(C.place(C.Ch{Rr.sc_hc(c, out, q, hp, pos, n, flg, total, eof), em, oc}, base), stop), lim, e, stop, base))) == True{} : Bool}:
   match c:
-    case Gz.Hc{a, +crc, +bad}:
+    case Gzh.Hc{a, +crc, +bad}:
       SCA(Rr.hs_open(hp), U32.is_eq(bad, 0), a, out, q, pos, n, flg, hp, crc, bad, total, eof, em, oc, lim, e, stop, base)
 
 def SCE(h: Rr.Hz, out: Array<U32>, +p0: U32, +h0: Rr.Hp, +crc: U32, +bad: U32, +pos: U32, +n: U32, +flg: U32, +total: U32, +eof: Bool, +em: U32, -oc: List<&1, C.Oc>, +lim: U32, +e: Nat, +stop: U32, +base: U32) -> {nfc(Lp.pc(C.adv(0n, C.adv_go(C.place(C.Ch{Rr.sc_end(h, out, p0, h0, crc, bad, pos, n, flg, total, eof), em, oc}, base), stop), lim, e, stop, base))) == True{} : Bool}:
   match h:
     case Rr.Hz{a, +q, +hp, go}:
-      SCH(Gz.hc_run(a, p0, ((q - p0 : U32) - (Rr.hc_got(flg, hp) - Rr.hc_got(flg, h0) : U32) : U32), Rr.hc_got(flg, h0), Rr.hc_got(flg, hp), crc, bad), out, q, hp, pos, n, flg, total, eof, em, oc, lim, e, stop, base)
+      SCH(Gzh.hc_run(a, p0, ((q - p0 : U32) - (Rr.hc_got(flg, hp) - Rr.hc_got(flg, h0) : U32) : U32), Rr.hc_got(flg, h0), Rr.hc_got(flg, hp), crc, bad), out, q, hp, pos, n, flg, total, eof, em, oc, lim, e, stop, base)
 
 def STS(z: W.Wz, +flg: U32, +hp: Rr.Hp, +crc: U32, +cnt: U32, +total: U32, +eof: Bool, +em: U32, -oc: List<&1, C.Oc>, +lim: U32, +e: Nat, +stop: U32, +base: U32) -> {nfc(Lp.pc(C.adv(0n, C.adv_go(C.place(C.Ch{Rr.st_scan(z, flg, hp, crc, cnt, total, eof), em, oc}, base), stop), lim, e, stop, base))) == True{} : Bool}:
   match z:

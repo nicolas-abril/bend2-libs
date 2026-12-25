@@ -6,7 +6,7 @@
 # and trailers leave it at a byte (bc = 0). Also: rebase keeps it (RBK).
 import Base
 import ../../../gzip-frame/reader.bend as Rr
-import ../../../gzip-frame/gzip.bend as Gz
+import ../../../gzip-frame/head.bend as Gzh
 import ../../../gzip-frame/proof/gs4.bend as R4
 import ../../../gzip-frame/proof/gs7.bend as R7
 import ../../../gzip-frame/proof/gsb.bend as Gb
@@ -170,7 +170,7 @@ def HS.K(r: Array<U32> & U32, -o: Array<U32>, +p: U32, +pos: U32, +nn: U32, +tot
 def HO.K(ok: Bool, a: Array<U32>, -o: Array<U32>, +p: U32, +q: U32, +pos: U32, +nn: U32, +total: U32, +ef: Bool, -at: Rr.At, +em: U32, -oc: List<&1, C.Oc>) -> {Lp.stk(C.Ch{Rr.hd_ok(ok, a, o, p, q, pos, nn, total, ef, at), em, oc}) == False{} : Bool}:
   match ok:
     case True{}:
-      HC.K(Gz.hcrc_at(a, p, q), o, p, q, pos, nn, total, ef, at, em, oc)
+      HC.K(Gzh.hcrc_at(a, p, q), o, p, q, pos, nn, total, ef, at, em, oc)
     case False{}:
       HS.K(Words.byte_at(a, (p + 3 : U32)), o, p, pos, nn, total, ef, em, oc)
 
@@ -184,7 +184,7 @@ def HM.K(r: Array<U32> & Bool, -o: Array<U32>, +p: U32, +pos: U32, +nn: U32, +to
     case (a, ok):
       match ok:
         case True{}:
-          HF.K(Gz.gz_body_at(a, p, nn), o, p, pos, nn, total, ef, at, em, oc)
+          HF.K(Gzh.gz_body_at(a, p, nn), o, p, pos, nn, total, ef, at, em, oc)
         case False{}:
           Nt.lt0(Ta.d8(U32.to_nat(p)))
 
@@ -195,7 +195,7 @@ def HA.K(end: Bool, room: Bool, a: Array<U32>, -o: Array<U32>, +p: U32, +pos: U3
     case False{}:
       match room:
         case True{}:
-          HM.K(Gz.magic_at(a, p), o, p, pos, nn, total, ef, at, em, oc)
+          HM.K(Gzh.magic_at(a, p), o, p, pos, nn, total, ef, at, em, oc)
         case False{}:
           Nt.lt0(Ta.d8(U32.to_nat(p)))
 
@@ -217,9 +217,9 @@ def SA.K(open: Bool, good: Bool, -a: Array<U32>, -o: Array<U32>, +q: U32, +flg: 
     case True{}:
       Nt.lt0(Ta.d8(U32.to_nat(q)))
 
-def SC.K(c: Gz.Hc, -o: Array<U32>, +q: U32, +flg: U32, +hp: Rr.Hp, +pos: U32, +nn: U32, +total: U32, +ef: Bool, +em: U32, -oc: List<&1, C.Oc>) -> {Lp.stk(C.Ch{Rr.sc_hc(c, o, q, hp, pos, nn, flg, total, ef), em, oc}) == False{} : Bool}:
+def SC.K(c: Gzh.Hc, -o: Array<U32>, +q: U32, +flg: U32, +hp: Rr.Hp, +pos: U32, +nn: U32, +total: U32, +ef: Bool, +em: U32, -oc: List<&1, C.Oc>) -> {Lp.stk(C.Ch{Rr.sc_hc(c, o, q, hp, pos, nn, flg, total, ef), em, oc}) == False{} : Bool}:
   match c:
-    case Gz.Hc{a, +crc, +bad}:
+    case Gzh.Hc{a, +crc, +bad}:
       SA.K(Rr.hs_open(hp), U32.is_eq(bad, 0), a, o, q, flg, hp, crc, bad, pos, nn, total, ef, em, oc)
 
 def SE.K(hz: Rr.Hz, -o: Array<U32>, +p0: U32, +h0: Rr.Hp, +crc: U32, +bad: U32, +flg: U32, +pos: U32, +nn: U32, +total: U32, +ef: Bool, +em: U32, -oc: List<&1, C.Oc>) -> {Lp.stk(C.Ch{Rr.sc_end(hz, o, p0, h0, crc, bad, pos, nn, flg, total, ef), em, oc}) == False{} : Bool}:
@@ -227,7 +227,7 @@ def SE.K(hz: Rr.Hz, -o: Array<U32>, +p0: U32, +h0: Rr.Hp, +crc: U32, +bad: U32, 
     case Rr.Hz{a, +q, +h1, go}:
       +g0 = Rr.hc_got(flg, h0)
       +g1 = Rr.hc_got(flg, h1)
-      SC.K(Gz.hc_run(a, p0, ((q - p0 : U32) - (g1 - g0 : U32) : U32), g0, g1, crc, bad), o, q, flg, h1, pos, nn, total, ef, em, oc)
+      SC.K(Gzh.hc_run(a, p0, ((q - p0 : U32) - (g1 - g0 : U32) : U32), g0, g1, crc, bad), o, q, flg, h1, pos, nn, total, ef, em, oc)
 
 def ST.K(zz: W.Wz, +crc: U32, +cnt: U32, +total: U32, +ef: Bool, +em: U32, -oc: List<&1, C.Oc>) -> {Lp.stk(C.Ch{Rr.st_trl(zz, crc, cnt, total, ef), em, oc}) == False{} : Bool}:
   match zz:

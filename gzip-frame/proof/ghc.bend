@@ -10,7 +10,7 @@
 import Base
 import ../../deflate/SPEC.bend as Sp
 import ../SPEC.bend as G
-import ../gzip.bend as Gz
+import ../head.bend as Gzh
 import ./gch1.bend as H1
 import ./gch2.bend as H2
 import ./gcf1.bend as Gc1
@@ -72,15 +72,15 @@ def SEGP(+E: Nat, +hd: {Nat.is_lt(E, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+
 
 # hc_chk over b0 at s and b1 at s + 1
 def CHK2(-A: Array<U32>, +s: U32, +C: U32, +bad: U32, +b0: U32, +b1: U32, +r0: {Words.byte_at(A, s) == (A, b0) : Array<U32> & U32}, +r1: {Words.byte_at(A, (s + 1 : U32)) == (A, b1) : Array<U32> & U32})
-    -> {Gz.hc_chk(2n, Gz.Hc{A, C, bad}, s, 0) == Gz.Hc{A, C, Gz.pick(Gz.hc_ne(b1, 1, C), 1, Gz.pick(Gz.hc_ne(b0, 0, C), 1, bad))} : Gz.Hc}:
-  -T = Gz.Hc
-  +X = Gz.pick(Gz.hc_ne(b0, 0, C), 1, bad)
-  Equal.trans(T, Gz.hc_chk(1n, Gz.hc_byte(Words.byte_at(A, s), 0, C, bad), (s + 1 : U32), 1), Gz.hc_chk(1n, Gz.hc_byte((A, b0), 0, C, bad), (s + 1 : U32), 1), Gz.Hc{A, C, Gz.pick(Gz.hc_ne(b1, 1, C), 1, X)},
-    Equal.cong(Array<U32> & U32, T, r => Gz.hc_chk(1n, Gz.hc_byte(r, 0, C, bad), (s + 1 : U32), 1), Words.byte_at(A, s), (A, b0), r0),
-    Equal.cong(Array<U32> & U32, T, r => Gz.hc_chk(0n, Gz.hc_byte(r, 1, C, X), ((s + 1 : U32) + 1 : U32), 2), Words.byte_at(A, (s + 1 : U32)), (A, b1), r1))
+    -> {Gzh.hc_chk(2n, Gzh.Hc{A, C, bad}, s, 0) == Gzh.Hc{A, C, Gzh.pick(Gzh.hc_ne(b1, 1, C), 1, Gzh.pick(Gzh.hc_ne(b0, 0, C), 1, bad))} : Gzh.Hc}:
+  -T = Gzh.Hc
+  +X = Gzh.pick(Gzh.hc_ne(b0, 0, C), 1, bad)
+  Equal.trans(T, Gzh.hc_chk(1n, Gzh.hc_byte(Words.byte_at(A, s), 0, C, bad), (s + 1 : U32), 1), Gzh.hc_chk(1n, Gzh.hc_byte((A, b0), 0, C, bad), (s + 1 : U32), 1), Gzh.Hc{A, C, Gzh.pick(Gzh.hc_ne(b1, 1, C), 1, X)},
+    Equal.cong(Array<U32> & U32, T, r => Gzh.hc_chk(1n, Gzh.hc_byte(r, 0, C, bad), (s + 1 : U32), 1), Words.byte_at(A, s), (A, b0), r0),
+    Equal.cong(Array<U32> & U32, T, r => Gzh.hc_chk(0n, Gzh.hc_byte(r, 1, C, X), ((s + 1 : U32) + 1 : U32), 2), Words.byte_at(A, (s + 1 : U32)), (A, b1), r1))
 
 # pick(c, 1, 1) is 1
-def PK1(c: Bool) -> {Gz.pick(c, 1, 1) == 1 : U32}:
+def PK1(c: Bool) -> {Gzh.pick(c, 1, 1) == 1 : U32}:
   match c:
     case True{}:
       {==}
@@ -93,7 +93,7 @@ def PK1(c: Bool) -> {Gz.pick(c, 1, 1) == 1 : U32}:
 # hcrc_at at w, FLG (read at w + 3) with FHCRC set, over Z = W ++ Hd ++ c0
 # c1 ++ R packed (K: the header's byte count Hd, S2 its end, as U32s)
 def HCV(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +Z: List<&2, U32>, +hL: {Nat.is_lt(Nat.add(Pk.lenn(Z), 8n), Lk.Bd(d)) == True{} : Bool}, +W: List<&2, U32>, +Hd: List<&2, U32>, +c0: U32, +c1: U32, +R: List<&2, U32>, +hz: {Z == BL.app(W, BL.app(Hd, Con{c0, Con{c1, R}})) : List<&2, U32>}, +w: U32, +hw: {U32.to_nat(w) == Pk.lenn(W) : Nat}, +q: U32, +hK: {U32.to_nat(((q - 2 : U32) - w : U32)) == Pk.lenn(Hd) : Nat}, +hS: {U32.to_nat((w + ((q - 2 : U32) - w : U32) : U32)) == Nat.add(Pk.lenn(W), Pk.lenn(Hd)) : Nat}, +flg: U32, +hf3: {Words.byte_at(H2.AZ(d, Z), (w + 3 : U32)) == (H2.AZ(d, Z), flg) : Array<U32> & U32}, +hs: {G.flag(flg, 1n) == True{} : Bool}, +hby: {Sp.is_bytes(Hd) == True{} : Bool})
-    -> {Gz.hcrc_at(H2.AZ(d, Z), w, q) == Gz.hc_ok(Gz.Hc{H2.AZ(d, Z), G.crc32(Hd), Gz.pick(Gz.hc_ne(U32.and(c1, 255), 1, G.crc32(Hd)), 1, Gz.pick(Gz.hc_ne(U32.and(c0, 255), 0, G.crc32(Hd)), 1, 0))}) : Array<U32> & Bool}:
+    -> {Gzh.hcrc_at(H2.AZ(d, Z), w, q) == Gzh.hc_ok(Gzh.Hc{H2.AZ(d, Z), G.crc32(Hd), Gzh.pick(Gzh.hc_ne(U32.and(c1, 255), 1, G.crc32(Hd)), 1, Gzh.pick(Gzh.hc_ne(U32.and(c0, 255), 0, G.crc32(Hd)), 1, 0))}) : Array<U32> & Bool}:
   -P = Array<U32> & U32
   -Q = Array<U32> & Bool
   -A = H2.AZ(d, Z)
@@ -133,20 +133,20 @@ def HCV(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d
   +hS3 = Equal.trans(Nat, U32.to_nat((S2 + 1 : U32)), 1n+Pk.lenn(WH), Pk.lenn(W1), Lk.succ.ok(d, h2, S2, Pk.lenn(WH), hS2, h1b), Equal.sym(Nat, Pk.lenn(W1), 1n+Pk.lenn(WH), eW1))
   +r1 = H2.RD(d, hd, h2, Z, hL, W1, Con{c1, R}, hz3, (S2 + 1 : U32), hS3)
   +eflg = Equal.trans(Bool, U32.is_ne(U32.and(flg, 2), 0), G.flag(flg, 1n), True{}, H1.FL1(flg), hs)
-  Equal.trans(Q, Gz.hcrc_at(A, w, q), Gz.hc_flg((A, flg), w, q), Gz.hc_ok(Gz.Hc{A, C, Gz.pick(Gz.hc_ne(U32.and(c1, 255), 1, C), 1, Gz.pick(Gz.hc_ne(U32.and(c0, 255), 0, C), 1, 0))}),
-    Equal.cong(P, Q, r => Gz.hc_flg(r, w, q), Words.byte_at(A, (w + 3 : U32)), (A, flg), hf3),
-    Equal.trans(Q, Gz.hc_if(U32.is_ne(U32.and(flg, 2), 0), A, w, q), Gz.hc_if(True{}, A, w, q), Gz.hc_ok(Gz.Hc{A, C, Gz.pick(Gz.hc_ne(U32.and(c1, 255), 1, C), 1, Gz.pick(Gz.hc_ne(U32.and(c0, 255), 0, C), 1, 0))}),
-      Equal.cong(Bool, Q, b => Gz.hc_if(b, A, w, q), U32.is_ne(U32.and(flg, 2), 0), True{}, eflg),
-      Equal.trans(Q, Gz.hc_ok(Gz.hc_crc(Crc32.fast(A, w, K, 0), S2, 0, 2, 0)), Gz.hc_ok(Gz.hc_crc((A, C), S2, 0, 2, 0)), Gz.hc_ok(Gz.Hc{A, C, Gz.pick(Gz.hc_ne(U32.and(c1, 255), 1, C), 1, Gz.pick(Gz.hc_ne(U32.and(c0, 255), 0, C), 1, 0))}),
-        Equal.cong(P, Q, r => Gz.hc_ok(Gz.hc_crc(r, S2, 0, 2, 0)), Crc32.fast(A, w, K, 0), (A, C), eF),
-        Equal.cong(Gz.Hc, Q, h => Gz.hc_ok(h), Gz.hc_chk(2n, Gz.Hc{A, C, 0}, S2, 0), Gz.Hc{A, C, Gz.pick(Gz.hc_ne(U32.and(c1, 255), 1, C), 1, Gz.pick(Gz.hc_ne(U32.and(c0, 255), 0, C), 1, 0))}, CHK2(A, S2, C, 0, U32.and(c0, 255), U32.and(c1, 255), r0, r1)))))
+  Equal.trans(Q, Gzh.hcrc_at(A, w, q), Gzh.hc_flg((A, flg), w, q), Gzh.hc_ok(Gzh.Hc{A, C, Gzh.pick(Gzh.hc_ne(U32.and(c1, 255), 1, C), 1, Gzh.pick(Gzh.hc_ne(U32.and(c0, 255), 0, C), 1, 0))}),
+    Equal.cong(P, Q, r => Gzh.hc_flg(r, w, q), Words.byte_at(A, (w + 3 : U32)), (A, flg), hf3),
+    Equal.trans(Q, Gzh.hc_if(U32.is_ne(U32.and(flg, 2), 0), A, w, q), Gzh.hc_if(True{}, A, w, q), Gzh.hc_ok(Gzh.Hc{A, C, Gzh.pick(Gzh.hc_ne(U32.and(c1, 255), 1, C), 1, Gzh.pick(Gzh.hc_ne(U32.and(c0, 255), 0, C), 1, 0))}),
+      Equal.cong(Bool, Q, b => Gzh.hc_if(b, A, w, q), U32.is_ne(U32.and(flg, 2), 0), True{}, eflg),
+      Equal.trans(Q, Gzh.hc_ok(Gzh.hc_crc(Crc32.fast(A, w, K, 0), S2, 0, 2, 0)), Gzh.hc_ok(Gzh.hc_crc((A, C), S2, 0, 2, 0)), Gzh.hc_ok(Gzh.Hc{A, C, Gzh.pick(Gzh.hc_ne(U32.and(c1, 255), 1, C), 1, Gzh.pick(Gzh.hc_ne(U32.and(c0, 255), 0, C), 1, 0))}),
+        Equal.cong(P, Q, r => Gzh.hc_ok(Gzh.hc_crc(r, S2, 0, 2, 0)), Crc32.fast(A, w, K, 0), (A, C), eF),
+        Equal.cong(Gzh.Hc, Q, h => Gzh.hc_ok(h), Gzh.hc_chk(2n, Gzh.Hc{A, C, 0}, S2, 0), Gzh.Hc{A, C, Gzh.pick(Gzh.hc_ne(U32.and(c1, 255), 1, C), 1, Gzh.pick(Gzh.hc_ne(U32.and(c0, 255), 0, C), 1, 0))}, CHK2(A, S2, C, 0, U32.and(c0, 255), U32.and(c1, 255), r0, r1)))))
 
 # FHCRC clear: hcrc_at passes, wherever q is
-def HC.off(-A: Array<U32>, +w: U32, +q: U32, +flg: U32, +hf3: {Words.byte_at(A, (w + 3 : U32)) == (A, flg) : Array<U32> & U32}, +hs: {G.flag(flg, 1n) == False{} : Bool}) -> {Gz.hcrc_at(A, w, q) == (A, True{}) : Array<U32> & Bool}:
+def HC.off(-A: Array<U32>, +w: U32, +q: U32, +flg: U32, +hf3: {Words.byte_at(A, (w + 3 : U32)) == (A, flg) : Array<U32> & U32}, +hs: {G.flag(flg, 1n) == False{} : Bool}) -> {Gzh.hcrc_at(A, w, q) == (A, True{}) : Array<U32> & Bool}:
   -Q = Array<U32> & Bool
-  Equal.trans(Q, Gz.hcrc_at(A, w, q), Gz.hc_flg((A, flg), w, q), (A, True{}),
-    Equal.cong(Array<U32> & U32, Q, r => Gz.hc_flg(r, w, q), Words.byte_at(A, (w + 3 : U32)), (A, flg), hf3),
-    Equal.cong(Bool, Q, b => Gz.hc_if(b, A, w, q), U32.is_ne(U32.and(flg, 2), 0), False{}, Equal.trans(Bool, U32.is_ne(U32.and(flg, 2), 0), G.flag(flg, 1n), False{}, H1.FL1(flg), hs)))
+  Equal.trans(Q, Gzh.hcrc_at(A, w, q), Gzh.hc_flg((A, flg), w, q), (A, True{}),
+    Equal.cong(Array<U32> & U32, Q, r => Gzh.hc_flg(r, w, q), Words.byte_at(A, (w + 3 : U32)), (A, flg), hf3),
+    Equal.cong(Bool, Q, b => Gzh.hc_if(b, A, w, q), U32.is_ne(U32.and(flg, 2), 0), False{}, Equal.trans(Bool, U32.is_ne(U32.and(flg, 2), 0), G.flag(flg, 1n), False{}, H1.FL1(flg), hs)))
 
 # a CRC16 byte that is le16's: hc_ne is False
 def NE0(+c: U32, +x: U32, +e: {U32.is_eq(c, x) == True{} : Bool}, +hi: {U32.and(x, 255) == x : U32}) -> {Bool.not(U32.is_eq(U32.and(c, 255), x)) == False{} : Bool}:
@@ -159,7 +159,7 @@ def HOK(+flg: U32, +Hd: List<&2, U32>, +c0: U32, +c1: U32, +hs: {G.flag(flg, 1n)
 
 # FHCRC set and the CRC16 SPEC's: hcrc_at passes
 def HC.on(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +Z: List<&2, U32>, +hL: {Nat.is_lt(Nat.add(Pk.lenn(Z), 8n), Lk.Bd(d)) == True{} : Bool}, +W: List<&2, U32>, +Hd: List<&2, U32>, +c0: U32, +c1: U32, +R: List<&2, U32>, +hz: {Z == BL.app(W, BL.app(Hd, Con{c0, Con{c1, R}})) : List<&2, U32>}, +w: U32, +hw: {U32.to_nat(w) == Pk.lenn(W) : Nat}, +q: U32, +hK: {U32.to_nat(((q - 2 : U32) - w : U32)) == Pk.lenn(Hd) : Nat}, +hS: {U32.to_nat((w + ((q - 2 : U32) - w : U32) : U32)) == Nat.add(Pk.lenn(W), Pk.lenn(Hd)) : Nat}, +flg: U32, +hf3: {Words.byte_at(H2.AZ(d, Z), (w + 3 : U32)) == (H2.AZ(d, Z), flg) : Array<U32> & U32}, +hs: {G.flag(flg, 1n) == True{} : Bool}, +hby: {Sp.is_bytes(Hd) == True{} : Bool}, +hok: {G.hcrc_ok(flg, Hd, [c0, c1]) == True{} : Bool})
-    -> {Gz.hcrc_at(H2.AZ(d, Z), w, q) == (H2.AZ(d, Z), True{}) : Array<U32> & Bool}:
+    -> {Gzh.hcrc_at(H2.AZ(d, Z), w, q) == (H2.AZ(d, Z), True{}) : Array<U32> & Bool}:
   -Q = Array<U32> & Bool
   -A = H2.AZ(d, Z)
   +C = G.crc32(Hd)
@@ -171,17 +171,17 @@ def HC.on(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n
   +e1 = Arr.BP.and.l(U32.is_eq(c1, x1), True{}, Arr.BP.and.r(U32.is_eq(c0, x0), Bool.and(U32.is_eq(c1, x1), True{}), hbe))
   +n0 = NE0(c0, x0, e0, Gm.UAI(E, 255))
   +n1 = NE0(c1, x1, e1, Gm.UAI(U32.shrn(E, 8n), 255))
-  Equal.trans(Q, Gz.hcrc_at(A, w, q), Gz.hc_ok(Gz.Hc{A, C, Gz.pick(Gz.hc_ne(U32.and(c1, 255), 1, C), 1, Gz.pick(Gz.hc_ne(U32.and(c0, 255), 0, C), 1, 0))}), (A, True{}),
+  Equal.trans(Q, Gzh.hcrc_at(A, w, q), Gzh.hc_ok(Gzh.Hc{A, C, Gzh.pick(Gzh.hc_ne(U32.and(c1, 255), 1, C), 1, Gzh.pick(Gzh.hc_ne(U32.and(c0, 255), 0, C), 1, 0))}), (A, True{}),
     HCV(d, hd, h2, Z, hL, W, Hd, c0, c1, R, hz, w, hw, q, hK, hS, flg, hf3, hs, hby),
-    Equal.trans(Q, Gz.hc_ok(Gz.Hc{A, C, Gz.pick(Gz.hc_ne(U32.and(c1, 255), 1, C), 1, Gz.pick(Gz.hc_ne(U32.and(c0, 255), 0, C), 1, 0))}), Gz.hc_ok(Gz.Hc{A, C, Gz.pick(Gz.hc_ne(U32.and(c1, 255), 1, C), 1, Gz.pick(False{}, 1, 0))}), (A, True{}),
-      Equal.cong(Bool, Q, b => Gz.hc_ok(Gz.Hc{A, C, Gz.pick(Gz.hc_ne(U32.and(c1, 255), 1, C), 1, Gz.pick(b, 1, 0))}), Gz.hc_ne(U32.and(c0, 255), 0, C), False{}, n0),
-      Equal.cong(Bool, Q, b => Gz.hc_ok(Gz.Hc{A, C, Gz.pick(b, 1, 0)}), Gz.hc_ne(U32.and(c1, 255), 1, C), False{}, n1)))
+    Equal.trans(Q, Gzh.hc_ok(Gzh.Hc{A, C, Gzh.pick(Gzh.hc_ne(U32.and(c1, 255), 1, C), 1, Gzh.pick(Gzh.hc_ne(U32.and(c0, 255), 0, C), 1, 0))}), Gzh.hc_ok(Gzh.Hc{A, C, Gzh.pick(Gzh.hc_ne(U32.and(c1, 255), 1, C), 1, Gzh.pick(False{}, 1, 0))}), (A, True{}),
+      Equal.cong(Bool, Q, b => Gzh.hc_ok(Gzh.Hc{A, C, Gzh.pick(Gzh.hc_ne(U32.and(c1, 255), 1, C), 1, Gzh.pick(b, 1, 0))}), Gzh.hc_ne(U32.and(c0, 255), 0, C), False{}, n0),
+      Equal.cong(Bool, Q, b => Gzh.hc_ok(Gzh.Hc{A, C, Gzh.pick(b, 1, 0)}), Gzh.hc_ne(U32.and(c1, 255), 1, C), False{}, n1)))
 
 # two tests, not both true: a flag
-def BADV(p: Bool, q: Bool, h: {Bool.and(p, Bool.and(q, True{})) == False{} : Bool}) -> {U32.is_eq(Gz.pick(Bool.not(q), 1, Gz.pick(Bool.not(p), 1, 0)), 0) == False{} : Bool}:
+def BADV(p: Bool, q: Bool, h: {Bool.and(p, Bool.and(q, True{})) == False{} : Bool}) -> {U32.is_eq(Gzh.pick(Bool.not(q), 1, Gzh.pick(Bool.not(p), 1, 0)), 0) == False{} : Bool}:
   match p, q:
     case True{}, True{}:
-      Arr.C1.Bool.clash.ft({U32.is_eq(Gz.pick(Bool.not(True{}), 1, Gz.pick(Bool.not(True{}), 1, 0)), 0) == False{} : Bool}, Equal.sym(Bool, True{}, False{}, h))
+      Arr.C1.Bool.clash.ft({U32.is_eq(Gzh.pick(Bool.not(True{}), 1, Gzh.pick(Bool.not(True{}), 1, 0)), 0) == False{} : Bool}, Equal.sym(Bool, True{}, False{}, h))
     case True{}, False{}:
       {==}
     case False{}, True{}:
@@ -191,7 +191,7 @@ def BADV(p: Bool, q: Bool, h: {Bool.and(p, Bool.and(q, True{})) == False{} : Boo
 
 # FHCRC set, c0 c1 bytes, and the CRC16 not SPEC's: hcrc_at fails
 def HC.bad(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +Z: List<&2, U32>, +hL: {Nat.is_lt(Nat.add(Pk.lenn(Z), 8n), Lk.Bd(d)) == True{} : Bool}, +W: List<&2, U32>, +Hd: List<&2, U32>, +c0: U32, +c1: U32, +R: List<&2, U32>, +hz: {Z == BL.app(W, BL.app(Hd, Con{c0, Con{c1, R}})) : List<&2, U32>}, +w: U32, +hw: {U32.to_nat(w) == Pk.lenn(W) : Nat}, +q: U32, +hK: {U32.to_nat(((q - 2 : U32) - w : U32)) == Pk.lenn(Hd) : Nat}, +hS: {U32.to_nat((w + ((q - 2 : U32) - w : U32) : U32)) == Nat.add(Pk.lenn(W), Pk.lenn(Hd)) : Nat}, +flg: U32, +hf3: {Words.byte_at(H2.AZ(d, Z), (w + 3 : U32)) == (H2.AZ(d, Z), flg) : Array<U32> & U32}, +hs: {G.flag(flg, 1n) == True{} : Bool}, +hby: {Sp.is_bytes(Hd) == True{} : Bool}, +hb0: {U32.is_lt(c0, 256) == True{} : Bool}, +hb1: {U32.is_lt(c1, 256) == True{} : Bool}, +hbad: {G.hcrc_ok(flg, Hd, [c0, c1]) == False{} : Bool})
-    -> {Gz.hcrc_at(H2.AZ(d, Z), w, q) == (H2.AZ(d, Z), False{}) : Array<U32> & Bool}:
+    -> {Gzh.hcrc_at(H2.AZ(d, Z), w, q) == (H2.AZ(d, Z), False{}) : Array<U32> & Bool}:
   -Q = Array<U32> & Bool
   -A = H2.AZ(d, Z)
   +C = G.crc32(Hd)
@@ -199,10 +199,10 @@ def HC.bad(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2
   +x0 = U32.and(E, 255)
   +x1 = U32.and(U32.shrn(E, 8n), 255)
   +hbe = HOK(flg, Hd, c0, c1, hs, False{}, hbad)
-  Equal.trans(Q, Gz.hcrc_at(A, w, q), Gz.hc_ok(Gz.Hc{A, C, Gz.pick(Gz.hc_ne(U32.and(c1, 255), 1, C), 1, Gz.pick(Gz.hc_ne(U32.and(c0, 255), 0, C), 1, 0))}), (A, False{}),
+  Equal.trans(Q, Gzh.hcrc_at(A, w, q), Gzh.hc_ok(Gzh.Hc{A, C, Gzh.pick(Gzh.hc_ne(U32.and(c1, 255), 1, C), 1, Gzh.pick(Gzh.hc_ne(U32.and(c0, 255), 0, C), 1, 0))}), (A, False{}),
     HCV(d, hd, h2, Z, hL, W, Hd, c0, c1, R, hz, w, hw, q, hK, hS, flg, hf3, hs, hby),
-    Equal.trans(Q, Gz.hc_ok(Gz.Hc{A, C, Gz.pick(Gz.hc_ne(U32.and(c1, 255), 1, C), 1, Gz.pick(Gz.hc_ne(U32.and(c0, 255), 0, C), 1, 0))}), Gz.hc_ok(Gz.Hc{A, C, Gz.pick(Gz.hc_ne(c1, 1, C), 1, Gz.pick(Gz.hc_ne(c0, 0, C), 1, 0))}), (A, False{}),
-      Equal.trans(Q, Gz.hc_ok(Gz.Hc{A, C, Gz.pick(Gz.hc_ne(U32.and(c1, 255), 1, C), 1, Gz.pick(Gz.hc_ne(U32.and(c0, 255), 0, C), 1, 0))}), Gz.hc_ok(Gz.Hc{A, C, Gz.pick(Gz.hc_ne(U32.and(c1, 255), 1, C), 1, Gz.pick(Gz.hc_ne(c0, 0, C), 1, 0))}), Gz.hc_ok(Gz.Hc{A, C, Gz.pick(Gz.hc_ne(c1, 1, C), 1, Gz.pick(Gz.hc_ne(c0, 0, C), 1, 0))}),
-        Equal.cong(U32, Q, v => Gz.hc_ok(Gz.Hc{A, C, Gz.pick(Gz.hc_ne(U32.and(c1, 255), 1, C), 1, Gz.pick(Gz.hc_ne(v, 0, C), 1, 0))}), U32.and(c0, 255), c0, Nt.M255(c0, hb0)),
-        Equal.cong(U32, Q, v => Gz.hc_ok(Gz.Hc{A, C, Gz.pick(Gz.hc_ne(v, 1, C), 1, Gz.pick(Gz.hc_ne(c0, 0, C), 1, 0))}), U32.and(c1, 255), c1, Nt.M255(c1, hb1))),
-      Equal.cong(Bool, Q, b => (A, b), U32.is_eq(Gz.pick(Bool.not(U32.is_eq(c1, x1)), 1, Gz.pick(Bool.not(U32.is_eq(c0, x0)), 1, 0)), 0), False{}, BADV(U32.is_eq(c0, x0), U32.is_eq(c1, x1), hbe))))
+    Equal.trans(Q, Gzh.hc_ok(Gzh.Hc{A, C, Gzh.pick(Gzh.hc_ne(U32.and(c1, 255), 1, C), 1, Gzh.pick(Gzh.hc_ne(U32.and(c0, 255), 0, C), 1, 0))}), Gzh.hc_ok(Gzh.Hc{A, C, Gzh.pick(Gzh.hc_ne(c1, 1, C), 1, Gzh.pick(Gzh.hc_ne(c0, 0, C), 1, 0))}), (A, False{}),
+      Equal.trans(Q, Gzh.hc_ok(Gzh.Hc{A, C, Gzh.pick(Gzh.hc_ne(U32.and(c1, 255), 1, C), 1, Gzh.pick(Gzh.hc_ne(U32.and(c0, 255), 0, C), 1, 0))}), Gzh.hc_ok(Gzh.Hc{A, C, Gzh.pick(Gzh.hc_ne(U32.and(c1, 255), 1, C), 1, Gzh.pick(Gzh.hc_ne(c0, 0, C), 1, 0))}), Gzh.hc_ok(Gzh.Hc{A, C, Gzh.pick(Gzh.hc_ne(c1, 1, C), 1, Gzh.pick(Gzh.hc_ne(c0, 0, C), 1, 0))}),
+        Equal.cong(U32, Q, v => Gzh.hc_ok(Gzh.Hc{A, C, Gzh.pick(Gzh.hc_ne(U32.and(c1, 255), 1, C), 1, Gzh.pick(Gzh.hc_ne(v, 0, C), 1, 0))}), U32.and(c0, 255), c0, Nt.M255(c0, hb0)),
+        Equal.cong(U32, Q, v => Gzh.hc_ok(Gzh.Hc{A, C, Gzh.pick(Gzh.hc_ne(v, 1, C), 1, Gzh.pick(Gzh.hc_ne(c0, 0, C), 1, 0))}), U32.and(c1, 255), c1, Nt.M255(c1, hb1))),
+      Equal.cong(Bool, Q, b => (A, b), U32.is_eq(Gzh.pick(Bool.not(U32.is_eq(c1, x1)), 1, Gzh.pick(Bool.not(U32.is_eq(c0, x0)), 1, 0)), 0), False{}, BADV(U32.is_eq(c0, x0), U32.is_eq(c1, x1), hbe))))

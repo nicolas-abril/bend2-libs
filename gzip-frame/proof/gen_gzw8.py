@@ -97,6 +97,7 @@ import Base
 import ../../deflate/SPEC.bend as Sp
 import ../SPEC.bend as G
 import ../gzip.bend as Gz
+import ../head.bend as Gzh
 import ../../deflate/proof/spec.bend as S
 import ../../deflate/proof/stream.bend as St
 import ../../deflate/proof/reader.bend as Rd
@@ -146,7 +147,7 @@ def MR(+d: Nat, +z: %(L)s, +e: Nat, +os: %(L)s, +o: %(L)s, +tl: %(L)s, +w: U32, 
 # bytes PRE up to the deflate data's end en (z == PRE ++ the trailer's 8
 # bytes ++ tl); the inflate over os ends at en with the count k
 def MFR(+d: Nat, +z: %(L)s, +e: Nat, +os: %(L)s, +o: %(L)s, +tl: %(L)s, +w: U32, +at: U32, +n: U32, +cv: U32, +sv: U32) -> Data:
-  Sigma<&2, &2, {Sp.is_bytes(o) == True{} : Bool}, _ => Sigma<&2, &2, U32, q => Sigma<&2, &2, {Gz.magic_at(%(AZ)s, w) == (%(AZ)s, True{}) : Array<U32> & Bool}, _ => Sigma<&2, &2, {Gz.gz_body_at(%(AZ)s, w, n) == (%(AZ)s, q) : Array<U32> & U32}, _ => Sigma<&2, &2, {Gz.hcrc_at(%(AZ)s, w, q) == (%(AZ)s, True{}) : Array<U32> & Bool}, _ => Sigma<&2, &2, %(L)s, PRE => Sigma<&2, &2, U32, en => Sigma<&2, &2, {U32.to_nat(en) == Pk.lenn(PRE) : Nat}, _ => Sigma<&2, &2, {z == BL.app(PRE, %(R8g)s) : %(L)s}, _ => Sigma<&2, &2, U32, k => Sigma<&2, &2, {U32.to_nat(k) == Pk.lenn(%(RO)s) : Nat}, _ => {Gz.fin(Gz.gz_inf(%(AZ)s, q, n, %(OA)s, at)) == Gz.Fin{%(AZ)s, %(OR)s, k, en} : Gz.Fin}>>>>>>>>>>>
+  Sigma<&2, &2, {Sp.is_bytes(o) == True{} : Bool}, _ => Sigma<&2, &2, U32, q => Sigma<&2, &2, {Gzh.magic_at(%(AZ)s, w) == (%(AZ)s, True{}) : Array<U32> & Bool}, _ => Sigma<&2, &2, {Gzh.gz_body_at(%(AZ)s, w, n) == (%(AZ)s, q) : Array<U32> & U32}, _ => Sigma<&2, &2, {Gzh.hcrc_at(%(AZ)s, w, q) == (%(AZ)s, True{}) : Array<U32> & Bool}, _ => Sigma<&2, &2, %(L)s, PRE => Sigma<&2, &2, U32, en => Sigma<&2, &2, {U32.to_nat(en) == Pk.lenn(PRE) : Nat}, _ => Sigma<&2, &2, {z == BL.app(PRE, %(R8g)s) : %(L)s}, _ => Sigma<&2, &2, U32, k => Sigma<&2, &2, {U32.to_nat(k) == Pk.lenn(%(RO)s) : Nat}, _ => {Gz.fin(Gz.gz_inf(%(AZ)s, q, n, %(OA)s, at)) == Gz.Fin{%(AZ)s, %(OR)s, k, en} : Gz.Fin}>>>>>>>>>>>
 
 # Lists
 # -----
@@ -286,7 +287,7 @@ XP = ('%s, +o: %s, +tl: %s, %s, +hob: {Sp.is_bytes(o) == True{} : Bool}, +flg: U
       '+fs: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>, +hz0: {Sp.bits_of(%s) == S.app(%s, pad) : %s}, +hps: {St.padsok(fs, ps, 0n) == True{} : Bool}, +hwf: {Dc.wfg(fs, [], Q) == True{} : Bool}, +hne: {Dc.isnilF(fs) == False{} : Bool}, +hsem: {St.sem(fs, []) == St.onto(o, []) : %s}, +hby: {Sp.is_bytes(%s) == True{} : Bool}, +h16: {G.hcrc_ok(flg, %s, c16) == True{} : Bool}') % (
     HD, L, L, OB, L, L, L, L, L, RZ, L, L, APPX, L, LB, L, TK, E, LB, L, HDR, HDR)
 XA = '%s, o, tl, %s, hob, flg, hf, m0, m1, m2, m3, xfl, osb, ex, nm, cm, c16, rest, hzR, after, ht, ni, pad, hp, hti, fs, ps, hz0, hps, hwf, hne, hsem, hby, h16' % (HDA, OBA)
-G_RS = 'H2.RS(%s, Gz.gz_body_from(Words.byte_at(%s, (w + 3 : U32)), w, n), %s)' % (AZ, AZ, PQ)
+G_RS = 'H2.RS(%s, Gzh.gz_body_from(Words.byte_at(%s, (w + 3 : U32)), w, n), %s)' % (AZ, AZ, PQ)
 DROP = 'List.drop(&2, U32, rest, ni)'
 LR8 = 'Pk.lenn(%s)' % R8
 KK = 'Nat.add(%s, 8n)' % LR8
@@ -359,8 +360,8 @@ GA = 'cap, d, hd, h2, %s, hl, n, hn2, e, he, h2e, %s, hEd, q, %s, tq, os, at, ha
 V['hk'] = chain('Nat', 'U32.to_nat(%s)' % K, [('Pk.lenn(%s)' % SEM, 'W5.KAT(%s)' % GA), ('Pk.lenn(%s)' % RO, cong(L, 'Nat', 'l => Pk.lenn(l)', SEM, RO, 'eS'))])
 ZS = 'BL.app([m0, m1, m2, m3, xfl, osb], BL.app(ex, BL.app(nm, BL.app(cm, BL.app(c16, rest)))))'
 V['hpre'] = chain('Gz.Wk', 'Gz.wk_at(False{}, %s, %s, w, at, n, chk)' % (AZ, OA), [
-    ('Gz.wk_magic((%s, True{}), %s, w, at, n, chk)' % (AZ, OA), cong('Array<U32> & Bool', 'Gz.Wk', 'r => Gz.wk_magic(r, %s, w, at, n, chk)' % OA, 'Gz.magic_at(%s, w)' % AZ, '(%s, True{})' % AZ, 'W7.MAG(d, hd, h2, z, hL, W, w, hw, 8, flg, %s, hzR)' % ZS)),
-    ('Gz.wk_body((%s, q), %s, at, n, chk)' % (AZ, OA), cong(PR, 'Gz.Wk', 'r => Gz.wk_body(r, %s, at, n, chk)' % OA, 'Gz.gz_body_from(Words.byte_at(%s, (w + 3 : U32)), w, n)' % AZ, '(%s, q)' % AZ, 'eB')),
+    ('Gz.wk_magic((%s, True{}), %s, w, at, n, chk)' % (AZ, OA), cong('Array<U32> & Bool', 'Gz.Wk', 'r => Gz.wk_magic(r, %s, w, at, n, chk)' % OA, 'Gzh.magic_at(%s, w)' % AZ, '(%s, True{})' % AZ, 'W7.MAG(d, hd, h2, z, hL, W, w, hw, 8, flg, %s, hzR)' % ZS)),
+    ('Gz.wk_body((%s, q), %s, at, n, chk)' % (AZ, OA), cong(PR, 'Gz.Wk', 'r => Gz.wk_body(r, %s, at, n, chk)' % OA, 'Gzh.gz_body_from(Words.byte_at(%s, (w + 3 : U32)), w, n)' % AZ, '(%s, q)' % AZ, 'eB')),
     ('Gz.wk_fin(Gz.Fin{%s, %s, %s, %s}, at, chk)' % (AZ, SEMA, K, EN), 'W5.BODY(%s, hfl, hcl, chk)' % GA),
     ('Gz.wk_fin(Gz.Fin{%s, %s, %s, %s}, at, chk)' % (AZ, OR, K, EN), cong(L, 'Gz.Wk', 'l => Gz.wk_fin(Gz.Fin{%s, Arr.AR.toArr(Pk.packr(e, l)), %s, %s}, at, chk)' % (AZ, K, EN), SEM, RO, 'eS'))])
 V['hfin'] = chain('Gz.Fin', 'Gz.fin(Gz.gz_inf(%s, q, n, %s, at))' % (AZ, OA), [
@@ -478,9 +479,9 @@ def MF(%s, +o: %s, +tl: %s, %s, +Y: %s, +hzY: {z == BL.app(W, Y) : %s}, v: G.Mem
 ''' % (HD, L, L, OB, L, L, MFR(CR, SZ), RPAm.replace(', cv, sv, o, tl, ', ', %s, %s, o, tl, ' % (CR, SZ), 1)))
 
 hpre = chain('Gz.Wk', 'Gz.wk_at(False{}, %s, %s, w, at, n, chk)' % (AZ, OA), [
-    ('Gz.wk_magic((%s, True{}), %s, w, at, n, chk)' % (AZ, OA), cong('Array<U32> & Bool', 'Gz.Wk', 'r => Gz.wk_magic(r, %s, w, at, n, chk)' % OA, 'Gz.magic_at(%s, w)' % AZ, '(%s, True{})' % AZ, 'hm')),
-    ('Gz.wk_hdr((%s, q), %s, w, at, n, chk)' % (AZ, OA), cong(PR, 'Gz.Wk', 'r => Gz.wk_hdr(r, %s, w, at, n, chk)' % OA, 'Gz.gz_body_at(%s, w, n)' % AZ, '(%s, q)' % AZ, 'hq')),
-    ('Gz.wk_body((%s, q), %s, at, n, chk)' % (AZ, OA), cong('Array<U32> & Bool', 'Gz.Wk', 'r => Gz.wk_hcv(r, %s, q, at, n, chk)' % OA, 'Gz.hcrc_at(%s, w, q)' % AZ, '(%s, True{})' % AZ, 'hh')),
+    ('Gz.wk_magic((%s, True{}), %s, w, at, n, chk)' % (AZ, OA), cong('Array<U32> & Bool', 'Gz.Wk', 'r => Gz.wk_magic(r, %s, w, at, n, chk)' % OA, 'Gzh.magic_at(%s, w)' % AZ, '(%s, True{})' % AZ, 'hm')),
+    ('Gz.wk_hdr((%s, q), %s, w, at, n, chk)' % (AZ, OA), cong(PR, 'Gz.Wk', 'r => Gz.wk_hdr(r, %s, w, at, n, chk)' % OA, 'Gzh.gz_body_at(%s, w, n)' % AZ, '(%s, q)' % AZ, 'hq')),
+    ('Gz.wk_body((%s, q), %s, at, n, chk)' % (AZ, OA), cong('Array<U32> & Bool', 'Gz.Wk', 'r => Gz.wk_hcv(r, %s, q, at, n, chk)' % OA, 'Gzh.hcrc_at(%s, w, q)' % AZ, '(%s, True{})' % AZ, 'hh')),
     ('Gz.wk_fin(Gz.fin(Gz.gz_inf(%s, q, n, %s, at)), at, chk)' % (AZ, OA), 'W5.WB(%s, q, %s, at, n, chk)' % (AZ, OA)),
     ('Gz.wk_fin(Gz.Fin{%s, %s, k, en}, at, chk)' % (AZ, OR), cong('Gz.Fin', 'Gz.Wk', 'f => Gz.wk_fin(f, at, chk)', 'Gz.fin(Gz.gz_inf(%s, q, n, %s, at))' % (AZ, OA), 'Gz.Fin{%s, %s, k, en}' % (AZ, OR), 'hfin'))])
 w('''# the member's facts, then the trailer (MS.t)

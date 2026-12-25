@@ -18,7 +18,7 @@ import ../../deflate/SPEC.bend as Sp
 import ../../deflate/window.bend as Wn
 import ../SPEC.bend as G
 import ../reader.bend as Rr
-import ../gzip.bend as Gz
+import ../head.bend as Gzh
 import ./gch2.bend as H2
 import ./gch4.bend as Gh4
 import ./gsj.bend as Gj
@@ -331,7 +331,7 @@ def STR(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d
   +hL = Nt.lt.sub(Nat.add(Pk.lenn(Gj.ZW(z, I, N)), 8n), Nat.add(N, 8n), Lk.Bd(d), Equal.cong(Nat, Nat, v => Nat.add(v, 8n), Pk.lenn(Gj.ZW(z, I, N)), N, Gj.ZWL(z, I, N, hzI)), Nt.lelt(Nat.add(N, 8n), Nat.add(N, 15n), Lk.Bd(d), Nt.add.le.r(N, 8n, 15n, {==}), hW))
   +hmg = Gwf.MAGF(d, hd, h2, Gj.ZW(z, I, N), hL, Gj.WP(z, I, P), p, hw, List.take(&2, U32, t, Nat.sub(N, P)), eW, TBY(t, Nat.sub(N, P), hbt), hid)
   +E1 = Equal.trans(Rr.Rd, Rr.hd_at(Bool.and(eof, U32.is_eq(p, n)), Bool.or(eof, Bool.and(U32.is_le((p + 4 : U32), n), U32.is_le(p, (p + 4 : U32)))), H2.AZ(d, Gj.ZW(z, I, N)), Arr.AR.toArr(Pk.packr(e, os)), p, pos, n, total, eof, at, ok), Rr.hd_at(False{}, Bool.or(eof, Bool.and(U32.is_le((p + 4 : U32), n), U32.is_le(p, (p + 4 : U32)))), H2.AZ(d, Gj.ZW(z, I, N)), Arr.AR.toArr(Pk.packr(e, os)), p, pos, n, total, eof, at, ok), Rr.hd_at(False{}, True{}, H2.AZ(d, Gj.ZW(z, I, N)), Arr.AR.toArr(Pk.packr(e, os)), p, pos, n, total, eof, at, ok), Equal.cong(Bool, Rr.Rd, b => Rr.hd_at(b, Bool.or(eof, Bool.and(U32.is_le((p + 4 : U32), n), U32.is_le(p, (p + 4 : U32)))), H2.AZ(d, Gj.ZW(z, I, N)), Arr.AR.toArr(Pk.packr(e, os)), p, pos, n, total, eof, at, ok), Bool.and(eof, U32.is_eq(p, n)), False{}, hend), Equal.cong(Bool, Rr.Rd, b => Rr.hd_at(False{}, b, H2.AZ(d, Gj.ZW(z, I, N)), Arr.AR.toArr(Pk.packr(e, os)), p, pos, n, total, eof, at, ok), Bool.or(eof, Bool.and(U32.is_le((p + 4 : U32), n), U32.is_le(p, (p + 4 : U32)))), True{}, hroom))
-  +E2 = Equal.cong(Array<U32> & Bool, Rr.Rd, r => Rr.hd_magic(r, Arr.AR.toArr(Pk.packr(e, os)), p, pos, n, total, eof, at), Gz.magic_at(H2.AZ(d, Gj.ZW(z, I, N)), p), (H2.AZ(d, Gj.ZW(z, I, N)), False{}), hmg)
+  +E2 = Equal.cong(Array<U32> & Bool, Rr.Rd, r => Rr.hd_magic(r, Arr.AR.toArr(Pk.packr(e, os)), p, pos, n, total, eof, at), Gzh.magic_at(H2.AZ(d, Gj.ZW(z, I, N)), p), (H2.AZ(d, Gj.ZW(z, I, N)), False{}), hmg)
   +E = Equal.trans(Rr.Rd, Rr.st_hdr(Rr.at_byte(H2.AZ(d, Gj.ZW(z, I, N)), p, n, Arr.AR.toArr(Pk.packr(e, os)), pos), total, eof, at, ok), Rr.hd_at(False{}, True{}, H2.AZ(d, Gj.ZW(z, I, N)), Arr.AR.toArr(Pk.packr(e, os)), p, pos, n, total, eof, at, ok), Rr.Rd{Rr.at_byte(H2.AZ(d, Gj.ZW(z, I, N)), p, n, Arr.AR.toArr(Pk.packr(e, os)), pos), 0, 0, total, pos, Rr.AHdr{}, eof, Rr.RBadData{}}, E1, E2)
   R4.SRT(R4.KDm{}, Rr.Rd{Rr.at_byte(H2.AZ(d, Gj.ZW(z, I, N)), p, n, Arr.AR.toArr(Pk.packr(e, os)), pos), 0, 0, total, pos, Rr.AHdr{}, eof, Rr.RBadData{}}, Rr.st_hdr(Rr.at_byte(H2.AZ(d, Gj.ZW(z, I, N)), p, n, Arr.AR.toArr(Pk.packr(e, os)), pos), total, eof, at, ok), Equal.sym(Rr.Rd, Rr.st_hdr(Rr.at_byte(H2.AZ(d, Gj.ZW(z, I, N)), p, n, Arr.AR.toArr(Pk.packr(e, os)), pos), total, eof, at, ok), Rr.Rd{Rr.at_byte(H2.AZ(d, Gj.ZW(z, I, N)), p, n, Arr.AR.toArr(Pk.packr(e, os)), pos), 0, 0, total, pos, Rr.AHdr{}, eof, Rr.RBadData{}}, E), d, z, I, N, n, eof, e, lim, Q, G, out, m,
     (m, (({==}, ({==}, (P, (p, (os, (pos, (done, (Y, (orest, ({==}, ({==}, (hp, (hPN, ((hat, (hO, hgk)), (hD0, (hout0, (hYz, (sy, hm)))))))))))))))))), {==})))

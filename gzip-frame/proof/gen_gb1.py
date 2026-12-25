@@ -72,7 +72,7 @@ import ../../deflate/SPEC.bend as Sp
 import ../../deflate/window.bend as Wn
 import ../SPEC.bend as G
 import ../reader.bend as Rr
-import ../gzip.bend as Gz
+import ../head.bend as Gzh
 import ./gch2.bend as H2
 import ./gch4.bend as Gh4
 import ./gsj.bend as Gj
@@ -267,7 +267,7 @@ def STR({pG}, -at: Rr.At, -ok: Rr.Rs, +t: {L}, +hYt: {{Y == t : {L}}}, +hid: {{G
   +hL = Nt.lt.sub(Nat.add(Pk.lenn({ZW}), 8n), Nat.add(N, 8n), Lk.Bd(d), Equal.cong(Nat, Nat, v => Nat.add(v, 8n), Pk.lenn({ZW}), N, Gj.ZWL(z, I, N, hzI)), Nt.lelt(Nat.add(N, 8n), Nat.add(N, 15n), Lk.Bd(d), Nt.add.le.r(N, 8n, 15n, {{==}}), hW))
   +hmg = Gwf.MAGF(d, hd, h2, {ZW}, hL, {WP}, p, hw, {TT}, eW, TBY(t, {K}, hbt), IDT(t, {K}, hid))
   +E1 = Equal.trans(Rr.Rd, {HDA(END,ROOM)}, {HDA("False{}",ROOM)}, {HDA("False{}","True{}")}, Equal.cong(Bool, Rr.Rd, b => {HDA("b",ROOM)}, {END}, False{{}}, hend), Equal.cong(Bool, Rr.Rd, b => {HDA("False{}","b")}, {ROOM}, True{{}}, hroom))
-  +E2 = Equal.cong(Array<U32> & Bool, Rr.Rd, r => Rr.hd_magic(r, {OA}, p, pos, n, total, eof, at), Gz.magic_at({AZ}, p), ({AZ}, False{{}}), hmg)
+  +E2 = Equal.cong(Array<U32> & Bool, Rr.Rd, r => Rr.hd_magic(r, {OA}, p, pos, n, total, eof, at), Gzh.magic_at({AZ}, p), ({AZ}, False{{}}), hmg)
   +E = Equal.trans(Rr.Rd, {STH}, {HDA("False{}","True{}")}, {BADRD}, E1, E2)
   R4.SRT(R4.KDm{{}}, {BADRD}, {STH}, Equal.sym(Rr.Rd, {STH}, {BADRD}, E), d, z, I, N, n, eof, e, lim, Q, G, out, m,
     (m, (({{==}}, ({{==}}, {rhtuple("sy")})), {{==}})))

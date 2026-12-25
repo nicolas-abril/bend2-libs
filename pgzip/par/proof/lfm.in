@@ -10,7 +10,7 @@ import ../../../proof-kit/array.bend as Arr
 import ../../../byte-words/words.bend as Words
 import ../../../deflate/deflate.bend as D
 import ../../../deflate/window.bend as W
-import ../../../gzip-frame/gzip.bend as Gz
+import ../../../gzip-frame/head.bend as Gzh
 import ../../../gzip-frame/reader.bend as Rr
 import ../../../gzip-frame/proof/gzwg.bend as Wg
 import ../find.bend as F
@@ -58,7 +58,7 @@ def hdscan(@@TTP, r: @@PU, +e: {Wg.rA(r) == @A(ta) : Array<U32>}, @@HX) -> RK(@@
 def hdok(ok: Bool, @@TTP, @@HX, +q: U32, at: Rr.At) -> RK(@@ttp, n, Rr.hd_ok(ok, @A(ta), @A(to), p, q, pos, n, total, eof, at)):
   match ok:
     case True{}:
-      hdhc(@@ttp, Gz.hcrc_at(@A(ta), p, q), Wg.QX(@@PB, Wg.mA, Gz.hcrc_at(@A(ta), p, q), @A(ta), Wg.Q.hcrc_at(@A(ta), p, q)), @@hx, q, at)
+      hdhc(@@ttp, Gzh.hcrc_at(@A(ta), p, q), Wg.QX(@@PB, Wg.mA, Gzh.hcrc_at(@A(ta), p, q), @A(ta), Wg.Q.hcrc_at(@A(ta), p, q)), @@hx, q, at)
     case False{}:
       hdscan(@@ttp, Words.byte_at(@A(ta), U32.add(p, 3)), Wg.QX(@@PU, Wg.rA, Words.byte_at(@A(ta), U32.add(p, 3)), @A(ta), Wg.Q.byte(@A(ta), U32.add(p, 3))), @@hx)
 
@@ -71,8 +71,8 @@ def hdfits(@@TTP, r: @@PU, +e: {Wg.rA(r) == @A(ta) : Array<U32>}, @@HX, at: Rr.A
 def hdmagic(@@TTP, r: @@PB, +e: {Wg.mA(r) == @A(ta) : Array<U32>}, @@HX, at: Rr.At) -> RK(@@ttp, n, Rr.hd_magic(r, @A(to), p, pos, n, total, eof, at)):
   match r:
     case (a, True{}):
-      %Equal.sym(Array<U32>, a, @A(ta), e) : RK(@@ttp, n, Rr.hd_fits(Gz.gz_body_at(_, p, n), @A(to), p, pos, n, total, eof, at))
-      hdfits(@@ttp, Gz.gz_body_at(@A(ta), p, n), Wg.QX(@@PU, Wg.rA, Gz.gz_body_at(@A(ta), p, n), @A(ta), Wg.Q.gz_body_at(@A(ta), p, n)), @@hx, at)
+      %Equal.sym(Array<U32>, a, @A(ta), e) : RK(@@ttp, n, Rr.hd_fits(Gzh.gz_body_at(_, p, n), @A(to), p, pos, n, total, eof, at))
+      hdfits(@@ttp, Gzh.gz_body_at(@A(ta), p, n), Wg.QX(@@PU, Wg.rA, Gzh.gz_body_at(@A(ta), p, n), @A(ta), Wg.Q.gz_body_at(@A(ta), p, n)), @@hx, at)
     case (a, False{}):
       RA{Equal.sym(Array<U32>, a, @A(ta), e), {==}, {==}, {==}}
 
@@ -81,7 +81,7 @@ def HDAT(end: Bool, room: Bool, @@TTP, @@HX, at: Rr.At, ok: Rr.Rs) -> RK(@@ttp, 
     case True{}, k:
       RA{{==}, {==}, {==}, {==}}
     case False{}, True{}:
-      hdmagic(@@ttp, Gz.magic_at(@A(ta), p), Wg.QX(@@PB, Wg.mA, Gz.magic_at(@A(ta), p), @A(ta), Wg.Q.magic_at(@A(ta), p)), @@hx, at)
+      hdmagic(@@ttp, Gzh.magic_at(@A(ta), p), Wg.QX(@@PB, Wg.mA, Gzh.magic_at(@A(ta), p), @A(ta), Wg.Q.magic_at(@A(ta), p)), @@hx, at)
     case False{}, False{}:
       RA{{==}, {==}, {==}, {==}}
 

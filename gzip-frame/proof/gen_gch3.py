@@ -7,16 +7,16 @@ C = '+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 3
 N = '+n: U32, +hn: {U32.to_nat(n) == Pk.lenn(z) : Nat}'
 A = 'H2.AZ(d, z)'
 D = {1: 'U32.is_ne(U32.and(flg, 2), 0)', 2: 'U32.is_ne(U32.and(flg, 4), 0)', 3: 'U32.is_ne(U32.and(flg, 8), 0)', 4: 'U32.is_ne(U32.and(flg, 16), 0)'}
-T = ('Gz.gz_body_from(Words.byte_at(%s, (w + 3 : U32)), w, n)' if AT else 'Gz.gz_body(Words.byte_at(%s, 3), n)') % A
+T = ('Gzh.gz_body_from(Words.byte_at(%s, (w + 3 : U32)), w, n)' if AT else 'Gz.gz_body(Words.byte_at(%s, 3), n)') % A
 P = 'Array<U32> & U32'
 L = 'List<&2, U32>'
 P0 = '[31, 139, 8, flg, m0, m1, m2, m3, xfl, os]'
 
 
-def K(x): return 'Gz.skip_n(%s, 2, %s)' % (x, D[1])
-def N4(x): return 'Gz.skip_nul(%s, n, %s)' % (x, D[4])
-def N3(x): return 'Gz.skip_nul(%s, n, %s)' % (x, D[3])
-def E2(x): return 'Gz.skip_extra(%s, %s)' % (x, D[2])
+def K(x): return 'Gzh.skip_n(%s, 2, %s)' % (x, D[1])
+def N4(x): return 'Gzh.skip_nul(%s, n, %s)' % (x, D[4])
+def N3(x): return 'Gzh.skip_nul(%s, n, %s)' % (x, D[3])
+def E2(x): return 'Gzh.skip_extra(%s, %s)' % (x, D[2])
 def aq(q): return '(%s, %s)' % (A, q)
 def app(a, b): return 'BL.app(%s, %s)' % (a, b)
 def RS(r, J): return 'H2.RS(%s, %s, %s)' % (A, r, J)
@@ -39,6 +39,7 @@ import Base
 import ../../deflate/SPEC.bend as Sp
 import ../SPEC.bend as G
 import ../gzip.bend as Gz
+import ../head.bend as Gzh
 import ./gch1.bend as H1
 import ./gch2.bend as H2
 import ../../proof-kit/array.bend as Arr
@@ -105,7 +106,7 @@ def GB(+w: U32, %(C)s, %(N)s, +W: %(L)s, +hw: {U32.to_nat(w) == Pk.lenn(W) : Nat
   +hz3 = Equal.trans(%(L)s, z, BL.app(W, BL.app([31, 139, 8], Y3)), BL.app(BL.app(W, [31, 139, 8]), Y3), hz, Equal.sym(%(L)s, BL.app(BL.app(W, [31, 139, 8]), Y3), BL.app(W, BL.app([31, 139, 8], Y3)), Lk.app.assoc(W, [31, 139, 8], Y3)))
   +hp3 = WA(d, h2, z, hL, w, W, hw, 3, [31, 139, 8], {==}, Y3, hz3)
   +hp10 = WA(d, h2, z, hL, w, W, hw, 10, %(P0)s, {==}, X, hzW)
-  GB.s1(w, d, hd, h2, z, hL, n, hn, flg, P0, ex, nm, cm, c16, rest, hz1, hbn, hbc, Equal.trans(Bool, G.zstr_ok.if(nm, %(D3)s), G.zstr_ok.if(nm, G.flag(flg, 3n)), True{}, Equal.cong(Bool, Bool, b => G.zstr_ok.if(nm, b), %(D3)s, G.flag(flg, 3n), H1.FL3(flg)), hnm), Equal.trans(Bool, G.zstr_ok.if(cm, %(D4)s), G.zstr_ok.if(cm, G.flag(flg, 4n)), True{}, Equal.cong(Bool, Bool, b => G.zstr_ok.if(cm, b), %(D4)s, G.flag(flg, 4n), H1.FL4(flg)), hcm), h16, Equal.cong(%(P)s, %(P)s, r => Gz.gz_body_from(r, w, n), Words.byte_at(%(A)s, (w + 3 : U32)), (%(A)s, flg), Equal.trans(%(P)s, Words.byte_at(%(A)s, (w + 3 : U32)), (%(A)s, U32.and(flg, 255)), (%(A)s, flg), H2.RD(d, hd, h2, z, hL, BL.app(W, [31, 139, 8]), Y3, hz3, (w + 3 : U32), hp3), Equal.cong(U32, %(P)s, v => (%(A)s, v), U32.and(flg, 255), flg, Nt.M255(flg, hfb)))), H2.SE(d, hd, h2, z, hL, P0, ex, %(R1)s, hzW, (w + 10 : U32), hp10, %(D2)s, Equal.trans(Bool, G.extra_ok.if(ex, %(D2)s), G.extra_ok.if(ex, G.flag(flg, 2n)), True{}, Equal.cong(Bool, Bool, b => G.extra_ok.if(ex, b), %(D2)s, G.flag(flg, 2n), H1.FL2(flg)), hx), hbx))
+  GB.s1(w, d, hd, h2, z, hL, n, hn, flg, P0, ex, nm, cm, c16, rest, hz1, hbn, hbc, Equal.trans(Bool, G.zstr_ok.if(nm, %(D3)s), G.zstr_ok.if(nm, G.flag(flg, 3n)), True{}, Equal.cong(Bool, Bool, b => G.zstr_ok.if(nm, b), %(D3)s, G.flag(flg, 3n), H1.FL3(flg)), hnm), Equal.trans(Bool, G.zstr_ok.if(cm, %(D4)s), G.zstr_ok.if(cm, G.flag(flg, 4n)), True{}, Equal.cong(Bool, Bool, b => G.zstr_ok.if(cm, b), %(D4)s, G.flag(flg, 4n), H1.FL4(flg)), hcm), h16, Equal.cong(%(P)s, %(P)s, r => Gzh.gz_body_from(r, w, n), Words.byte_at(%(A)s, (w + 3 : U32)), (%(A)s, flg), Equal.trans(%(P)s, Words.byte_at(%(A)s, (w + 3 : U32)), (%(A)s, U32.and(flg, 255)), (%(A)s, flg), H2.RD(d, hd, h2, z, hL, BL.app(W, [31, 139, 8]), Y3, hz3, (w + 3 : U32), hp3), Equal.cong(U32, %(P)s, v => (%(A)s, v), U32.and(flg, 255), flg, Nt.M255(flg, hfb)))), H2.SE(d, hd, h2, z, hL, P0, ex, %(R1)s, hzW, (w + 10 : U32), hp10, %(D2)s, Equal.trans(Bool, G.extra_ok.if(ex, %(D2)s), G.extra_ok.if(ex, G.flag(flg, 2n)), True{}, Equal.cong(Bool, Bool, b => G.extra_ok.if(ex, b), %(D2)s, G.flag(flg, 2n), H1.FL2(flg)), hx), hbx))
 ''' % dict(C=C, N=N, HP=HP, L=L, P0=P0, P=P, A=A, R1=R1, D1=D[1], D2=D[2], D3=D[3], D4=D[4], RSO=RS(T, 'Pk.lenn(%s)' % P4.replace(P0, 'BL.app(W, %s)' % P0))))
 (out.append if not AT else (lambda x: None))('''# Exported: gz_body of a Member's header (FLG a byte; FEXTRA, FNAME,
 # FCOMMENT, FHCRC as SPEC.bend's Member has them, each a list of bytes)

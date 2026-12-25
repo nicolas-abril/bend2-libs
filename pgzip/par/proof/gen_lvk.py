@@ -5,7 +5,7 @@
 import os, re
 root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../..')
 MODS = {'D': 'deflate/deflate.bend', 'Fa': 'deflate/fast.bend', 'W': 'deflate/window.bend', 'Ln': 'pgzip/par/lane.bend', 'P': 'pgzip/par/seg.bend', 'SG': 'pgzip/seg.bend',
-        'F': 'pgzip/par/find.bend', 'C': 'pgzip/par/chain.bend', 'Rr': 'gzip-frame/reader.bend', 'Gz': 'gzip-frame/gzip.bend', 'Words': 'byte-words/words.bend',
+        'F': 'pgzip/par/find.bend', 'C': 'pgzip/par/chain.bend', 'Rr': 'gzip-frame/reader.bend', 'Gz': 'gzip-frame/gzip.bend', 'Gzh': 'gzip-frame/head.bend', 'Words': 'byte-words/words.bend',
         'Ml': 'pgzip/par/mark.bend', 'Rw': 'pgzip/par/resw.bend', 'Crc32': 'crc32/crc32.bend'}
 AR, PU, PB, BU, BA, BB = 'Array<U32>', 'Array<U32> & U32', 'Array<U32> & Bool', 'D.Br & U32', 'D.Br & Array<U32>', 'D.Br & Bool'
 # type: projection, which field holds the array
@@ -20,7 +20,7 @@ DO = [('Fa', 'rf_got refill'), ('Fa', 'fz_copied'), ('Ln', 'fz_dist fz_dent fz_d
       ('C', 'sl_put gr_go gr_go0 gr_bits mb_no mb_ok mb_rd mb_size mb_crc gr_at gr_of seg_gr unview'),
       ('F', 'pr_of pre_go pre_w pre_k pre_ok !ctend ct_dst ct_lit ct_lens ct_body ct_hclen ct_hdist ct_hlit ct_hd ct_at codes_ok sc_full sc_ok sc_pre sc_w2 sc_w1 sc_word sc_cand sc_step sc_loop sc_fin hd_ok hd_fit hd_body hd_magic hd_try hd_step hd_loop hd_fin hd_first with_hd find')]
 # gzwg's (and how it names them)
-GQ = {'Words.byte_at': ('byte', PU), 'Words.le32_at': ('le32', PU), 'Gz.magic_at': ('magic_at', PB), 'Gz.gz_body_at': ('gz_body_at', PU), 'Gz.hcrc_at': ('hcrc_at', PB)}
+GQ = {'Words.byte_at': ('byte', PU), 'Words.le32_at': ('le32', PU), 'Gzh.magic_at': ('magic_at', PB), 'Gzh.gz_body_at': ('gz_body_at', PU), 'Gzh.hcrc_at': ('hcrc_at', PB)}
 for f, t in (('br_bits', BU), ('br_bitsx', BU), ('br_align', 'D.Br'), ('huf_rdec', 'D.Hd'), ('cl_lens', 'D.Dy'), ('rl_loop', 'D.Dl'), ('rl_loopc', 'D.Dl'), ('dy_lens', BA)): GQ['D.' + f] = (f, t)
 
 def split(s):

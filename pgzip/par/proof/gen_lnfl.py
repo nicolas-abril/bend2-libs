@@ -28,7 +28,7 @@ import ../../../byte-words/words.bend as Words
 import ../../../deflate/deflate.bend as D
 import ../../../deflate/window.bend as W
 import ../../../gzip-frame/reader.bend as Rr
-import ../../../gzip-frame/gzip.bend as Gz
+import ../../../gzip-frame/head.bend as Gzh
 import ../../../proof-kit/nat.bend as Nt
 import ../../seg.bend as SG
 import ../chain.bend as C
@@ -153,16 +153,16 @@ lem("HDHC", "r: Array<U32> & Bool, out: Array<U32>, +p: U32, +q: U32, +pos: U32,
 lem("HDS", "r: Array<U32> & U32, out: Array<U32>, +p: U32, +pos: U32, +n: U32, +total: U32, +eof: Bool", "Rr.hd_scan(r, out, p, pos, n, total, eof)",
     ["match r:", "  case (a, +flg):", "    " + leaf("Rr.Rd{%s, 0, 0, total, pos, Rr.AScan{flg, Rr.HFix{10}}, eof, Rr.RGo{}}" % AB("p"))])
 lem("HDOK", "ok: Bool, a: Array<U32>, out: Array<U32>, +p: U32, +q: U32, +pos: U32, +n: U32, +total: U32, +eof: Bool, at: Rr.At", "Rr.hd_ok(ok, a, out, p, q, pos, n, total, eof, at)",
-    ["match ok:", "  case True{}:", "    HDHC(Gz.hcrc_at(a, p, q), out, p, q, pos, n, total, eof, at, %s)" % CV,
+    ["match ok:", "  case True{}:", "    HDHC(Gzh.hcrc_at(a, p, q), out, p, q, pos, n, total, eof, at, %s)" % CV,
      "  case False{}:", "    HDS(Words.byte_at(a, (p + 3 : U32)), out, p, pos, n, total, eof, %s)" % CV])
 lem("HDF", "r: Array<U32> & U32, out: Array<U32>, +p: U32, +pos: U32, +n: U32, +total: U32, +eof: Bool, at: Rr.At", "Rr.hd_fits(r, out, p, pos, n, total, eof, at)",
     ["match r:", "  case (a, +q):", "    HDOK(eof || U32.is_le((q + 1024 : U32), n) && U32.is_le(p, q), a, out, p, q, pos, n, total, eof, at, %s)" % CV])
 lem("HDM", "r: Array<U32> & Bool, out: Array<U32>, +p: U32, +pos: U32, +n: U32, +total: U32, +eof: Bool, at: Rr.At", "Rr.hd_magic(r, out, p, pos, n, total, eof, at)",
-    ["match r:", "  case (a, ok):", "    match ok:", "      case True{}:", "        HDF(Gz.gz_body_at(a, p, n), out, p, pos, n, total, eof, at, %s)" % CV,
+    ["match r:", "  case (a, ok):", "    match ok:", "      case True{}:", "        HDF(Gzh.gz_body_at(a, p, n), out, p, pos, n, total, eof, at, %s)" % CV,
      "      case False{}:", "        " + leaf("Rr.Rd{%s, 0, 0, total, pos, Rr.AHdr{}, eof, Rr.RBadData{}}" % AB("p"))])
 lem("HDA", "end: Bool, room: Bool, a: Array<U32>, out: Array<U32>, +p: U32, +pos: U32, +n: U32, +total: U32, +eof: Bool, at: Rr.At, ok: Rr.Rs, +hok: {nf(ok) == True{} : Bool}", "Rr.hd_at(end, room, a, out, p, pos, n, total, eof, at, ok)",
     ["match end:", "  case True{}:", "    " + leaf("Rr.Rd{%s, 0, 0, total, pos, at, eof, ok}" % AB("p"), "hok"),
-     "  case False{}:", "    match room:", "      case True{}:", "        HDM(Gz.magic_at(a, p), out, p, pos, n, total, eof, at, %s)" % CV,
+     "  case False{}:", "    match room:", "      case True{}:", "        HDM(Gzh.magic_at(a, p), out, p, pos, n, total, eof, at, %s)" % CV,
      "      case False{}:", "        " + leaf("Rr.Rd{%s, 0, 0, total, pos, at, eof, Rr.RIn{}}" % AB("p"))])
 lem("STH", "z: W.Wz, +total: U32, +eof: Bool, at: Rr.At, ok: Rr.Rs, +hok: {nf(ok) == True{} : Bool}", "Rr.st_hdr(z, total, eof, at, ok)",
     ["match z:", "  case W.Wz{br, out, +pos, ph, last}:", "    match br:", "      case D.Br{a, +bp, +n, buf, +bc}:",
@@ -176,11 +176,11 @@ lem("SCA", "open: Bool, good: Bool, a: Array<U32>, out: Array<U32>, +q: U32, +po
      "        SCO(eof || U32.is_le((q + 1024 : U32), n) && U32.is_le(q, (q + 1024 : U32)), a, out, q, pos, n, flg, total, eof, %s)" % CV,
      "      case False{}:", "        " + leaf("Rr.Rd{%s, 0, 0, total, pos, Rr.AScan{flg, hp}, eof, Rr.RBadData{}}" % AB("q")),
      "  case True{}:", "    " + leaf("Rr.Rd{%s, crc, bad, total, pos, Rr.AScan{flg, hp}, eof, Rr.rin(eof)}" % AB("q"), "RIN(eof)")])
-lem("SCH", "c: Gz.Hc, out: Array<U32>, +q: U32, +hp: Rr.Hp, +pos: U32, +n: U32, +flg: U32, +total: U32, +eof: Bool", "Rr.sc_hc(c, out, q, hp, pos, n, flg, total, eof)",
-    ["match c:", "  case Gz.Hc{a, +crc, +bad}:", "    SCA(Rr.hs_open(hp), U32.is_eq(bad, 0), a, out, q, pos, n, flg, hp, crc, bad, total, eof, %s)" % CV])
+lem("SCH", "c: Gzh.Hc, out: Array<U32>, +q: U32, +hp: Rr.Hp, +pos: U32, +n: U32, +flg: U32, +total: U32, +eof: Bool", "Rr.sc_hc(c, out, q, hp, pos, n, flg, total, eof)",
+    ["match c:", "  case Gzh.Hc{a, +crc, +bad}:", "    SCA(Rr.hs_open(hp), U32.is_eq(bad, 0), a, out, q, pos, n, flg, hp, crc, bad, total, eof, %s)" % CV])
 lem("SCE", "h: Rr.Hz, out: Array<U32>, +p0: U32, +h0: Rr.Hp, +crc: U32, +bad: U32, +pos: U32, +n: U32, +flg: U32, +total: U32, +eof: Bool", "Rr.sc_end(h, out, p0, h0, crc, bad, pos, n, flg, total, eof)",
     ["match h:", "  case Rr.Hz{a, +q, +hp, go}:",
-     "    SCH(Gz.hc_run(a, p0, ((q - p0 : U32) - (Rr.hc_got(flg, hp) - Rr.hc_got(flg, h0) : U32) : U32), Rr.hc_got(flg, h0), Rr.hc_got(flg, hp), crc, bad), out, q, hp, pos, n, flg, total, eof, %s)" % CV])
+     "    SCH(Gzh.hc_run(a, p0, ((q - p0 : U32) - (Rr.hc_got(flg, hp) - Rr.hc_got(flg, h0) : U32) : U32), Rr.hc_got(flg, h0), Rr.hc_got(flg, hp), crc, bad), out, q, hp, pos, n, flg, total, eof, %s)" % CV])
 lem("STS", "z: W.Wz, +flg: U32, +hp: Rr.Hp, +crc: U32, +cnt: U32, +total: U32, +eof: Bool", "Rr.st_scan(z, flg, hp, crc, cnt, total, eof)",
     ["match z:", "  case W.Wz{br, out, +pos, ph, last}:", "    match br:", "      case D.Br{a, +bp, +n, buf, +bc}:",
      "        SCE(Rr.hs_loop(U32.to_nat((n - bp : U32)), Rr.Hz{a, bp, hp, U32.is_lt(bp, n) && Rr.hs_open(hp)}, n, flg), out, bp, hp, crc, cnt, pos, n, flg, total, eof, %s)" % CV])

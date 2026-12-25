@@ -10,7 +10,7 @@ import ../../../crc32/crc32.bend as Crc32
 import ../../../deflate/deflate.bend as D
 import ../../../deflate/fast.bend as Fa
 import ../../../deflate/window.bend as W
-import ../../../gzip-frame/gzip.bend as Gz
+import ../../../gzip-frame/head.bend as Gzh
 import ../../../gzip-frame/reader.bend as Rr
 import ../../../gzip-frame/proof/gzwg.bend as Wg
 import ../../../proof-kit/nat.bend as Nt
@@ -677,7 +677,7 @@ def Rr_hd_hc.v(-A: Array<U32>, r: Array<U32> & Bool, out: Array<U32>, +p: U32, +
 def Rr_hd_ok.v(-A: Array<U32>, ok: Bool, a: Array<U32>, out: Array<U32>, +p: U32, +q: U32, +pos: U32, +n: U32, +total: U32, +eof: Bool, at: Rr.At, +hA0: {a == A : Array<U32>}) -> Lb.VP(Rr.Rd, v => {rA(v) == A : Array<U32>}, Rr.hd_ok(ok, a, out, p, q, pos, n, total, eof, at)):
   match ok:
     case True{}:
-      Lb.BIND(Array<U32> & Bool, Rr.Rd, v => {Wg.mA(v) == A : Array<U32>}, v => {rA(v) == A : Array<U32>}, s37 => Rr.hd_hc(s37, out, p, q, pos, n, total, eof, at), Gz.hcrc_at(a, p, q), UP(Array<U32> & Bool, Wg.mA, Gz.hcrc_at(a, p, q), a, A, Wg.Q.hcrc_at(a, p, q), hA0), s37 => k37 => Rr_hd_hc.v(A, s37, out, p, q, pos, n, total, eof, at, k37))
+      Lb.BIND(Array<U32> & Bool, Rr.Rd, v => {Wg.mA(v) == A : Array<U32>}, v => {rA(v) == A : Array<U32>}, s37 => Rr.hd_hc(s37, out, p, q, pos, n, total, eof, at), Gzh.hcrc_at(a, p, q), UP(Array<U32> & Bool, Wg.mA, Gzh.hcrc_at(a, p, q), a, A, Wg.Q.hcrc_at(a, p, q), hA0), s37 => k37 => Rr_hd_hc.v(A, s37, out, p, q, pos, n, total, eof, at, k37))
     case False{}:
       Lb.BIND(Array<U32> & U32, Rr.Rd, v => {Wg.rA(v) == A : Array<U32>}, v => {rA(v) == A : Array<U32>}, s38 => Rr.hd_scan(s38, out, p, pos, n, total, eof), Words.byte_at(a, (p + 3 : U32)), UP(Array<U32> & U32, Wg.rA, Words.byte_at(a, (p + 3 : U32)), a, A, Wg.Q.byte(a, (p + 3 : U32)), hA0), s38 => k38 => Rr_hd_scan.v(A, s38, out, p, pos, n, total, eof, k38))
 
@@ -692,7 +692,7 @@ def Rr_hd_magic.v(-A: Array<U32>, r: Array<U32> & Bool, out: Array<U32>, +p: U32
     case (a, ok):
       match ok:
         case True{}:
-          Lb.BIND(Array<U32> & U32, Rr.Rd, v => {Wg.rA(v) == A : Array<U32>}, v => {rA(v) == A : Array<U32>}, s39 => Rr.hd_fits(s39, out, p, pos, n, total, eof, at), Gz.gz_body_at(a, p, n), UP(Array<U32> & U32, Wg.rA, Gz.gz_body_at(a, p, n), a, A, Wg.Q.gz_body_at(a, p, n), hA0), s39 => k39 => Rr_hd_fits.v(A, s39, out, p, pos, n, total, eof, at, k39))
+          Lb.BIND(Array<U32> & U32, Rr.Rd, v => {Wg.rA(v) == A : Array<U32>}, v => {rA(v) == A : Array<U32>}, s39 => Rr.hd_fits(s39, out, p, pos, n, total, eof, at), Gzh.gz_body_at(a, p, n), UP(Array<U32> & U32, Wg.rA, Gzh.gz_body_at(a, p, n), a, A, Wg.Q.gz_body_at(a, p, n), hA0), s39 => k39 => Rr_hd_fits.v(A, s39, out, p, pos, n, total, eof, at, k39))
         case False{}:
           Lb.BIND(W.Wz, Rr.Rd, v => {wA(v) == A : Array<U32>}, v => {rA(v) == A : Array<U32>}, s40 => Rr.Rd{s40, 0, 0, total, pos, Rr.AHdr{}, eof, Rr.RBadData{}}, Rr.at_byte(a, p, n, out, pos), Rr_at_byte.v(A, a, p, n, out, pos, hA0), s40 => k40 => Lb.RET(Rr.Rd, v => {rA(v) == A : Array<U32>}, Rr.Rd{s40, 0, 0, total, pos, Rr.AHdr{}, eof, Rr.RBadData{}}, k40))
 
@@ -701,7 +701,7 @@ def Rr_hd_at.v(-A: Array<U32>, end: Bool, room: Bool, a: Array<U32>, out: Array<
     case True{}, +k:
       Lb.BIND(W.Wz, Rr.Rd, v => {wA(v) == A : Array<U32>}, v => {rA(v) == A : Array<U32>}, s41 => Rr.Rd{s41, 0, 0, total, pos, at, eof, ok}, Rr.at_byte(a, p, n, out, pos), Rr_at_byte.v(A, a, p, n, out, pos, hA0), s41 => k41 => Lb.RET(Rr.Rd, v => {rA(v) == A : Array<U32>}, Rr.Rd{s41, 0, 0, total, pos, at, eof, ok}, k41))
     case False{}, True{}:
-      Lb.BIND(Array<U32> & Bool, Rr.Rd, v => {Wg.mA(v) == A : Array<U32>}, v => {rA(v) == A : Array<U32>}, s42 => Rr.hd_magic(s42, out, p, pos, n, total, eof, at), Gz.magic_at(a, p), UP(Array<U32> & Bool, Wg.mA, Gz.magic_at(a, p), a, A, Wg.Q.magic_at(a, p), hA0), s42 => k42 => Rr_hd_magic.v(A, s42, out, p, pos, n, total, eof, at, k42))
+      Lb.BIND(Array<U32> & Bool, Rr.Rd, v => {Wg.mA(v) == A : Array<U32>}, v => {rA(v) == A : Array<U32>}, s42 => Rr.hd_magic(s42, out, p, pos, n, total, eof, at), Gzh.magic_at(a, p), UP(Array<U32> & Bool, Wg.mA, Gzh.magic_at(a, p), a, A, Wg.Q.magic_at(a, p), hA0), s42 => k42 => Rr_hd_magic.v(A, s42, out, p, pos, n, total, eof, at, k42))
     case False{}, False{}:
       Lb.BIND(W.Wz, Rr.Rd, v => {wA(v) == A : Array<U32>}, v => {rA(v) == A : Array<U32>}, s43 => Rr.Rd{s43, 0, 0, total, pos, at, eof, Rr.RIn{}}, Rr.at_byte(a, p, n, out, pos), Rr_at_byte.v(A, a, p, n, out, pos, hA0), s43 => k43 => Lb.RET(Rr.Rd, v => {rA(v) == A : Array<U32>}, Rr.Rd{s43, 0, 0, total, pos, at, eof, Rr.RIn{}}, k43))
 
@@ -973,7 +973,7 @@ def F_hd_ok.v(-A: Array<U32>, r: Array<U32> & Bool, +w: U32, +q: U32, +n: U32, +
 def F_hd_fit.v(-A: Array<U32>, fit: Bool, a: Array<U32>, +w: U32, +p: U32, +q: U32, +n: U32, +hA0: {a == A : Array<U32>}) -> Lb.VP(F.Hd, v => {hA(v) == A : Array<U32>}, F.hd_fit(fit, a, w, p, q, n)):
   match fit:
     case True{}:
-      Lb.BIND(Array<U32> & Bool, F.Hd, v => {Wg.mA(v) == A : Array<U32>}, v => {hA(v) == A : Array<U32>}, s68 => F.hd_ok(s68, w, q, n), Gz.hcrc_at(a, p, q), UP(Array<U32> & Bool, Wg.mA, Gz.hcrc_at(a, p, q), a, A, Wg.Q.hcrc_at(a, p, q), hA0), s68 => k68 => F_hd_ok.v(A, s68, w, q, n, k68))
+      Lb.BIND(Array<U32> & Bool, F.Hd, v => {Wg.mA(v) == A : Array<U32>}, v => {hA(v) == A : Array<U32>}, s68 => F.hd_ok(s68, w, q, n), Gzh.hcrc_at(a, p, q), UP(Array<U32> & Bool, Wg.mA, Gzh.hcrc_at(a, p, q), a, A, Wg.Q.hcrc_at(a, p, q), hA0), s68 => k68 => F_hd_ok.v(A, s68, w, q, n, k68))
     case False{}:
       Lb.RET(F.Hd, v => {hA(v) == A : Array<U32>}, F.Hd{a, w, F.none(), False{}}, hA0)
 
@@ -987,7 +987,7 @@ def F_hd_magic.v(-A: Array<U32>, r: Array<U32> & Bool, +w: U32, +p: U32, +n: U32
     case (a, ok):
       match ok:
         case True{}:
-          Lb.BIND(Array<U32> & U32, F.Hd, v => {Wg.rA(v) == A : Array<U32>}, v => {hA(v) == A : Array<U32>}, s69 => F.hd_body(s69, w, p, n), Gz.gz_body_at(a, p, n), UP(Array<U32> & U32, Wg.rA, Gz.gz_body_at(a, p, n), a, A, Wg.Q.gz_body_at(a, p, n), hA0), s69 => k69 => F_hd_body.v(A, s69, w, p, n, k69))
+          Lb.BIND(Array<U32> & U32, F.Hd, v => {Wg.rA(v) == A : Array<U32>}, v => {hA(v) == A : Array<U32>}, s69 => F.hd_body(s69, w, p, n), Gzh.gz_body_at(a, p, n), UP(Array<U32> & U32, Wg.rA, Gzh.gz_body_at(a, p, n), a, A, Wg.Q.gz_body_at(a, p, n), hA0), s69 => k69 => F_hd_body.v(A, s69, w, p, n, k69))
         case False{}:
           Lb.RET(F.Hd, v => {hA(v) == A : Array<U32>}, F.Hd{a, w, F.none(), False{}}, hA0)
 
@@ -995,7 +995,7 @@ def F_hd_try.v(-A: Array<U32>, some: Bool, a: Array<U32>, +w: U32, +i: U32, +h: 
   match some:
     case True{}:
       +p = ((i << 2n) + (U32.from_nat(U32.ctz(h)) >> 3n) : U32)
-      Lb.BIND(Array<U32> & Bool, F.Hd, v => {Wg.mA(v) == A : Array<U32>}, v => {hA(v) == A : Array<U32>}, s70 => F.hd_magic(s70, w, p, n), Gz.magic_at(a, p), UP(Array<U32> & Bool, Wg.mA, Gz.magic_at(a, p), a, A, Wg.Q.magic_at(a, p), hA0), s70 => k70 => F_hd_magic.v(A, s70, w, p, n, k70))
+      Lb.BIND(Array<U32> & Bool, F.Hd, v => {Wg.mA(v) == A : Array<U32>}, v => {hA(v) == A : Array<U32>}, s70 => F.hd_magic(s70, w, p, n), Gzh.magic_at(a, p), UP(Array<U32> & Bool, Wg.mA, Gzh.magic_at(a, p), a, A, Wg.Q.magic_at(a, p), hA0), s70 => k70 => F_hd_magic.v(A, s70, w, p, n, k70))
     case False{}:
       Lb.RET(F.Hd, v => {hA(v) == A : Array<U32>}, F.Hd{a, w, F.none(), False{}}, hA0)
 

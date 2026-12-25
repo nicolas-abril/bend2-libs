@@ -12,6 +12,7 @@ import ../../deflate/deflate.bend as D
 import ../../byte-words/words.bend as Words
 import ../../byte-words/lists.bend as BL
 import ../gzip.bend as Gz
+import ../head.bend as Gzh
 import ./gze.bend as Ge
 import ./gzwa.bend as Ga
 import ./gzwg.bend as Wg
@@ -139,12 +140,12 @@ def S3c(r: Array<U32> & Bool, +d: Nat, +z: List<&2, U32>, +n: U32, +L: Nat, +g: 
 def S3h(r: Array<U32> & U32, +d: Nat, +z: List<&2, U32>, +n: U32, +L: Nat, +g: Nat, +he: {Wg.rA(r) == H2.AZ(d, z) : Array<U32>}, +p: U32, +at: U32, +hL: {Nat.is_lt(L, 1n+U32.to_nat(at)) == True{} : Bool}, +h30: {U32.is_le(at, 1073741824) == True{} : Bool}, pf: PFT(d, z, n, L), ih: IHT(d, z, n, L, g)) -> {GP(g, Ga.s.wk_hdr(r, p, at, n), n) == False{} : Bool}:
   match r:
     case (a, +q):
-      QG(Array<U32> & Bool, Wg.mA, Gz.hcrc_at(a, p, q), a, v => GP(g, Ga.s.wk_hcv(v, q, at, n), n), Wg.Q.hcrc_at(a, p, q), v => hv => S3c(v, d, z, n, L, g, Equal.trans(Array<U32>, Wg.mA(v), a, H2.AZ(d, z), hv, he), q, at, hL, h30, pf, ih))
+      QG(Array<U32> & Bool, Wg.mA, Gzh.hcrc_at(a, p, q), a, v => GP(g, Ga.s.wk_hcv(v, q, at, n), n), Wg.Q.hcrc_at(a, p, q), v => hv => S3c(v, d, z, n, L, g, Equal.trans(Array<U32>, Wg.mA(v), a, H2.AZ(d, z), hv, he), q, at, hL, h30, pf, ih))
 
 def S2(ok: Bool, +d: Nat, +z: List<&2, U32>, +n: U32, +L: Nat, +g: Nat, a: Array<U32>, +he: {a == H2.AZ(d, z) : Array<U32>}, +p: U32, +at: U32, +hL: {Nat.is_lt(L, 1n+U32.to_nat(at)) == True{} : Bool}, +h30: {U32.is_le(at, 1073741824) == True{} : Bool}, pf: PFT(d, z, n, L), ih: IHT(d, z, n, L, g)) -> {GP(g, Ga.s.wk_ok(ok, a, p, at, n), n) == False{} : Bool}:
   match ok:
     case True{}:
-      QG(Array<U32> & U32, Wg.rA, Gz.gz_body_at(a, p, n), a, r => GP(g, Ga.s.wk_hdr(r, p, at, n), n), Wg.Q.gz_body_at(a, p, n), v => hv => S3h(v, d, z, n, L, g, Equal.trans(Array<U32>, Wg.rA(v), a, H2.AZ(d, z), hv, he), p, at, hL, h30, pf, ih))
+      QG(Array<U32> & U32, Wg.rA, Gzh.gz_body_at(a, p, n), a, r => GP(g, Ga.s.wk_hdr(r, p, at, n), n), Wg.Q.gz_body_at(a, p, n), v => hv => S3h(v, d, z, n, L, g, Equal.trans(Array<U32>, Wg.rA(v), a, H2.AZ(d, z), hv, he), p, at, hL, h30, pf, ih))
     case False{}:
       BD(g, n)
 
@@ -158,7 +159,7 @@ def SD(done: Bool, +d: Nat, +z: List<&2, U32>, +n: U32, +L: Nat, +g: Nat, +p: U3
     case True{}:
       Equal.trans(Bool, GP(g, Ga.WendE{H2.AZ(d, z), at}, n), Gz.passed(Ga.dE(Ga.WendE{H2.AZ(d, z), at}, n)), False{}, ED(g, H2.AZ(d, z), at, n), pf(at, hL, h30))
     case False{}:
-      QG(Array<U32> & Bool, Wg.mA, Gz.magic_at(H2.AZ(d, z), p), H2.AZ(d, z), r => GP(g, Ga.s.wk_magic(r, p, at, n), n), Wg.Q.magic_at(H2.AZ(d, z), p), v => hv => S1(v, d, z, n, L, g, hv, p, at, hL, h30, pf, ih))
+      QG(Array<U32> & Bool, Wg.mA, Gzh.magic_at(H2.AZ(d, z), p), H2.AZ(d, z), r => GP(g, Ga.s.wk_magic(r, p, at, n), n), Wg.Q.magic_at(H2.AZ(d, z), p), v => hv => S1(v, d, z, n, L, g, hv, p, at, hL, h30, pf, ih))
 
 # Exported: from Wgo at a count in [L, 2^30], pass 1 fails or ends at a
 # count in [L, 2^30]; if pass 2 fails from each such end, dm fails

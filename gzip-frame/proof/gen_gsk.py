@@ -21,7 +21,7 @@ P3 = f"BL.app({P2}, cm)"
 P4 = f"BL.app({P3}, c16)"
 ZF = f"BL.app(W, BL.app({F10}, {R0}))"
 W4 = "(w + 4 : U32)"
-GBODY = f"Gz.gz_body_from(Words.byte_at({A}, (w + 3 : U32)), w, n)"
+GBODY = f"Gzh.gz_body_from(Words.byte_at({A}, (w + 3 : U32)), w, n)"
 K4 = f"Nat.sub({Z}, Nat.add({WL}, 4n))"
 T4 = f"List.take(&2, U32, BL.app([m0, m1, m2, m3, xfl, os], {R0}), {K4})"
 RT = f"List.take(&2, U32, rest, Nat.sub({Z}, Pk.lenn({P4})))"
@@ -62,7 +62,7 @@ def HHC(r, eof):
 
 def HHE(eof):
     HH = f"Hm.HM(d, hd, h2, z, hL, W, w, hw, flg, m0, m1, m2, m3, xfl, os, ex, nm, cm, G7.LT256(flg, hfb), c16, {RT}, ZFULL({CAn}, g4), hby, hok, q, hq)"
-    return f"Equal.cong(Array<U32> & Bool, Rr.Rd, r => {HHC('r', eof)}, Gz.hcrc_at({A}, w, q), ({A}, True{{}}), {HH})"
+    return f"Equal.cong(Array<U32> & Bool, Rr.Rd, r => {HHC('r', eof)}, Gzh.hcrc_at({A}, w, q), ({A}, True{{}}), {HH})"
 
 
 def HOK(c, q, eof):
@@ -142,7 +142,7 @@ import ../../deflate/SPEC.bend as Sp
 import ../../deflate/deflate.bend as D
 import ../../deflate/window.bend as Wn
 import ../SPEC.bend as G
-import ../gzip.bend as Gz
+import ../head.bend as Gzh
 import ../reader.bend as Rr
 import ./gch1.bend as H1
 import ./gch2.bend as H2
@@ -304,10 +304,10 @@ def HSG.t2({CX}, {RX}, {HOKT}, +gQ: {lt(Z, "Qt", "False{}")}, s: H2.RS({A}, {GBO
           +hmag = G7.MAG(d, hd, h2, z, hL, W, w, hw, 8, flg, {T4}, ZW4({CAn}, h4), {{==}}, hfb)
           +hne = NEQ(w, n, {WL}, {Z}, hw, hn, Nt.lt.le(Nat.add({WL}, 4n), {WL}, {Z}, LTK({WL}, 3n), l4))
           +ehq = Equal.trans(Nat, U32.to_nat(q), {ln(P4)}, Qt, hq, hQ)
-          (q, ({chain('Rr.Rd', [T0('True{}'), HDAT('U32.is_eq(w, n)', 'True{}', 'True{}'), HDAT('False{}', 'True{}', 'True{}'), HMAG(f'({A}, True{{}})', 'True{}'), HFIT(f'({A}, q)', 'True{}'), HHC(f'Gz.hcrc_at({A}, w, q)', 'True{}'), RGO('q', 'True{}')],
+          (q, ({chain('Rr.Rd', [T0('True{}'), HDAT('U32.is_eq(w, n)', 'True{}', 'True{}'), HDAT('False{}', 'True{}', 'True{}'), HMAG(f'({A}, True{{}})', 'True{}'), HFIT(f'({A}, q)', 'True{}'), HHC(f'Gzh.hcrc_at({A}, w, q)', 'True{}'), RGO('q', 'True{}')],
                        ['{==}', f"Equal.cong(Bool, Rr.Rd, b => {HDAT('b', 'True{}', 'True{}')}, U32.is_eq(w, n), False{{}}, hne)",
-                        f"Equal.cong(Array<U32> & Bool, Rr.Rd, m => {HMAG('m', 'True{}')}, Gz.magic_at({A}, w), ({A}, True{{}}), hmag)",
-                        f"Equal.cong({AU}, Rr.Rd, r => {HFIT('r', 'True{}')}, Gz.gz_body_at({A}, w, n), ({A}, q), eq)",
+                        f"Equal.cong(Array<U32> & Bool, Rr.Rd, m => {HMAG('m', 'True{}')}, Gzh.magic_at({A}, w), ({A}, True{{}}), hmag)",
+                        f"Equal.cong({AU}, Rr.Rd, r => {HFIT('r', 'True{}')}, Gzh.gz_body_at({A}, w, n), ({A}, q), eq)",
                         '{==}', HHE('True{}')])}, ehq))
 """)
 
@@ -332,12 +332,12 @@ def HSG.f2({CX}, {RX}, {HOKT}, +hf: {lt(Z, "Nat.add(Qt, 1024n)", "False{}")}, s:
           +hq10 = Gh.UA(q, 1024, Qt, 1024n, ehq, {{==}}, QU(Qt, 1024n, {{==}}, hU))
           +ok1 = ULE((q + 1024 : U32), n, Nat.add(Qt, 1024n), {Z}, hq10, hn, False{{}}, hf)
           +ok2 = ULE(w, q, {WL}, Qt, hw, ehq, False{{}}, Nt.le.nlt({WL}, Qt, Nt.le.trans({WL}, Nat.add({WL}, 10n), Qt, Nt.le.addr({WL}, 10n), Nt.nlt.le(Nat.add({WL}, 10n), Qt, qW10))))
-          (q, ({chain('Rr.Rd', [T0('False{}'), HDAT('False{}', ROOM, 'False{}'), HDAT('False{}', f"Bool.and(True{{}}, U32.is_le(w, {W4}))", 'False{}'), HDAT('False{}', 'True{}', 'False{}'), HMAG(f'({A}, True{{}})', 'False{}'), HFIT(f'({A}, q)', 'False{}'), HOK(OKB('q'), 'q', 'False{}'), HOK(f"Bool.and(True{{}}, U32.is_le(w, q))", 'q', 'False{}'), HOK('True{}', 'q', 'False{}'), HHC(f'Gz.hcrc_at({A}, w, q)', 'False{}'), RGO('q', 'False{}')],
+          (q, ({chain('Rr.Rd', [T0('False{}'), HDAT('False{}', ROOM, 'False{}'), HDAT('False{}', f"Bool.and(True{{}}, U32.is_le(w, {W4}))", 'False{}'), HDAT('False{}', 'True{}', 'False{}'), HMAG(f'({A}, True{{}})', 'False{}'), HFIT(f'({A}, q)', 'False{}'), HOK(OKB('q'), 'q', 'False{}'), HOK(f"Bool.and(True{{}}, U32.is_le(w, q))", 'q', 'False{}'), HOK('True{}', 'q', 'False{}'), HHC(f'Gzh.hcrc_at({A}, w, q)', 'False{}'), RGO('q', 'False{}')],
                        ['{==}',
                         f"Equal.cong(Bool, Rr.Rd, b => {HDAT('False{}', f'Bool.and(b, U32.is_le(w, {W4}))', 'False{}')}, U32.is_le({W4}, n), True{{}}, hr1)",
                         f"Equal.cong(Bool, Rr.Rd, b => {HDAT('False{}', 'b', 'False{}')}, U32.is_le(w, {W4}), True{{}}, hwle)",
-                        f"Equal.cong(Array<U32> & Bool, Rr.Rd, m => {HMAG('m', 'False{}')}, Gz.magic_at({A}, w), ({A}, True{{}}), hmag)",
-                        f"Equal.cong({AU}, Rr.Rd, r => {HFIT('r', 'False{}')}, Gz.gz_body_at({A}, w, n), ({A}, q), eq)",
+                        f"Equal.cong(Array<U32> & Bool, Rr.Rd, m => {HMAG('m', 'False{}')}, Gzh.magic_at({A}, w), ({A}, True{{}}), hmag)",
+                        f"Equal.cong({AU}, Rr.Rd, r => {HFIT('r', 'False{}')}, Gzh.gz_body_at({A}, w, n), ({A}, q), eq)",
                         '{==}',
                         f"Equal.cong(Bool, Rr.Rd, b => {HOK('Bool.and(b, U32.is_le(w, q))', 'q', 'False{}')}, U32.is_le((q + 1024 : U32), n), True{{}}, ok1)",
                         f"Equal.cong(Bool, Rr.Rd, b => {HOK('b', 'q', 'False{}')}, U32.is_le(w, q), True{{}}, ok2)", '{==}', HHE('False{}')])}, ehq))
@@ -374,8 +374,8 @@ INCHAIN = chain('Rr.Rd', [T0('False{}'), HDAT('False{}', ROOM, 'False{}'), HDAT(
                 ['{==}',
                  f"Equal.cong(Bool, Rr.Rd, b => {HDAT('False{}', f'Bool.and(b, U32.is_le(w, {W4}))', 'False{}')}, U32.is_le({W4}, n), True{{}}, hr1)",
                  f"Equal.cong(Bool, Rr.Rd, b => {HDAT('False{}', 'b', 'False{}')}, U32.is_le(w, {W4}), True{{}}, hwle)",
-                 f"Equal.cong(Array<U32> & Bool, Rr.Rd, m => {HMAG('m', 'False{}')}, Gz.magic_at({A}, w), ({A}, True{{}}), hmag)",
-                 f"Equal.cong({AU}, Rr.Rd, r => {HFIT('r', 'False{}')}, Gz.gz_body_at({A}, w, n), ({A}, q), eq)",
+                 f"Equal.cong(Array<U32> & Bool, Rr.Rd, m => {HMAG('m', 'False{}')}, Gzh.magic_at({A}, w), ({A}, True{{}}), hmag)",
+                 f"Equal.cong({AU}, Rr.Rd, r => {HFIT('r', 'False{}')}, Gzh.gz_body_at({A}, w, n), ({A}, q), eq)",
                  '{==}',
                  f"Equal.cong(Bool, Rr.Rd, b => {HOK('Bool.and(b, U32.is_le(w, q))', 'q', 'False{}')}, U32.is_le({Q10}, n), False{{}}, ok1)",
                  '{==}'])
@@ -447,7 +447,7 @@ def RBD(eof):
 
 def HHB(eof):
     HH = f"Hm.HMB(d, hd, h2, z, hL, W, w, hw, flg, m0, m1, m2, m3, xfl, os, ex, nm, cm, c0, c1, {RT}, ZFULL({CAn}, g4), q, hq, G7.LT256(flg, hfb), hs, hby, hb0, hb1, hbad)"
-    return f"Equal.cong(Array<U32> & Bool, Rr.Rd, r => {HHC('r', eof)}, Gz.hcrc_at({A}, w, q), ({A}, False{{}}), {HH})"
+    return f"Equal.cong(Array<U32> & Bool, Rr.Rd, r => {HHC('r', eof)}, Gzh.hcrc_at({A}, w, q), ({A}, False{{}}), {HH})"
 
 
 BADT = ("+hs: {G.flag(flg, 1n) == True{} : Bool}, +hb0: {U32.is_lt(c0, 256) == True{} : Bool}, +hb1: {U32.is_lt(c1, 256) == True{} : Bool}, "
@@ -471,10 +471,10 @@ def HSB.t2({CX}, {RX}, {BADT}, +gQ: {lt(Z, "Qt", "False{}")}, s: H2.RS({A}, {GBO
 {WLETS}{ROOMT}          +h4 = Nt.le.nlt(Nat.add({WL}, 4n), {Z}, l4)
           +hmag = G7.MAG(d, hd, h2, z, hL, W, w, hw, 8, flg, {T4}, ZW4({CAn}, h4), {{==}}, hfb)
           +hne = NEQ(w, n, {WL}, {Z}, hw, hn, Nt.lt.le(Nat.add({WL}, 4n), {WL}, {Z}, LTK({WL}, 3n), l4))
-          {chain('Rr.Rd', [T0('True{}'), HDAT('U32.is_eq(w, n)', 'True{}', 'True{}'), HDAT('False{}', 'True{}', 'True{}'), HMAG(f'({A}, True{{}})', 'True{}'), HFIT(f'({A}, q)', 'True{}'), HHC(f'Gz.hcrc_at({A}, w, q)', 'True{}'), RBD('True{}')],
+          {chain('Rr.Rd', [T0('True{}'), HDAT('U32.is_eq(w, n)', 'True{}', 'True{}'), HDAT('False{}', 'True{}', 'True{}'), HMAG(f'({A}, True{{}})', 'True{}'), HFIT(f'({A}, q)', 'True{}'), HHC(f'Gzh.hcrc_at({A}, w, q)', 'True{}'), RBD('True{}')],
                        ['{==}', f"Equal.cong(Bool, Rr.Rd, b => {HDAT('b', 'True{}', 'True{}')}, U32.is_eq(w, n), False{{}}, hne)",
-                        f"Equal.cong(Array<U32> & Bool, Rr.Rd, m => {HMAG('m', 'True{}')}, Gz.magic_at({A}, w), ({A}, True{{}}), hmag)",
-                        f"Equal.cong({AU}, Rr.Rd, r => {HFIT('r', 'True{}')}, Gz.gz_body_at({A}, w, n), ({A}, q), eq)",
+                        f"Equal.cong(Array<U32> & Bool, Rr.Rd, m => {HMAG('m', 'True{}')}, Gzh.magic_at({A}, w), ({A}, True{{}}), hmag)",
+                        f"Equal.cong({AU}, Rr.Rd, r => {HFIT('r', 'True{}')}, Gzh.gz_body_at({A}, w, n), ({A}, q), eq)",
                         '{==}', HHB('True{}')])}
 
 def HSB.f({CX}, {RX}, {BADT}, +hf: {lt(Z, "Nat.add(Qt, 1024n)", "False{}")}) -> {BF}:
@@ -497,12 +497,12 @@ def HSB.f2({CX}, {RX}, {BADT}, +hf: {lt(Z, "Nat.add(Qt, 1024n)", "False{}")}, s:
           +hq10 = Gh.UA(q, 1024, Qt, 1024n, ehq, {{==}}, QU(Qt, 1024n, {{==}}, hU))
           +ok1 = ULE((q + 1024 : U32), n, Nat.add(Qt, 1024n), {Z}, hq10, hn, False{{}}, hf)
           +ok2 = ULE(w, q, {WL}, Qt, hw, ehq, False{{}}, Nt.le.nlt({WL}, Qt, Nt.le.trans({WL}, Nat.add({WL}, 10n), Qt, Nt.le.addr({WL}, 10n), Nt.nlt.le(Nat.add({WL}, 10n), Qt, qW10))))
-          {chain('Rr.Rd', [T0('False{}'), HDAT('False{}', ROOM, 'False{}'), HDAT('False{}', f"Bool.and(True{{}}, U32.is_le(w, {W4}))", 'False{}'), HDAT('False{}', 'True{}', 'False{}'), HMAG(f'({A}, True{{}})', 'False{}'), HFIT(f'({A}, q)', 'False{}'), HOK(OKB('q'), 'q', 'False{}'), HOK(f"Bool.and(True{{}}, U32.is_le(w, q))", 'q', 'False{}'), HOK('True{}', 'q', 'False{}'), HHC(f'Gz.hcrc_at({A}, w, q)', 'False{}'), RBD('False{}')],
+          {chain('Rr.Rd', [T0('False{}'), HDAT('False{}', ROOM, 'False{}'), HDAT('False{}', f"Bool.and(True{{}}, U32.is_le(w, {W4}))", 'False{}'), HDAT('False{}', 'True{}', 'False{}'), HMAG(f'({A}, True{{}})', 'False{}'), HFIT(f'({A}, q)', 'False{}'), HOK(OKB('q'), 'q', 'False{}'), HOK(f"Bool.and(True{{}}, U32.is_le(w, q))", 'q', 'False{}'), HOK('True{}', 'q', 'False{}'), HHC(f'Gzh.hcrc_at({A}, w, q)', 'False{}'), RBD('False{}')],
                        ['{==}',
                         f"Equal.cong(Bool, Rr.Rd, b => {HDAT('False{}', f'Bool.and(b, U32.is_le(w, {W4}))', 'False{}')}, U32.is_le({W4}, n), True{{}}, hr1)",
                         f"Equal.cong(Bool, Rr.Rd, b => {HDAT('False{}', 'b', 'False{}')}, U32.is_le(w, {W4}), True{{}}, hwle)",
-                        f"Equal.cong(Array<U32> & Bool, Rr.Rd, m => {HMAG('m', 'False{}')}, Gz.magic_at({A}, w), ({A}, True{{}}), hmag)",
-                        f"Equal.cong({AU}, Rr.Rd, r => {HFIT('r', 'False{}')}, Gz.gz_body_at({A}, w, n), ({A}, q), eq)",
+                        f"Equal.cong(Array<U32> & Bool, Rr.Rd, m => {HMAG('m', 'False{}')}, Gzh.magic_at({A}, w), ({A}, True{{}}), hmag)",
+                        f"Equal.cong({AU}, Rr.Rd, r => {HFIT('r', 'False{}')}, Gzh.gz_body_at({A}, w, n), ({A}, q), eq)",
                         '{==}',
                         f"Equal.cong(Bool, Rr.Rd, b => {HOK('Bool.and(b, U32.is_le(w, q))', 'q', 'False{}')}, U32.is_le((q + 1024 : U32), n), True{{}}, ok1)",
                         f"Equal.cong(Bool, Rr.Rd, b => {HOK('b', 'q', 'False{}')}, U32.is_le(w, q), True{{}}, ok2)", '{==}', HHB('False{}')])}

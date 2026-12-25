@@ -7,7 +7,7 @@
 import Base
 import ../../byte-words/words.bend as Words
 import ../../deflate/deflate.bend as D
-import ../../gzip-frame/gzip.bend as Gz
+import ../../gzip-frame/head.bend as Gzh
 
 # no key
 def none() -> U32:
@@ -279,7 +279,7 @@ def hd_ok(r: Array<U32> & Bool, +w: U32, +q: U32, +n: U32) -> Hd:
 def hd_fit(fit: Bool, a: Array<U32>, +w: U32, +p: U32, +q: U32, +n: U32) -> Hd:
   match fit:
     case True{}:
-      hd_ok(Gz.hcrc_at(a, p, q), w, q, n)
+      hd_ok(Gzh.hcrc_at(a, p, q), w, q, n)
     case False{}:
       Hd{a, w, none(), False{}}
 
@@ -291,7 +291,7 @@ def hd_magic(r: Array<U32> & Bool, +w: U32, +p: U32, +n: U32) -> Hd:
   (a, ok) = r
   match ok:
     case True{}:
-      hd_body(Gz.gz_body_at(a, p, n), w, p, n)
+      hd_body(Gzh.gz_body_at(a, p, n), w, p, n)
     case False{}:
       Hd{a, w, none(), False{}}
 
@@ -299,7 +299,7 @@ def hd_try(some: Bool, a: Array<U32>, +w: U32, +i: U32, +h: U32, +n: U32) -> Hd:
   match some:
     case True{}:
       +p = ((i << 2n) + (U32.from_nat(U32.ctz(h)) >> 3n) : U32)
-      hd_magic(Gz.magic_at(a, p), w, p, n)
+      hd_magic(Gzh.magic_at(a, p), w, p, n)
     case False{}:
       Hd{a, w, none(), False{}}
 

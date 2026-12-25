@@ -66,7 +66,7 @@ def mfr(o, tl):
     return 'W8.MFR(d, z, %s, [], %s, %s, 0, 0, n, %s, %s)' % (EO, o, tl, x['CR'], x['SZ'])
 
 
-MFP = '+hob: {Sp.is_bytes(%(o)s) == True{} : Bool}, +q: U32, +hm: {Gz.magic_at(%(AZ)s, 0) == (%(AZ)s, True{}) : Array<U32> & Bool}, +hq: {Gz.gz_body_at(%(AZ)s, 0, n) == (%(AZ)s, q) : %(PR)s}, +hh: {Gz.hcrc_at(%(AZ)s, 0, q) == (%(AZ)s, True{}) : Array<U32> & Bool}, +PRE: %(L)s, +en: U32, +hen: {U32.to_nat(en) == Pk.lenn(PRE) : Nat}, +hzP: {z == BL.app(PRE, %(R8)s) : %(L)s}, +k: U32, +hk: {U32.to_nat(k) == Pk.lenn(Lk.rev_onto(%(o)s, [])) : Nat}, +hfin: {Gz.fin(Gz.gz_inf(%(AZ)s, q, n, %(A0)s, 0)) == Gz.Fin{%(AZ)s, Arr.AR.toArr(Pk.packr(%(EO)s, Lk.rev_onto(%(o)s, []))), k, en} : Gz.Fin}'
+MFP = '+hob: {Sp.is_bytes(%(o)s) == True{} : Bool}, +q: U32, +hm: {Gzh.magic_at(%(AZ)s, 0) == (%(AZ)s, True{}) : Array<U32> & Bool}, +hq: {Gzh.gz_body_at(%(AZ)s, 0, n) == (%(AZ)s, q) : %(PR)s}, +hh: {Gzh.hcrc_at(%(AZ)s, 0, q) == (%(AZ)s, True{}) : Array<U32> & Bool}, +PRE: %(L)s, +en: U32, +hen: {U32.to_nat(en) == Pk.lenn(PRE) : Nat}, +hzP: {z == BL.app(PRE, %(R8)s) : %(L)s}, +k: U32, +hk: {U32.to_nat(k) == Pk.lenn(Lk.rev_onto(%(o)s, [])) : Nat}, +hfin: {Gz.fin(Gz.gz_inf(%(AZ)s, q, n, %(A0)s, 0)) == Gz.Fin{%(AZ)s, Arr.AR.toArr(Pk.packr(%(EO)s, Lk.rev_onto(%(o)s, []))), k, en} : Gz.Fin}'
 MFA = 'hob, q, hm, hq, hh, PRE, en, hen, hzP, k, hk, hfin'
 MATCH = '''  match r:
     case (+hob, r0):
@@ -107,6 +107,7 @@ import Base
 import ../../deflate/SPEC.bend as Sp
 import ../SPEC.bend as G
 import ../gzip.bend as Gz
+import ../head.bend as Gzh
 import ../../deflate/proof/spec.bend as S
 import ../../deflate/proof/outword.bend as Ow
 import ../../deflate/proof/dfsc.bend as Fs
@@ -215,9 +216,9 @@ doo_true = chain('Gz.Gv', 'Gz.dv_check(Words.le32_at(%s, %s), %s, k, %s)' % (AZ,
     ('Gz.gv_ok(True{}, U32.is_eq(BL.len(out), BL.len(out)), %s, k)' % AF, cong('U32', 'Gz.Gv', 'u => Gz.gv_ok(True{}, U32.is_eq(BL.len(out), u), %s, k)' % AF, SZ, 'BL.len(out)', eSZ)),
     ('Gz.gv_ok(True{}, True{}, %s, k)' % AF, cong('Bool', 'Gz.Gv', 'b => Gz.gv_ok(True{}, b, %s, k)' % AF, 'U32.is_eq(BL.len(out), BL.len(out))', 'True{}', 'Nt.ueqr(BL.len(out))')),
     (GOK, cong('U32', 'Gz.Gv', 'u => Gz.GzOk{%s, u}' % AF, 'k', 'BL.len(out)', ek))])
-dso_true = chain('Gz.Gv', 'Gz.dv_hdr(Gz.gz_body_at(%s, 0, n), n, %s)' % (AZ, SZ), [
-    ('Gz.dv_hdr((%s, q), n, %s)' % (AZ, SZ), cong(PR, 'Gz.Gv', 'r => Gz.dv_hdr(r, n, %s)' % SZ, 'Gz.gz_body_at(%s, 0, n)' % AZ, '(%s, q)' % AZ, 'hq')),
-    ('Gz.dv_body((%s, q), n, %s)' % (AZ, SZ), cong('Array<U32> & Bool', 'Gz.Gv', 'r => Gz.dv_hcv(r, q, n, %s)' % SZ, 'Gz.hcrc_at(%s, 0, q)' % AZ, '(%s, True{})' % AZ, 'hh')),
+dso_true = chain('Gz.Gv', 'Gz.dv_hdr(Gzh.gz_body_at(%s, 0, n), n, %s)' % (AZ, SZ), [
+    ('Gz.dv_hdr((%s, q), n, %s)' % (AZ, SZ), cong(PR, 'Gz.Gv', 'r => Gz.dv_hdr(r, n, %s)' % SZ, 'Gzh.gz_body_at(%s, 0, n)' % AZ, '(%s, q)' % AZ, 'hq')),
+    ('Gz.dv_body((%s, q), n, %s)' % (AZ, SZ), cong('Array<U32> & Bool', 'Gz.Gv', 'r => Gz.dv_hcv(r, q, n, %s)' % SZ, 'Gzh.hcrc_at(%s, 0, q)' % AZ, '(%s, True{})' % AZ, 'hh')),
     ('Gz.dv_fin(%s, n, %s)' % (FX % (AZ, A0), SZ), cong('Array<U32>', 'Gz.Gv', 'x => Gz.dv_fin(%s, n, %s)' % (FX % (AZ, 'x'), SZ), NEW(SZ), A0, eNEW)),
     ('Gz.dv_fin(Gz.Fin{%s, %s, k, en}, n, %s)' % (AZ, AF, SZ), cong('Gz.Fin', 'Gz.Gv', 'f => Gz.dv_fin(f, n, %s)' % SZ, FX % (AZ, A0), 'Gz.Fin{%s, %s, k, en}' % (AZ, AF), 'hfin')),
     (GOK, 'UT.oo(U32.is_eq(en, %s), %s)' % (N8, OA))])
@@ -244,7 +245,7 @@ def UT.o(%(HP)s, %(HDM)s, r: %(MFR)s) -> {Gz.decode_verified(%(AZ)s, n) == %(GOK
 %(match)s
 ''' % dict(OP=OP, AZ=AZ, AF=AF, SZ=SZ, GOK=GOK, doo=doo_true, dso=dso_true, HP=HP, HDM=HDM, MFR=mfr('out', '[]'),
            match=MATCH % chain('Gz.Gv', 'Gz.decode_verified(%s, n)' % AZ, [
-               ('Gz.dv_magic((%s, True{}), n)' % AZ, cong('Array<U32> & Bool', 'Gz.Gv', 'r => Gz.dv_magic(r, n)', 'Gz.magic_at(%s, 0)' % AZ, '(%s, True{})' % AZ, 'hm')),
+               ('Gz.dv_magic((%s, True{}), n)' % AZ, cong('Array<U32> & Bool', 'Gz.Gv', 'r => Gz.dv_magic(r, n)', 'Gzh.magic_at(%s, 0)' % AZ, '(%s, True{})' % AZ, 'hm')),
                ('Gz.dv_size((%s, %s), n)' % (AZ, SZ), cong(PR, 'Gz.Gv', 'r => Gz.dv_size(r, n)', 'Words.le32_at(%s, %s)' % (AZ, N4), '(%s, %s)' % (AZ, SZ), hI4)),
                (GOK, 'UT.os(U32.is_le(%s, 1073741824), %s)' % (SZ, OA))])))
 
@@ -287,9 +288,9 @@ eGrow = chain('Nat', 'Pk.lenn(PRE)', [
     ('U32.to_nat(en)', sym('Nat', 'U32.to_nat(en)', 'Pk.lenn(PRE)', 'hen')),
     ('U32.to_nat(%s)' % N8, cong('U32', 'Nat', 'u => U32.to_nat(u)', 'en', N8, 'Nt.ueq(en, %s, hb2)' % N8)),
     ('Nat.add(Pk.lenn(PRE), Pk.lenn(rest))', 'Fs.SUBB(n, 8, Nat.add(Pk.lenn(PRE), Pk.lenn(rest)), %s)' % hx8m)])
-dsm_true = chain('Gz.Gv', 'Gz.dv_hdr(Gz.gz_body_at(%s, 0, n), n, %s)' % (AZ, XS), [
-    ('Gz.dv_hdr((%s, q), n, %s)' % (AZ, XS), cong(PR, 'Gz.Gv', 'r => Gz.dv_hdr(r, n, %s)' % XS, 'Gz.gz_body_at(%s, 0, n)' % AZ, '(%s, q)' % AZ, 'hq')),
-    ('Gz.dv_body((%s, q), n, %s)' % (AZ, XS), cong('Array<U32> & Bool', 'Gz.Gv', 'r => Gz.dv_hcv(r, q, n, %s)' % XS, 'Gz.hcrc_at(%s, 0, q)' % AZ, '(%s, True{})' % AZ, 'hh')),
+dsm_true = chain('Gz.Gv', 'Gz.dv_hdr(Gzh.gz_body_at(%s, 0, n), n, %s)' % (AZ, XS), [
+    ('Gz.dv_hdr((%s, q), n, %s)' % (AZ, XS), cong(PR, 'Gz.Gv', 'r => Gz.dv_hdr(r, n, %s)' % XS, 'Gzh.gz_body_at(%s, 0, n)' % AZ, '(%s, q)' % AZ, 'hq')),
+    ('Gz.dv_body((%s, q), n, %s)' % (AZ, XS), cong('Array<U32> & Bool', 'Gz.Gv', 'r => Gz.dv_hcv(r, q, n, %s)' % XS, 'Gzh.hcrc_at(%s, 0, q)' % AZ, '(%s, True{})' % AZ, 'hh')),
     ('DV2(Ga.Ef(%s), Fo(%s), n, %s)' % (FXS, FXS, XS), 'DF(%s, n, %s)' % (FXS, XS)),
     ('DV2(Ga.FinE{%s, k, en}, Fo(%s), n, %s)' % (AZ, FXS, XS), cong('Ga.FinE', 'Gz.Gv', 'f => DV2(f, Fo(%s), n, %s)' % (FXS, XS), 'Ga.Ef(%s)' % FXS, 'Ga.FinE{%s, k, en}' % AZ, eE)),
     ('g', 'UT.mo(U32.is_eq(en, %s), %s, {==})' % (N8, MA))])
@@ -317,7 +318,7 @@ def UT.m(%(HPG)s, +o1: %(L)s, +rest: %(L)s, +h0r: {Nat.is_lt(0n, Pk.lenn(rest)) 
 %(match)s
 ''' % dict(N8=N8, MP=MP, AZ=AZ, FXS=FXS, XS=XS, eGrow=eGrow, dsm=dsm_true, HPG=HPG, L=L, MFR=MFRG,
            match=MATCH % chain('Gz.Gv', 'Gz.decode_verified(%s, n)' % AZ, [
-               ('Gz.dv_magic((%s, True{}), n)' % AZ, cong('Array<U32> & Bool', 'Gz.Gv', 'r => Gz.dv_magic(r, n)', 'Gz.magic_at(%s, 0)' % AZ, '(%s, True{})' % AZ, 'hm')),
+               ('Gz.dv_magic((%s, True{}), n)' % AZ, cong('Array<U32> & Bool', 'Gz.Gv', 'r => Gz.dv_magic(r, n)', 'Gzh.magic_at(%s, 0)' % AZ, '(%s, True{})' % AZ, 'hm')),
                ('Gz.dv_size((%s, %s), n)' % (AZ, XS), cong(PR, 'Gz.Gv', 'r => Gz.dv_size(r, n)', 'Words.le32_at(%s, %s)' % (AZ, N4), '(%s, %s)' % (AZ, XS), hG)),
                ('g', 'UT.ms(U32.is_le(%s, 1073741824), %s)' % (XS, MA))])))
 

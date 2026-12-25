@@ -36,7 +36,7 @@ def lt(a, b, v):
 
 
 def WALK(fe=FE, fn=FN, fc=FC, fh=FH):
-    return f"Gz.skip_n(Gz.skip_nul(Gz.skip_nul(Gz.skip_extra(({A}, {p0}), {fe}), n, {fn}), n, {fc}), 2, {fh})"
+    return f"Gzh.skip_n(Gzh.skip_nul(Gzh.skip_nul(Gzh.skip_extra(({A}, {p0}), {fe}), n, {fn}), n, {fc}), 2, {fh})"
 
 
 KZ = "Nat.add(Pk.lenn(z), 65600n)"
@@ -151,7 +151,7 @@ w("""# The streaming reader's header walk over an input window that ends inside
 import Base
 import ../../deflate/SPEC.bend as Sp
 import ../SPEC.bend as G
-import ../gzip.bend as Gz
+import ../head.bend as Gzh
 import ./gch1.bend as H1
 import ./gch2.bend as H2
 import ./gch5.bend as H5
@@ -308,12 +308,12 @@ def HQR(-a: Array<U32>, -r1: Array<U32> & U32, -r2: Array<U32> & U32, +N: Nat, +
 w(f"""
 # FCOMMENT whole in the window: it ends in the CRC16, so FHCRC is set and
 # the header is 2 bytes past it
-def HW5({CX}, +g3: {lt(Z, ln(P3), 'False{}')}, +q2: U32, +es2: {{Gz.skip_nul(Gz.skip_extra(({A}, {p0}), {FE}), n, {FN}) == ({A}, q2) : {AU}}}, s3: H2.RS({A}, Gz.skip_nul(({A}, q2), n, {FC}), {NADD(P2, 'cm')})) -> {RES}:
+def HW5({CX}, +g3: {lt(Z, ln(P3), 'False{}')}, +q2: U32, +es2: {{Gzh.skip_nul(Gzh.skip_extra(({A}, {p0}), {FE}), n, {FN}) == ({A}, q2) : {AU}}}, s3: H2.RS({A}, Gzh.skip_nul(({A}, q2), n, {FC}), {NADD(P2, 'cm')})) -> {RES}:
   match s3:
     case (+q3, r3):
       match r3:
         case (+es3, +hq3):
-          +es3c = Equal.trans({AU}, Gz.skip_nul(Gz.skip_nul(Gz.skip_extra(({A}, {p0}), {FE}), n, {FN}), n, {FC}), Gz.skip_nul(({A}, q2), n, {FC}), ({A}, q3), Equal.cong({AU}, {AU}, r => Gz.skip_nul(r, n, {FC}), Gz.skip_nul(Gz.skip_extra(({A}, {p0}), {FE}), n, {FN}), ({A}, q2), es2), es3)
+          +es3c = Equal.trans({AU}, Gzh.skip_nul(Gzh.skip_nul(Gzh.skip_extra(({A}, {p0}), {FE}), n, {FN}), n, {FC}), Gzh.skip_nul(({A}, q2), n, {FC}), ({A}, q3), Equal.cong({AU}, {AU}, r => Gzh.skip_nul(r, n, {FC}), Gzh.skip_nul(Gzh.skip_extra(({A}, {p0}), {FE}), n, {FN}), ({A}, q2), es2), es3)
           +hq3c = Equal.trans(Nat, U32.to_nat(q3), {NADD(P2, 'cm')}, {ln(P3)}, hq3, Equal.sym(Nat, {ln(P3)}, {NADD(P2, 'cm')}, {LA(P2, 'cm')}))
           +ecutP = {RR(Z, 'Qt', ln(P4), 'True{}', f'Equal.sym(Nat, {ln(P4)}, Qt, hQ)', 'hcut')}
           +hk = Gh.WK(z, {P3}, c16, g3, ecutP)
@@ -330,7 +330,7 @@ def HW5({CX}, +g3: {lt(Z, ln(P3), 'False{}')}, +q2: U32, +es2: {{Gz.skip_nul(Gz.
 lets, k = CUTNUL("      ", P2, "cm", R3, "hz2", "g2", "e3", FC, "hcz", "hbc")
 w(f"""
 # FNAME whole in the window: it ends in FCOMMENT (CC) or past it
-def HW4b(b3: Bool, {CX}, +g2: {lt(Z, ln(P2), 'False{}')}, +q2: U32, +es2: {{Gz.skip_nul(Gz.skip_extra(({A}, {p0}), {FE}), n, {FN}) == ({A}, q2) : {AU}}}, +hq2: {{U32.to_nat(q2) == {ln(P2)} : Nat}}, +e3: {lt(Z, ln(P3), 'b3')}) -> {RES}:
+def HW4b(b3: Bool, {CX}, +g2: {lt(Z, ln(P2), 'False{}')}, +q2: U32, +es2: {{Gzh.skip_nul(Gzh.skip_extra(({A}, {p0}), {FE}), n, {FN}) == ({A}, q2) : {AU}}}, +hq2: {{U32.to_nat(q2) == {ln(P2)} : Nat}}, +e3: {lt(Z, ln(P3), 'b3')}) -> {RES}:
   match b3:
     case True{{}}:
       +hz2 = Gh.RE(z, {P1}, nm, {R2}, Gh.RE(z, {P0}, ex, {R1}, hz0))
@@ -342,12 +342,12 @@ def HW4b(b3: Bool, {CX}, +g2: {lt(Z, ln(P2), 'False{}')}, +q2: U32, +es2: {{Gz.s
 """)
 
 w(f"""
-def HW4({CX}, +g2: {lt(Z, ln(P2), 'False{}')}, +q1: U32, +es1: {{Gz.skip_extra(({A}, {p0}), {FE}) == ({A}, q1) : {AU}}}, s2: H2.RS({A}, Gz.skip_nul(({A}, q1), n, {FN}), {NADD(P1, 'nm')})) -> {RES}:
+def HW4({CX}, +g2: {lt(Z, ln(P2), 'False{}')}, +q1: U32, +es1: {{Gzh.skip_extra(({A}, {p0}), {FE}) == ({A}, q1) : {AU}}}, s2: H2.RS({A}, Gzh.skip_nul(({A}, q1), n, {FN}), {NADD(P1, 'nm')})) -> {RES}:
   match s2:
     case (+q2, r2):
       match r2:
         case (+es2, +hq2):
-          +es2c = Equal.trans({AU}, Gz.skip_nul(Gz.skip_extra(({A}, {p0}), {FE}), n, {FN}), Gz.skip_nul(({A}, q1), n, {FN}), ({A}, q2), Equal.cong({AU}, {AU}, r => Gz.skip_nul(r, n, {FN}), Gz.skip_extra(({A}, {p0}), {FE}), ({A}, q1), es1), es2)
+          +es2c = Equal.trans({AU}, Gzh.skip_nul(Gzh.skip_extra(({A}, {p0}), {FE}), n, {FN}), Gzh.skip_nul(({A}, q1), n, {FN}), ({A}, q2), Equal.cong({AU}, {AU}, r => Gzh.skip_nul(r, n, {FN}), Gzh.skip_extra(({A}, {p0}), {FE}), ({A}, q1), es1), es2)
           +hq2c = Equal.trans(Nat, U32.to_nat(q2), {NADD(P1, 'nm')}, {ln(P2)}, hq2, Equal.sym(Nat, {ln(P2)}, {NADD(P1, 'nm')}, {LA(P1, 'nm')}))
           HW4b(Nat.is_lt({Z}, {ln(P3)}), {CA}, g2, q2, es2c, hq2c, {{==}})
 """)
@@ -355,7 +355,7 @@ def HW4({CX}, +g2: {lt(Z, ln(P2), 'False{}')}, +q1: U32, +es1: {{Gz.skip_extra((
 lets, k = CUTNUL("      ", P1, "nm", R2, "hz1", "g1", "e2", FN, "hnz", "hbn")
 w(f"""
 # the extra field whole in the window: it ends in FNAME (CN) or past it
-def HW3b(b2: Bool, {CX}, +g1: {lt(Z, ln(P1), 'False{}')}, +q1: U32, +es1: {{Gz.skip_extra(({A}, {p0}), {FE}) == ({A}, q1) : {AU}}}, +hq1: {{U32.to_nat(q1) == {ln(P1)} : Nat}}, +e2: {lt(Z, ln(P2), 'b2')}) -> {RES}:
+def HW3b(b2: Bool, {CX}, +g1: {lt(Z, ln(P1), 'False{}')}, +q1: U32, +es1: {{Gzh.skip_extra(({A}, {p0}), {FE}) == ({A}, q1) : {AU}}}, +hq1: {{U32.to_nat(q1) == {ln(P1)} : Nat}}, +e2: {lt(Z, ln(P2), 'b2')}) -> {RES}:
   match b2:
     case True{{}}:
       +hz1 = Gh.RE(z, {P0}, ex, {R1}, hz0)
@@ -367,7 +367,7 @@ def HW3b(b2: Bool, {CX}, +g1: {lt(Z, ln(P1), 'False{}')}, +q1: U32, +es1: {{Gz.s
 """)
 
 w(f"""
-def HW3({CX}, +g1: {lt(Z, ln(P1), 'False{}')}, s1: H2.RS({A}, Gz.skip_extra(({A}, {p0}), {FE}), {NADD(P0, 'ex')})) -> {RES}:
+def HW3({CX}, +g1: {lt(Z, ln(P1), 'False{}')}, s1: H2.RS({A}, Gzh.skip_extra(({A}, {p0}), {FE}), {NADD(P0, 'ex')})) -> {RES}:
   match s1:
     case (+q1, r1):
       match r1:
@@ -428,7 +428,7 @@ w(f"""
 # Exported: a window that holds FLG but ends inside the header: the walk
 # ends at or past its end, below |z| + 65600 + 512 (hK: |z| + 2^17 below
 # 2^32; Qt, the header's end, may be past 2^32)
-def HWC({TOP}) -> Gh.HQ({A}, Gz.gz_body_from(Words.byte_at({A}, (w + 3 : U32)), w, n), {Z}, {KZ}):
+def HWC({TOP}) -> Gh.HQ({A}, Gzh.gz_body_from(Words.byte_at({A}, (w + 3 : U32)), w, n), {Z}, {KZ}):
   +hL = Gh.L15({Z}, Lk.Bd(d), hL15)
   +k = Nat.sub({Z}, Nat.add({ln('W')}, 4n))
   +eZ = Equal.trans(Nat, Nat.add({ln('W')}, Nat.add(4n, k)), Nat.add(Nat.add({ln('W')}, 4n), k), {Z}, Equal.sym(Nat, Nat.add(Nat.add({ln('W')}, 4n), k), Nat.add({ln('W')}, Nat.add(4n, k)), Arr.C4.Nat.add_assoc({ln('W')}, 4n, k)), DM.add_sub(Nat.add({ln('W')}, 4n), {Z}, h4))
@@ -440,7 +440,7 @@ def HWC({TOP}) -> Gh.HQ({A}, Gz.gz_body_from(Words.byte_at({A}, (w + 3 : U32)), 
   +hp3 = H5.WA(d, h2, z, hL, w, W, hw, 3, [31, 139, 8], {{==}}, Con{{flg, {T}}}, hz3)
   +eF = H2.RD(d, hd, h2, z, hL, BL.app(W, [31, 139, 8]), Con{{flg, {T}}}, hz3, (w + 3 : U32), hp3)
   +eF2 = Equal.trans({AU}, Words.byte_at({A}, (w + 3 : U32)), ({A}, U32.and(flg, 255)), ({A}, flg), eF, Equal.cong(U32, {AU}, v => ({A}, v), U32.and(flg, 255), flg, Nt.M255(flg, hfb)))
-  +eW = Equal.cong({AU}, {AU}, r => Gz.gz_body_from(r, w, n), Words.byte_at({A}, (w + 3 : U32)), ({A}, flg), eF2)
+  +eW = Equal.cong({AU}, {AU}, r => Gzh.gz_body_from(r, w, n), Words.byte_at({A}, (w + 3 : U32)), ({A}, flg), eF2)
   +q4 = {q4}
   +q3 = PLE({P3}, c16, Qt, q4)
   +q2 = PLE({P2}, cm, Qt, q3)
@@ -450,7 +450,7 @@ def HWC({TOP}) -> Gh.HQ({A}, Gz.gz_body_from(Words.byte_at({A}, (w + 3 : U32)), 
   +e40 = Equal.trans(Nat, Nat.add({ln('W')}, 14n), Nat.add(4n, Nat.add({ln('W')}, 10n)), Nat.add(4n, {ln(P0)}), Equal.sym(Nat, Nat.add(4n, Nat.add({ln('W')}, 10n)), Nat.add({ln('W')}, 14n), A414({ln('W')})), Equal.cong(Nat, Nat, x => Nat.add(4n, x), Nat.add({ln('W')}, 10n), {ln(P0)}, Equal.sym(Nat, {ln(P0)}, Nat.add({ln('W')}, 10n), {LA('W', F10)})))
   +hb4 = RL(Nat.add({ln('W')}, 14n), Nat.add(4n, {ln(P0)}), Lk.Bd(d), True{{}}, e40, Gh.W14({ln('W')}, {Z}, Lk.Bd(d), h4, hL15))
   +hz0 = Equal.trans({L}, z, List.take(&2, U32, {ZF}, {Z}), List.take(&2, U32, BL.app({P0}, {R0}), {Z}), hzf, Equal.cong({L}, {L}, l => List.take(&2, U32, l, {Z}), {ZF}, BL.app({P0}, {R0}), Equal.sym({L}, BL.app({P0}, {R0}), {ZF}, Lk.app.assoc(W, {F10}, {R0}))))
-{FLX('hxe', 'G.extra_ok.if(ex, {})', FE, '2n', 'hx')}{FLX('hnz', 'G.zstr_ok.if(nm, {})', FN, '3n', 'hnm')}{FLX('hcz', 'G.zstr_ok.if(cm, {})', FC, '4n', 'hcm')}{FLX('h16e', 'H2.C2(c16, {})', FH, '1n', 'h16')}  HQR({A}, Gz.gz_body_from(Words.byte_at({A}, (w + 3 : U32)), w, n), {WALK()}, {Z}, {KZ}, eW, HW1(Nat.is_lt({ln(P0)}, {Z}), {CA}, h4, {{==}}))
+{FLX('hxe', 'G.extra_ok.if(ex, {})', FE, '2n', 'hx')}{FLX('hnz', 'G.zstr_ok.if(nm, {})', FN, '3n', 'hnm')}{FLX('hcz', 'G.zstr_ok.if(cm, {})', FC, '4n', 'hcm')}{FLX('h16e', 'H2.C2(c16, {})', FH, '1n', 'h16')}  HQR({A}, Gzh.gz_body_from(Words.byte_at({A}, (w + 3 : U32)), w, n), {WALK()}, {Z}, {KZ}, eW, HW1(Nat.is_lt({ln(P0)}, {Z}), {CA}, h4, {{==}}))
 """)
 
 sys.stdout.write("".join(out))

@@ -42,7 +42,7 @@ HBP0 = at0(HBP)
 HBA0 = HBA.replace('W, w, hw, ', '')
 HBA0c = HBA.replace('W, w, hw, ', '[], 0, {==}, ')
 
-RSG = 'H2.RS(%s, Gz.gz_body_from(Words.byte_at(%s, (w + 3 : U32)), w, n), Pk.lenn(BL.app(%s, [c0, c1])))' % (AZ, AZ, X5)
+RSG = 'H2.RS(%s, Gzh.gz_body_from(Words.byte_at(%s, (w + 3 : U32)), w, n), Pk.lenn(BL.app(%s, [c0, c1])))' % (AZ, AZ, X5)
 
 out = []
 w = out.append
@@ -57,6 +57,7 @@ import Base
 import ../../deflate/SPEC.bend as Sp
 import ../SPEC.bend as G
 import ../gzip.bend as Gz
+import ../head.bend as Gzh
 import ./gch1.bend as H1
 import ./gch2.bend as H2
 import ./gch4.bend as Gh4
@@ -86,13 +87,13 @@ def HB.gb(%(HBP)s) -> %(RSG)s:
   H5.GBc(w, d, hd, h2, z, hL, n, hn, W, hw, flg, m0, m1, m2, m3, xfl, osb, ex, nm, cm, [c0, c1], rest, hzR, W7.LT256(flg, hf), Gh4.IAL(ex, List.append(&2, U32, nm, cm), hX), Gh4.IAL(nm, cm, hNC), Gh4.IAR(nm, cm, hNC), hx, hnm, hcm, h2c)
 
 # its CRC16 fails at q
-def HB.hh(%(HBP)s, +q: U32, +tq: {U32.to_nat(q) == Pk.lenn(BL.app(%(X5)s, [c0, c1])) : Nat}) -> {Gz.hcrc_at(%(AZ)s, w, q) == (%(AZ)s, False{}) : %(PB)s}:
+def HB.hh(%(HBP)s, +q: U32, +tq: {U32.to_nat(q) == Pk.lenn(BL.app(%(X5)s, [c0, c1])) : Nat}) -> {Gzh.hcrc_at(%(AZ)s, w, q) == (%(AZ)s, False{}) : %(PB)s}:
   Hm.HMB(d, hd, h2, z, hL, W, w, hw, flg, m0, m1, m2, m3, xfl, osb, ex, nm, cm, c0, c1, rest, hzR, q, tq, W7.LT256(flg, hf), hs, hby, hb0, hb1, hbad)
 ''' % dict(HBP=HBP, RSG=RSG, X=X, P0=P0, D1=D1, X5=X5, AZ=AZ, PB=PB))
 
 # the walk
-WG = '{Gz.wk_hdr(Gz.gz_body_at(%s, w, n), out, w, at, n, chk) == Gz.WbadData{} : Gz.Wk}' % AZ
-WM = '{Gz.wk_magic(Gz.magic_at(%s, w), out, w, at, n, chk) == Gz.WbadData{} : Gz.Wk}' % AZ
+WG = '{Gz.wk_hdr(Gzh.gz_body_at(%s, w, n), out, w, at, n, chk) == Gz.WbadData{} : Gz.Wk}' % AZ
+WM = '{Gz.wk_magic(Gzh.magic_at(%s, w), out, w, at, n, chk) == Gz.WbadData{} : Gz.Wk}' % AZ
 w('''# The walk (dm's pass)
 # --------------------
 
@@ -101,19 +102,19 @@ def HBW.g(%(HBP)s, -out: Array<U32>, +at: U32, +chk: Bool, g: %(RSG)s) -> %(WG)s
     case (+q, r1):
       match r1:
         case (+eB, +tq):
-          Equal.trans(Gz.Wk, Gz.wk_hdr(Gz.gz_body_at(%(AZ)s, w, n), out, w, at, n, chk), Gz.wk_hdr((%(AZ)s, q), out, w, at, n, chk), Gz.WbadData{},
-            Equal.cong(%(PR)s, Gz.Wk, r => Gz.wk_hdr(r, out, w, at, n, chk), Gz.gz_body_at(%(AZ)s, w, n), (%(AZ)s, q), eB),
-            Equal.cong(%(PB)s, Gz.Wk, r => Gz.wk_hcv(r, out, q, at, n, chk), Gz.hcrc_at(%(AZ)s, w, q), (%(AZ)s, False{}), HB.hh(%(HBA)s, q, tq)))
+          Equal.trans(Gz.Wk, Gz.wk_hdr(Gzh.gz_body_at(%(AZ)s, w, n), out, w, at, n, chk), Gz.wk_hdr((%(AZ)s, q), out, w, at, n, chk), Gz.WbadData{},
+            Equal.cong(%(PR)s, Gz.Wk, r => Gz.wk_hdr(r, out, w, at, n, chk), Gzh.gz_body_at(%(AZ)s, w, n), (%(AZ)s, q), eB),
+            Equal.cong(%(PB)s, Gz.Wk, r => Gz.wk_hcv(r, out, q, at, n, chk), Gzh.hcrc_at(%(AZ)s, w, q), (%(AZ)s, False{}), HB.hh(%(HBA)s, q, tq)))
 
 # the walk at the bad member: its magic passes, then its CRC16 fails
 def HBW(%(HBP)s, -out: Array<U32>, +at: U32, +chk: Bool) -> %(WM)s:
-  Equal.trans(Gz.Wk, Gz.wk_magic(Gz.magic_at(%(AZ)s, w), out, w, at, n, chk), Gz.wk_magic((%(AZ)s, True{}), out, w, at, n, chk), Gz.WbadData{},
-    Equal.cong(%(PB)s, Gz.Wk, r => Gz.wk_magic(r, out, w, at, n, chk), Gz.magic_at(%(AZ)s, w), (%(AZ)s, True{}), W7.MAG(d, hd, h2, z, hL, W, w, hw, 8, flg, %(ZS)s, hzR, {==}, hf)),
+  Equal.trans(Gz.Wk, Gz.wk_magic(Gzh.magic_at(%(AZ)s, w), out, w, at, n, chk), Gz.wk_magic((%(AZ)s, True{}), out, w, at, n, chk), Gz.WbadData{},
+    Equal.cong(%(PB)s, Gz.Wk, r => Gz.wk_magic(r, out, w, at, n, chk), Gzh.magic_at(%(AZ)s, w), (%(AZ)s, True{}), W7.MAG(d, hd, h2, z, hL, W, w, hw, 8, flg, %(ZS)s, hzR, {==}, hf)),
     HBW.g(%(HBA)s, out, at, chk, HB.gb(%(HBA)s)))
 ''' % dict(HBP=HBP, HBA=HBA, RSG=RSG, WG=WG, WM=WM, AZ=AZ, PR=PR, PB=PB, ZS=ZS))
 
 # decode_verified
-VG = '{Gz.dv_hdr(Gz.gz_body_at(%s, 0, n), n, isize) == Gz.GzBadData{} : Gz.Gv}' % AZ
+VG = '{Gz.dv_hdr(Gzh.gz_body_at(%s, 0, n), n, isize) == Gz.GzBadData{} : Gz.Gv}' % AZ
 HDMF = '+hdmF: {Gz.passed(Gz.dm(%s, n)) == False{} : Bool}' % AZ
 RSG0 = at0(RSG).replace('(w + 3 : U32)), w, n)', '(0 + 3 : U32)), 0, n)').replace(X5, X5.replace('BL.app(W, ', 'BL.app([], '))
 X50 = X5.replace('BL.app(W, ', 'BL.app([], ')
@@ -125,9 +126,9 @@ def HBV.g(%(HBP0)s, +isize: U32, g: %(RSG0)s) -> %(VG)s:
     case (+q, r1):
       match r1:
         case (+eB, +tq):
-          Equal.trans(Gz.Gv, Gz.dv_hdr(Gz.gz_body_at(%(AZ)s, 0, n), n, isize), Gz.dv_hdr((%(AZ)s, q), n, isize), Gz.GzBadData{},
-            Equal.cong(%(PR)s, Gz.Gv, r => Gz.dv_hdr(r, n, isize), Gz.gz_body_at(%(AZ)s, 0, n), (%(AZ)s, q), eB),
-            Equal.cong(%(PB)s, Gz.Gv, r => Gz.dv_hcv(r, q, n, isize), Gz.hcrc_at(%(AZ)s, 0, q), (%(AZ)s, False{}), HB.hh(%(HBA0c)s, q, tq)))
+          Equal.trans(Gz.Gv, Gz.dv_hdr(Gzh.gz_body_at(%(AZ)s, 0, n), n, isize), Gz.dv_hdr((%(AZ)s, q), n, isize), Gz.GzBadData{},
+            Equal.cong(%(PR)s, Gz.Gv, r => Gz.dv_hdr(r, n, isize), Gzh.gz_body_at(%(AZ)s, 0, n), (%(AZ)s, q), eB),
+            Equal.cong(%(PB)s, Gz.Gv, r => Gz.dv_hcv(r, q, n, isize), Gzh.hcrc_at(%(AZ)s, 0, q), (%(AZ)s, False{}), HB.hh(%(HBA0c)s, q, tq)))
 
 # ISIZE at most 2^30: the header's CRC16 fails; else dm
 def HBV.s(b: Bool, %(HBP0)s, %(HDMF)s, +isize: U32) -> {Gz.passed(Gz.dv_sized(b, %(AZ)s, n, isize)) == False{} : Bool}:
@@ -148,7 +149,7 @@ def HBV.r(r: %(PR)s, %(HBP0)s, %(HDMF)s, +he: {Wg.rA(r) == %(AZ)s : Array<U32>})
 # (the array handed back: gzwg), then HBV.s
 def HBV(%(HBP0)s, %(HDMF)s) -> {Gz.passed(Gz.decode_verified(%(AZ)s, n)) == False{} : Bool}:
   Equal.trans(Bool, Gz.passed(Gz.decode_verified(%(AZ)s, n)), Gz.passed(Gz.dv_magic((%(AZ)s, True{}), n)), False{},
-    Equal.cong(%(PB)s, Bool, r => Gz.passed(Gz.dv_magic(r, n)), Gz.magic_at(%(AZ)s, 0), (%(AZ)s, True{}), W7.MAG(d, hd, h2, z, hL, [], 0, {==}, 8, flg, %(ZS)s, hzR, {==}, hf)),
+    Equal.cong(%(PB)s, Bool, r => Gz.passed(Gz.dv_magic(r, n)), Gzh.magic_at(%(AZ)s, 0), (%(AZ)s, True{}), W7.MAG(d, hd, h2, z, hL, [], 0, {==}, 8, flg, %(ZS)s, hzR, {==}, hf)),
     Wh.QG(%(PR)s, Wg.rA, Words.le32_at(%(AZ)s, (n - 4 : U32)), %(AZ)s, r => Gz.passed(Gz.dv_size(r, n)), Wg.Q.le32(%(AZ)s, (n - 4 : U32)), v => hv => HBV.r(v, %(HBA0)s, hdmF, hv)))
 ''' % dict(HBP0=HBP0, HBA0=HBA0, HBA0c=HBA0c, RSG0=RSG0, VG=VG, HDMF=HDMF, AZ=AZ, PR=PR, PB=PB, ZS=ZS))
 

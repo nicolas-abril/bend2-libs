@@ -11,7 +11,7 @@ import Base
 import ../../deflate/SPEC.bend as Sp
 import ../SPEC.bend as G
 import ../reader.bend as Rr
-import ../gzip.bend as Gz
+import ../head.bend as Gzh
 import ./gsv.bend as Gv
 import ./gsn.bend as Gn
 import ./ghs.bend as Gs
@@ -260,7 +260,7 @@ def HWH(+HH: List<&2, U32>, +hdr: List<&2, U32>, +c16: List<&2, U32>, +flg: U32,
   HWH.go(HH, hdr, c16, flg, eH, he, hc2, Gs.SPLIT(HH, flg, Rr.HFix{10}, 0, 0, hg, {==}))
 
 # two tests, the flag as their conjunction says
-def GV(p: Bool, q: Bool, +v: Bool, +h: {Bool.and(p, Bool.and(q, True{})) == v : Bool}) -> {U32.is_eq(Gz.pick(Bool.not(q), 1, Gz.pick(Bool.not(p), 1, 0)), 0) == v : Bool}:
+def GV(p: Bool, q: Bool, +v: Bool, +h: {Bool.and(p, Bool.and(q, True{})) == v : Bool}) -> {U32.is_eq(Gzh.pick(Bool.not(q), 1, Gzh.pick(Bool.not(p), 1, 0)), 0) == v : Bool}:
   match p, q:
     case True{}, True{}:
       h

@@ -13,7 +13,7 @@ import ../../../gzip-frame/proof/gsd.bend as Gd
 import ../../../gzip-frame/proof/gsj.bend as Gj
 import ../../../gzip-frame/proof/gsr.bend as Gr
 import ../../../gzip-frame/proof/gsx.bend as Gx
-import ../../../gzip-frame/gzip.bend as Gz
+import ../../../gzip-frame/proof/gsz.bend as Gz
 import ../../../gzip-frame/proof/gch2.bend as H2
 import ../../../gzip-frame/proof/gs4.bend as R4
 import ../../../gzip-frame/proof/gs7.bend as R7
@@ -48,6 +48,7 @@ import ../../proof/accs.bend as As2
 import ../../proof/rest.bend as Rs
 import ../../proof/segm.bend as Sm
 import ../../../deflate/proof/wvb.bend as Wv
+import ../../../gzip-frame/head.bend as Gzh
 import ../../../byte-words/words.bend as Words
 import ../../proof/chstep.bend as Cs
 import ../../proof/chstep2.bend as Cs2
@@ -169,7 +170,7 @@ def HS.P(r: Array<U32> & U32, o: Array<U32>, +p: U32, +pos: U32, +nn: U32, +tota
 def HO.P(ok: Bool, a: Array<U32>, o: Array<U32>, +p: U32, +q: U32, +pos: U32, +nn: U32, +total: U32, +ef: Bool, at: Rr.At) -> {rpos(Rr.hd_ok(ok, a, o, p, q, pos, nn, total, ef, at)) == pos : U32}:
   match ok:
     case True{}:
-      HC.P(Gz.hcrc_at(a, p, q), o, p, q, pos, nn, total, ef, at)
+      HC.P(Gzh.hcrc_at(a, p, q), o, p, q, pos, nn, total, ef, at)
     case False{}:
       HS.P(Words.byte_at(a, (p + 3 : U32)), o, p, pos, nn, total, ef)
 
@@ -183,7 +184,7 @@ def HM.P(r: Array<U32> & Bool, o: Array<U32>, +p: U32, +pos: U32, +nn: U32, +tot
     case (a, ok):
       match ok:
         case True{}:
-          HF.P(Gz.gz_body_at(a, p, nn), o, p, pos, nn, total, ef, at)
+          HF.P(Gzh.gz_body_at(a, p, nn), o, p, pos, nn, total, ef, at)
         case False{}:
           {==}
 
@@ -194,7 +195,7 @@ def HA.P(end: Bool, room: Bool, a: Array<U32>, o: Array<U32>, +p: U32, +pos: U32
     case False{}:
       match room:
         case True{}:
-          HM.P(Gz.magic_at(a, p), o, p, pos, nn, total, ef, at)
+          HM.P(Gzh.magic_at(a, p), o, p, pos, nn, total, ef, at)
         case False{}:
           {==}
 
@@ -216,9 +217,9 @@ def SA.P(open: Bool, good: Bool, a: Array<U32>, o: Array<U32>, +q: U32, +flg: U3
     case True{}:
       {==}
 
-def SC.P(c: Gz.Hc, o: Array<U32>, +q: U32, +flg: U32, +hp: Rr.Hp, +pos: U32, +nn: U32, +total: U32, +ef: Bool) -> {rpos(Rr.sc_hc(c, o, q, hp, pos, nn, flg, total, ef)) == pos : U32}:
+def SC.P(c: Gzh.Hc, o: Array<U32>, +q: U32, +flg: U32, +hp: Rr.Hp, +pos: U32, +nn: U32, +total: U32, +ef: Bool) -> {rpos(Rr.sc_hc(c, o, q, hp, pos, nn, flg, total, ef)) == pos : U32}:
   match c:
-    case Gz.Hc{a, +crc, +bad}:
+    case Gzh.Hc{a, +crc, +bad}:
       SA.P(Rr.hs_open(hp), U32.is_eq(bad, 0), a, o, q, flg, hp, crc, bad, pos, nn, total, ef)
 
 def SE.P(hz: Rr.Hz, o: Array<U32>, +p0: U32, +h0: Rr.Hp, +crc: U32, +bad: U32, +flg: U32, +pos: U32, +nn: U32, +total: U32, +ef: Bool) -> {rpos(Rr.sc_end(hz, o, p0, h0, crc, bad, pos, nn, flg, total, ef)) == pos : U32}:
@@ -226,7 +227,7 @@ def SE.P(hz: Rr.Hz, o: Array<U32>, +p0: U32, +h0: Rr.Hp, +crc: U32, +bad: U32, +
     case Rr.Hz{a, +q, +h1, go}:
       +g0 = Rr.hc_got(flg, h0)
       +g1 = Rr.hc_got(flg, h1)
-      SC.P(Gz.hc_run(a, p0, ((q - p0 : U32) - (g1 - g0 : U32) : U32), g0, g1, crc, bad), o, q, flg, h1, pos, nn, total, ef)
+      SC.P(Gzh.hc_run(a, p0, ((q - p0 : U32) - (g1 - g0 : U32) : U32), g0, g1, crc, bad), o, q, flg, h1, pos, nn, total, ef)
 
 # the window's end is the bytes CRC'd (the invariant's from)
 def wp(zz: W.Wz) -> U32:

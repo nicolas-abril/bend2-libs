@@ -11,7 +11,7 @@ import ../../../crc32/crc32.bend as Crc32
 import ../../../deflate/deflate.bend as D
 import ../../../deflate/fast.bend as Fa
 import ../../../deflate/window.bend as W
-import ../../../gzip-frame/gzip.bend as Gz
+import ../../../gzip-frame/head.bend as Gzh
 import ../../../gzip-frame/reader.bend as Rr
 import ../../../gzip-frame/proof/gzwg.bend as Wg
 import ../../../proof-kit/nat.bend as Nt

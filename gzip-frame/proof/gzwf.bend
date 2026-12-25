@@ -10,7 +10,7 @@
 import Base
 import ../../deflate/SPEC.bend as Sp
 import ../SPEC.bend as G
-import ../gzip.bend as Gz
+import ../head.bend as Gzh
 import ./gch1.bend as H1
 import ./gch2.bend as H2
 import ./gch4.bend as Gh4
@@ -69,7 +69,7 @@ def MB.go(b: Bool, +t: List<&2, U32>, +hb: {Sp.is_bytes(t) == True{} : Bool}, +h
     case True{}:
       MB.t({True{} == False{} : Bool}, t, hb, hid, Nt.ueq(By.b4(By.byte0(Lk.at(t, 0n)), By.byte0(Lk.at(t, 1n)), Word.zero(8n), Word.zero(8n)), 35615, he))
 
-# A member's start as the decoder checks it (Gz.gz_head): ID1 ID2, CM 8,
+# A member's start as the decoder checks it (Gzh.gz_head): ID1 ID2, CM 8,
 # FLG's reserved bits clear. hd_cf: CM and FLG, when t has them (a shorter
 # t: True); hd_ok: both. Bytes t with hd_ok(t) False are SPEC.bend's Stray
 # (ids_ok False: IDH) or BadHeader's (BHH).
@@ -153,19 +153,19 @@ def HB.go(b: Bool, +t: List<&2, U32>, +hb: {Sp.is_bytes(t) == True{} : Bool}, +h
 
 # Exported: t at w, bytes that do not begin a member (hd_ok False: not ID1
 # ID2, or a bad CM or FLG), fail the decoder's check (magic_at)
-def MAGF(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +z: List<&2, U32>, +hL: {Nat.is_lt(Nat.add(Pk.lenn(z), 8n), Lk.Bd(d)) == True{} : Bool}, +W: List<&2, U32>, +w: U32, +hw: {U32.to_nat(w) == Pk.lenn(W) : Nat}, +t: List<&2, U32>, +hz: {z == BL.app(W, t) : List<&2, U32>}, +hb: {Sp.is_bytes(t) == True{} : Bool}, +hid: {hd_ok(t) == False{} : Bool}) -> {Gz.magic_at(H2.AZ(d, z), w) == (H2.AZ(d, z), False{}) : Array<U32> & Bool}:
+def MAGF(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +z: List<&2, U32>, +hL: {Nat.is_lt(Nat.add(Pk.lenn(z), 8n), Lk.Bd(d)) == True{} : Bool}, +W: List<&2, U32>, +w: U32, +hw: {U32.to_nat(w) == Pk.lenn(W) : Nat}, +t: List<&2, U32>, +hz: {z == BL.app(W, t) : List<&2, U32>}, +hb: {Sp.is_bytes(t) == True{} : Bool}, +hid: {hd_ok(t) == False{} : Bool}) -> {Gzh.magic_at(H2.AZ(d, z), w) == (H2.AZ(d, z), False{}) : Array<U32> & Bool}:
   +b0 = By.byte0(Lk.at(t, 0n))
   +b1 = By.byte0(Lk.at(t, 1n))
   +b2 = By.byte0(Lk.at(t, 2n))
   +b3 = By.byte0(Lk.at(t, 3n))
   +B4 = By.b4(b0, b1, b2, b3)
-  +e1 = Equal.cong(Array<U32> & U32, Array<U32> & Bool, r => Gz.gz_head(r), Words.le32_at(H2.AZ(d, z), w), (H2.AZ(d, z), B4), H2.LE(d, hd, h2, z, hL, W, t, hz, w, hw))
+  +e1 = Equal.cong(Array<U32> & U32, Array<U32> & Bool, r => Gzh.gz_head(r), Words.le32_at(H2.AZ(d, z), w), (H2.AZ(d, z), B4), H2.LE(d, hd, h2, z, hL, W, t, hz, w, hw))
   +ea = Equal.cong(U32, Array<U32> & Bool, u => (H2.AZ(d, z), Bool.and(U32.is_eq(u, 35615), Bool.and(U32.is_eq(U32.and(U32.shrn(B4, 16n), 255), 8), U32.is_lt(U32.and(U32.shrn(B4, 24n), 255), 32)))), U32.and(B4, 65535), By.b4(By.byte0(Lk.at(t, 0n)), By.byte0(Lk.at(t, 1n)), Word.zero(8n), Word.zero(8n)), H1.AND16(b0, b1, b2, b3))
   +eb = Equal.cong(U32, Array<U32> & Bool, u => (H2.AZ(d, z), Bool.and(U32.is_eq(By.b4(By.byte0(Lk.at(t, 0n)), By.byte0(Lk.at(t, 1n)), Word.zero(8n), Word.zero(8n)), 35615), Bool.and(U32.is_eq(u, 8), U32.is_lt(U32.and(U32.shrn(B4, 24n), 255), 32)))), U32.and(U32.shrn(B4, 16n), 255), By.b4(By.byte0(Lk.at(t, 2n)), Word.zero(8n), Word.zero(8n), Word.zero(8n)), By.get2(b0, b1, b2, b3))
   +ec = Equal.cong(U32, Array<U32> & Bool, u => (H2.AZ(d, z), Bool.and(U32.is_eq(By.b4(By.byte0(Lk.at(t, 0n)), By.byte0(Lk.at(t, 1n)), Word.zero(8n), Word.zero(8n)), 35615), Bool.and(U32.is_eq(By.b4(By.byte0(Lk.at(t, 2n)), Word.zero(8n), Word.zero(8n), Word.zero(8n)), 8), U32.is_lt(u, 32)))), U32.and(U32.shrn(B4, 24n), 255), By.b4(By.byte0(Lk.at(t, 3n)), Word.zero(8n), Word.zero(8n), Word.zero(8n)), By.get3(b0, b1, b2, b3))
   +ed = Equal.cong(Bool, Array<U32> & Bool, x => (H2.AZ(d, z), x), Bool.and(U32.is_eq(By.b4(By.byte0(Lk.at(t, 0n)), By.byte0(Lk.at(t, 1n)), Word.zero(8n), Word.zero(8n)), 35615), Bool.and(U32.is_eq(By.b4(By.byte0(Lk.at(t, 2n)), Word.zero(8n), Word.zero(8n), Word.zero(8n)), 8), U32.is_lt(By.b4(By.byte0(Lk.at(t, 3n)), Word.zero(8n), Word.zero(8n), Word.zero(8n)), 32))), False{}, HB.go(G.ids_ok(t), t, hb, hid, {==}))
-  Equal.trans(Array<U32> & Bool, Gz.magic_at(H2.AZ(d, z), w), Gz.gz_head((H2.AZ(d, z), B4)), (H2.AZ(d, z), False{}), e1,
-    Equal.trans(Array<U32> & Bool, Gz.gz_head((H2.AZ(d, z), B4)), (H2.AZ(d, z), Bool.and(U32.is_eq(By.b4(By.byte0(Lk.at(t, 0n)), By.byte0(Lk.at(t, 1n)), Word.zero(8n), Word.zero(8n)), 35615), Bool.and(U32.is_eq(U32.and(U32.shrn(B4, 16n), 255), 8), U32.is_lt(U32.and(U32.shrn(B4, 24n), 255), 32)))), (H2.AZ(d, z), False{}), ea,
+  Equal.trans(Array<U32> & Bool, Gzh.magic_at(H2.AZ(d, z), w), Gzh.gz_head((H2.AZ(d, z), B4)), (H2.AZ(d, z), False{}), e1,
+    Equal.trans(Array<U32> & Bool, Gzh.gz_head((H2.AZ(d, z), B4)), (H2.AZ(d, z), Bool.and(U32.is_eq(By.b4(By.byte0(Lk.at(t, 0n)), By.byte0(Lk.at(t, 1n)), Word.zero(8n), Word.zero(8n)), 35615), Bool.and(U32.is_eq(U32.and(U32.shrn(B4, 16n), 255), 8), U32.is_lt(U32.and(U32.shrn(B4, 24n), 255), 32)))), (H2.AZ(d, z), False{}), ea,
       Equal.trans(Array<U32> & Bool, (H2.AZ(d, z), Bool.and(U32.is_eq(By.b4(By.byte0(Lk.at(t, 0n)), By.byte0(Lk.at(t, 1n)), Word.zero(8n), Word.zero(8n)), 35615), Bool.and(U32.is_eq(U32.and(U32.shrn(B4, 16n), 255), 8), U32.is_lt(U32.and(U32.shrn(B4, 24n), 255), 32)))), (H2.AZ(d, z), Bool.and(U32.is_eq(By.b4(By.byte0(Lk.at(t, 0n)), By.byte0(Lk.at(t, 1n)), Word.zero(8n), Word.zero(8n)), 35615), Bool.and(U32.is_eq(By.b4(By.byte0(Lk.at(t, 2n)), Word.zero(8n), Word.zero(8n), Word.zero(8n)), 8), U32.is_lt(U32.and(U32.shrn(B4, 24n), 255), 32)))), (H2.AZ(d, z), False{}), eb,
         Equal.trans(Array<U32> & Bool, (H2.AZ(d, z), Bool.and(U32.is_eq(By.b4(By.byte0(Lk.at(t, 0n)), By.byte0(Lk.at(t, 1n)), Word.zero(8n), Word.zero(8n)), 35615), Bool.and(U32.is_eq(By.b4(By.byte0(Lk.at(t, 2n)), Word.zero(8n), Word.zero(8n), Word.zero(8n)), 8), U32.is_lt(U32.and(U32.shrn(B4, 24n), 255), 32)))), (H2.AZ(d, z), Bool.and(U32.is_eq(By.b4(By.byte0(Lk.at(t, 0n)), By.byte0(Lk.at(t, 1n)), Word.zero(8n), Word.zero(8n)), 35615), Bool.and(U32.is_eq(By.b4(By.byte0(Lk.at(t, 2n)), Word.zero(8n), Word.zero(8n), Word.zero(8n)), 8), U32.is_lt(By.b4(By.byte0(Lk.at(t, 3n)), Word.zero(8n), Word.zero(8n), Word.zero(8n)), 32)))), (H2.AZ(d, z), False{}), ec, ed))))
 
