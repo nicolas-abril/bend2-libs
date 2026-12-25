@@ -1232,8 +1232,10 @@ the views' into PROOF-PAR4.bend or PROOF-PAR5.bend).
     cs + look + 15 < Bd(d), 8(cs + cs + look) + 64 < 2^32, |z| + cs <
     2^32, 8|z| < 2^32, |z| < 2^v with 2 + v < 32 (v = 29 from the laws'
     hz), 4 + (cs + look) + ob < B, the chain's lim >= pl_lim(17) and CF.
-    Next: FROUNDS on VRH at p0 = 0 (base 0, stop 0) with FV from the
-    member's CH (n != 0 by NZV) for the first batch; for later batches the
+    lvq2.bend (root PROOF-PAR13): FB1, the first batch's k rounds on a
+    fresh chain (lfst's FO) by FROUNDS over VRH at p0 = 0 (base 0, stop 0)
+    and FVB (FV from the member's CH; the first view is not empty, NZV).
+    Next: connect FB1 to DC's first batch (BATCHK); for later batches the
     chain sits at the previous batch's last view in the input and the next
     batch's first view is that view + cs_old (lvb's facts for two views
     of different cs, then VRB), into lrd's ROUNDS3.
