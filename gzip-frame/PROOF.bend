@@ -48,6 +48,8 @@ import ./proof/gx6.bend as Gx6
 # soundness (S6, xgs 7): the header scanner backwards, across windows
 import ./proof/gx7.bend as Gx7
 import ./proof/gx8.bend as Gx8
+# soundness (S6, xgs 8): the header scanner's induction over input windows
+import ./proof/gx9.bend as Gx9
 
 # The gzip law: proof/gzl's GZIP.c (the law for bs from the law for a Data
 # copy c, up(c) == bs) given the per-batch list for c, gralha-deflate's

@@ -1670,6 +1670,31 @@ exit into HSF), q >= n via that scan, refills (MSOUND rec), zn, KVM/MTR +
 DNR glue, the Dr.drive induction, then source_sound / source_ends, and
 verified_sound from source_sound on decode_verified's run (gy3/gy4).
 
+The scan's induction over windows (xgs 8, gzip-frame/proof/gx9.bend from
+gen_gx9.py; checked). pt(F, r, k, g, ..): the drive of F steps after go's
+k steps from r ends RDone; PK keeps k behind a Sigma binder. WI: the
+window's facts (z's N bytes from I, n, inb, eof at z's end, gd1's MW
+room). SENT: a done point at hd_scan's state (FLG read at S) gives SE:
+the header's bytes Xh (z from S is Xh then z from I2 + Q, scanned from
+HFix{10} to HEnd with the CRC16 check passing), a window with sc_ok's
+room at Q, and a done point at the member's deflate data (AMem). SC is
+the induction on the drive's fuel; STEP is one step to NX (exit NE or
+the scan again NA, mode m: scanning, or waiting in HEnd for room): per
+window gx8's SCX on gx7's HZB split (SCZ, SCW); an open scan read the
+whole window and asks for input, refilled by gd0's FEQ (FDQ, FDS, WIF:
+the new window's facts); damage never ends done (NBD); a yield runs go
+again (YLD). XHM: SE's Xh, with the magic at S, is gx7's HM. Lessons: no
+forward references (defs are checked in file order; a later def is an
+error, or in a big file a stack overflow), so no mutual recursion; a
+lambda that calls its own def, passed as an argument, overflows
+term_higher: return data (NX) and recurse on it in one def instead of
+continuation passing; matches follow binder order; keep go's fuel behind
+a binder and prove drive steps over erased states (FDQ), then instantiate:
+known fuel on a concrete reader makes the checker run drive. Gate
+gzip-frame 132 s. Next: q >= n via SENT, refills (MSOUND rec), zn,
+KVM/MTR + DNR glue, the Dr.drive induction, source_sound / source_ends,
+verified_sound.
+
 ## Bounds (L8): why every fuel suffices
 
 - Blocks: a lazy level only checks a split once a block covers 10000 bytes
