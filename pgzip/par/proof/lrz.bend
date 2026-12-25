@@ -12,6 +12,7 @@ import Base
 import ../../../deflate/deflate.bend as D
 import ../../../deflate/proof/spec.bend as S
 import ../../../deflate/proof/reader.bend as Rd
+import ../../../deflate/proof/stream.bend as St
 import ../../../gzip-frame/reader.bend as Rr
 import ../../../gzip-frame/proof/gs4.bend as R4
 import ../../../proof-kit/array.bend as Arr
@@ -179,10 +180,13 @@ def EMPW(+w: Lcw2.Cw, +j: Bool, +d: Nat, +I: Nat, +N: Nat, +n: U32, +eof: Bool, 
 # The steps' answers
 # ------------------
 
-# Exported: what holds at the decoder's end: nothing stated yet (the end's
-# bytes and status are xpb 57's task 2)
+# Exported: what holds at the decoder's end: the reader is done (RDone),
+# the step's pieces l, and the bytes written after them (newest first) are
+# the output's, reversed (lfi2's LDI is its chain side)
 def FINI(xs: List<&1, C.Oc>, zz: Rn.Pz, st: Rr.Rs, +Wt: List<&2, U32>, +z: List<&2, U32>, +K: R4.Km, +out: List<&2, U32>, +e: Nat, +lim: U32, +e32: Nat) -> Data:
-  Unit
+  Sigma<&2, &2, {st == Rr.RDone{} : Rr.Rs}, _ =>
+  Sigma<&2, &2, List<&2, Lp.Od>, l => Sigma<&2, &2, {xs == List.reverse(&1, C.Oc, Lp.ocd(l)) : List<&1, C.Oc>}, _ =>
+  Sigma<&2, &2, List<&2, U32>, Wt2 => Sigma<&2, &2, Lr.OU(Lp.ocd(l), Wt2, Wt), _ => {Wt2 == St.onto(out, []) : List<&2, U32>}>>>>>
 
 # Exported: a step's bytes: the pieces l, the bytes Wt2 newest first after
 # them, the decoder after it; or the end

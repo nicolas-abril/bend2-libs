@@ -221,7 +221,8 @@ def PKG(ks: List<&2, U32>, +cs: U32, +p: U32, +e32: Nat, +h32e: {e32 == 32n : Na
 # the input, and pk = q + cs in the input (LA) or pk past it (LB)
 type LQ<-T: Lcr2.Vq, -size: U32, -look: U32, -cs: U32, -p4: U32> is Data:
   LA{q: U32, hT: {T == Lvq.vqv(size, look, cs, q) : Lcr2.Vq}, hq: {U32.is_lt(q, size) == True{} : Bool}, e4: {p4 == (q + cs : U32) : U32}, e2: {U32.to_nat((q + cs : U32)) == Nat.add(U32.to_nat(q), U32.to_nat(cs)) : Nat}, h4: {U32.is_lt(p4, size) == True{} : Bool}}
-  LB{q: U32, hT: {T == Lvq.vqv(size, look, cs, q) : Lcr2.Vq}, hq: {U32.is_lt(q, size) == True{} : Bool}, h4: {U32.is_lt(p4, size) == False{} : Bool}}
+  LB{q: U32, hT: {T == Lvq.vqv(size, look, cs, q) : Lcr2.Vq}, hq: {U32.is_lt(q, size) == True{} : Bool}, e2: {U32.to_nat((q + cs : U32)) == Nat.add(U32.to_nat(q), U32.to_nat(cs)) : Nat},
+     hl: {U32.is_lt((q + cs : U32), size) == False{} : Bool}, h4: {U32.is_lt(p4, size) == False{} : Bool}}
 
 # the last view
 def LVN.c(c: Bool, +size: U32, +look: U32, +cs: U32, +p: U32, +e32: Nat, +h32e: {e32 == 32n : Nat}, +hp: {U32.is_lt(p, size) == True{} : Bool},
@@ -231,7 +232,7 @@ def LVN.c(c: Bool, +size: U32, +look: U32, +cs: U32, +p: U32, +e32: Nat, +h32e: 
     case True{}:
       LA{p, {==}, hp, {==}, Lw2.NWK(cs, p, 0, [], e32, h32e, hw), hc}
     case False{}:
-      LB{p, {==}, hp, hc}
+      LB{p, {==}, hp, Lw2.NWK(cs, p, 0, [], e32, h32e, hw), hc, hc}
 
 # a batch whose next view is past the input ends past it
 def PKF(+t: List<&2, U32>, +size: U32, +cs: U32, +x: U32, +e32: Nat, +h32e: {e32 == 32n : Nat},
@@ -254,7 +255,7 @@ def LVC.c(c: Bool, +k: U32, +t: List<&2, U32>, +size: U32, +look: U32, +cs: U32,
     case True{}:
       rec(hc)
     case False{}:
-      LB{p, {==}, hp, PKF(t, size, cs, (p + cs : U32), e32, h32e, Lw2.HWT(cs, p, 0, Con{k, t}, e32, Lw2.NWK(cs, p, 0, Con{k, t}, e32, h32e, hw), hw), hc)}
+      LB{p, {==}, hp, Lw2.NWK(cs, p, 0, Con{k, t}, e32, h32e, hw), hc, PKF(t, size, cs, (p + cs : U32), e32, h32e, Lw2.HWT(cs, p, 0, Con{k, t}, e32, Lw2.NWK(cs, p, 0, Con{k, t}, e32, h32e, hw), hw), hc)}
 
 # Exported: where lvt's views from p (in the input) leave the chain, and the
 # next batch's start pk
@@ -318,19 +319,21 @@ def HC3XL(+cs0: U32, +cs: U32, +look: U32, +hl: {look == 130048 : U32}, +e32: Na
 
 # Exported: where the chain is between two batches: at run.bend's view q of
 # the last batch (its cs0) with the next batch's start p4 = q + cs0 in the
-# input (NA), or the next batch starts past the input (NB)
+# input (NA), or the next batch starts past the input (NB: the chain is then at
+# the input's last view q, q + cs0 past the input, no wrap)
 type NV<-T: Lcr2.Vq, -size: U32, -look: U32, -p4: U32> is Data:
   NA{q: U32, cs0: U32, cr0: Lw4.CR<cs0>, hT: {T == Lvq.vqv(size, look, cs0, q) : Lcr2.Vq}, hq: {U32.is_lt(q, size) == True{} : Bool}, e4: {p4 == (q + cs0 : U32) : U32},
      e2: {U32.to_nat((q + cs0 : U32)) == Nat.add(U32.to_nat(q), U32.to_nat(cs0)) : Nat}, h4: {U32.is_lt(p4, size) == True{} : Bool}}
-  NB{h4: {U32.is_lt(p4, size) == False{} : Bool}}
+  NB{q: U32, cs0: U32, cr0: Lw4.CR<cs0>, hT: {T == Lvq.vqv(size, look, cs0, q) : Lcr2.Vq}, hq: {U32.is_lt(q, size) == True{} : Bool},
+     e2: {U32.to_nat((q + cs0 : U32)) == Nat.add(U32.to_nat(q), U32.to_nat(cs0)) : Nat}, hl: {U32.is_lt((q + cs0 : U32), size) == False{} : Bool}, h4: {U32.is_lt(p4, size) == False{} : Bool}}
 
 # Exported: NV from LVT
 def NVQ(-T: Lcr2.Vq, +size: U32, +look: U32, +cs: U32, -p4: U32, +cr: Lw4.CR<cs>, +lq: LQ<T, size, look, cs, p4>) -> NV<T, size, look, p4>:
   match lq:
     case LA{+q, +hT, +hq, +e4, +e2, +h4}:
       NA{q, cs, cr, hT, hq, e4, e2, h4}
-    case LB{+q, +hT, +hq, +h4}:
-      NB{h4}
+    case LB{+q, +hT, +hq, +e2, +hl, +h4}:
+      NB{q, cs, cr, hT, hq, e2, hl, h4}
 
 # a Vq's fields
 def qI(+v: Lcr2.Vq) -> Nat:
@@ -425,7 +428,7 @@ def NXV(+k: U32, +t: List<&2, U32>, +z: List<&2, U32>, +spec: Bool, +size: U32, 
            Lw2.bvs(Con{k, t}, spec, size, look, cs, p4, 17n), Lvq.lvh(Con{k, t}, size, look, cs, p4),
            NXA1(k, t, z, spec, size, look, hl, cs, e, lim, Pc, vv, e32, h32e, ob, B, p4, q, cs0, cr0, hq, e4, e2, h4, cr, hsz, hz, hlk, hcB, cf, hv, hzv, hLL, hw)),
          NXA3(k, t, size, look, cs, p4, e32, h32e, cr, h4, hw)))
-    case NB{+h4}:
+    case NB{+q, +cs0, +cr0, +hT, +hq, +e2, +hl, +h4}:
       (Lcr2.Vq{I, N, eof, base, stop},
         (VRZ0(Con{k, t}, z, spec, size, look, cs, p4, 17n, e, lim, e32, h32e, ob, B, False{}, I, N, eof, base, stop, h4, hw),
-         NB{PKF(t, size, cs, p4, e32, h32e, hw, h4)}))
+         NB{q, cs0, cr0, Equal.trans(Lcr2.Vq, Lcr2.Vq{I, N, eof, base, stop}, T, Lvq.vqv(size, look, cs0, q), ev, hT), hq, e2, hl, PKF(t, size, cs, p4, e32, h32e, hw, h4)}))

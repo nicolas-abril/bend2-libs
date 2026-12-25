@@ -1366,6 +1366,25 @@ the views' into PROOF-PAR4.bend or PROOF-PAR5.bend).
     lrz2 + lbnd + lvq2 346 s; with ldrv + lbt2 + lrq too 492 s (gate: PAR22
     343-354 s, PAR23 364 s), so the walk
     (SPI with lbt2's SPP and lrq's SPQ over DQ) needs its facts split.
+    **xpb 59: the end's chain side (lfi, lfi2; root PROOF-PAR24).** lvn's
+    NB / LB now carry the view's q and cs0 with Tq == vqv(size, look,
+    cs0, q), q < size, q + cs0 not wrapping and q + cs0 >= size (so the
+    last view is eof with stop 2^32 - 1). lrz's FINI is stated: st ==
+    RDone, the step's pieces l (xs == reverse(ocd l)) and the bytes Wt2
+    written after them with OU(ocd l, Wt2, Wt) and Wt2 == onto(out). lfi
+    (gen_lfi.py, from gq8's SD cases): DA, a reader at RDone (KOk, eof)
+    has its window os at at_byte with |os| <= lim and os ++ G == onto(out)
+    (DNO). lfi2: PQL (a bit position (bp + base) 8 - bc with bp <= N, N +
+    base < 2^v, 2 + v < 32, not stk, is below the last word; 2^32 as
+    P2(1 + e31) with e31 == 31 so the checker never sees it closed), RGOX
+    (RGo with dn at that stop: DNA + AF.RM + PQL), LDI: run.bend's last at
+    a chain with CI, dn at the last view, nfc, not stk, K ok, eof: RDone
+    and GL (the window past em put out by lround's PUT, bytes written ==
+    onto(OUT)). Next: the end step from QD with size <= bp (NEXTNI's
+    True side): NV is NB (NA's h4 contradicts size <= p), Tq's stop and
+    eof, ENDZ / lce's END for dn and the view, the junk stripped (OUJ,
+    ljk's ORJ / RCAN / UNJ: OUT = rev Jall ++ out, Wb = Wt ++ Jall), and
+    QA..QC at the end ruled out (or shown to reach RDone) by GF.
 11. **`lrun`**: batches: the views tile the input, `next` moves on (each batch by
     K * cs >= 64 KiB), so `dec` ends. Uses: 10.
     **xpb 35 (lbt, lbt2; root PROOF-PAR5).** lbt: `nreg` (NR.lo 0 < n,
