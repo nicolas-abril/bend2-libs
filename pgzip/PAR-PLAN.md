@@ -1302,6 +1302,25 @@ the views' into PROOF-PAR4.bend or PROOF-PAR5.bend).
     Next: the run's batch sequence (start's dummy batch via RUN0, then FB1,
     then NXB per batch) over DQ, linking a batch's last read to the next
     start (p2 = p + nreg cs: not in lrq's XQ/TQ yet).
+    **xpb 56: the batch's end recorded; emptying; dummy batch (lrq, lemp,
+    lbnd; roots PROOF-PAR14, PAR18, PAR19).** lrq: `bnd(n, cs, p)` = p + n
+    cs (U32 steps); XQ and TQ carry the next batch's start p2 = bnd(nreg,
+    cs, p) (XB/TB's he; XN/XD/TD: p2 = 0), PWQ the reads left as
+    `bnd(1 + left, cs, p) == bnd(nreg, cs, q3)`, kept by ASKDQ/FED1Q/FED0Q.
+    lbnd: PKB `pk(ks, cs, p) == bnd(1 + |ks|, cs, p)` (with lvw2's KYL:
+    lvn's pk after a batch's keys is lrq's p2); DT0/DC0: the start's dummy
+    region decodes to one empty SNone view and run over it is the chain
+    unchanged (both by conversion, 5 s). lemp: EMP, CRI of a Cz whose
+    chain holds pieces l over Wb is CRI of the same Cz with none (w0) over
+    some W2 with OU(ocd(l), W2, Wb): what run.bend's outs leaves; VR moves
+    to the smaller bound obn(out, W2, Q) (VROB, OUL |Wb| <= |W2|, OBL).
+    Checker lessons: a match on a binder (j) after matching a later one
+    (cri) is refused, and a subfield (x of w) counts as w's position, so
+    match x, then j, then cri; a call can't be a match scrutinee (EMPF
+    takes the CIE/CJE result as a parameter). Next: the run invariant at
+    Pz over DQ (fresh / dummy via DC0 / FB1 / NXB with EMP after each
+    step, NV at Bt.p from NXV + PKB; rest Con via CHAIN3), in a root that
+    keeps lvn and lnb apart (the combining file imports both: measure).
 11. **`lrun`**: batches: the views tile the input, `next` moves on (each batch by
     K * cs >= 64 KiB), so `dec` ends. Uses: 10.
     **xpb 35 (lbt, lbt2; root PROOF-PAR5).** lbt: `nreg` (NR.lo 0 < n,
