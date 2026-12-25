@@ -1755,6 +1755,40 @@ conversion). Gates: deflate 91 s, gzip-frame 134 s. The frame's side (a
 twin of fwalk's FDV for the frame's drive) is still to do where MSOUND is
 applied.
 
+FOUND (xgs 11, task 0, design blocker, not a false lemma): the frame's
+twin of FDV cannot be written over today's far-walk types. The walk is
+clear (J.FAR entry: mem_new's CRC pair, RFull, GWin with the Gb
+generalized, dw_next, gs_next_l's slide/put/more = pt(F - 1, AMem state,
+n + 8), add_succ to one go step, st_mem, FRUN with PKSR; per SR case:
+bad phases by gxa MCPN, SFu recursion on drive fuel, SEd: mem_end at e =
+rpos - rcnt/8 (USUB; N < e by FARP/HK4/SUBQ, e < E), trailer (gx6 LA
+keeps AZ; ISIZE/CRC bad as RBadSize/RBadCrc), header at e + 8 /= n
+(gsk-style NEQ), magic (LA) bad or gz_body_at (gx6 CH, G1E, gx5 OW with B
+= S + 2 + 2^16; bounds from a hypothesis E + 2^17 < 2^32) then hcrc_at
+bad or gxa QFAR). The blocker is SR's SDead: its out is erased
+(`SDead{-br, -out, +pos, he}`), and the frame's next step mem_new runs
+Crc32.fast(out, from, pos - from, crc), a pair that only reduces once
+matched; the stock checker rejects matching an erased scrutinee outside
+a dead region ("a live scrutinee (a - scrutinee matches only in a dead
+region)") and a rewrite's evidence must be live, so neither eta nor a
+pair lemma can be applied to the erased out (both tested on the
+cluster). FDV never needed it (wdrive's dw_after on a bad result drops
+out). The out is erased all the way down the far walk's bad results:
+Fh.SDead, Fr.FBad / Ffl.FBad (ffr, ffl), Ffl.SB (SLOW's -out0), Ffs.SBad
+(D.bad(br, out0, ..) with out0 an erased index), sh1 SBad, sh4 TBad.
+Routes (all proof-only): (a) give every bad result constructor of the far
+walk its output array relevantly (generators gen_ffs/gen_ffl/gen_ffr/
+gen_sh1/gen_sh4/gen_fwalk, fhd by hand, and their matches in s5hu/s5hum/
+s5hd/s5hdm/sf5/sf5c via gen_s5j/gen_s5m/gen_sf5): each producer must hand
+over the array it got rather than consume it into the erased index;
+(b) state J.FAR's Kx contract on the deflate side so the deflate far walk
+does the whole recursion against an abstract frame continuation whose
+bad-phase refutation is a hypothesis over a relevant array (still needs
+(a) to apply it at SDead); (c) model the output window as toArr(packr(e,
+os)) with os copyable through the far walk (as gsa does forward), so the
+frame can rebuild the array. (a) is the smallest; nothing of the frame
+walk was committed.
+
 ## Bounds (L8): why every fuel suffices
 
 - Blocks: a lazy level only checks a split once a block covers 10000 bytes
