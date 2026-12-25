@@ -1321,6 +1321,29 @@ the views' into PROOF-PAR4.bend or PROOF-PAR5.bend).
     Pz over DQ (fresh / dummy via DC0 / FB1 / NXB with EMP after each
     step, NV at Bt.p from NXV + PKB; rest Con via CHAIN3), in a root that
     keeps lvn and lnb apart (the combining file imports both: measure).
+    **xpb 57: the run invariant, a step inside a batch (lrz, lrz2; roots
+    PROOF-PAR20, PAR21).** lrz: PZI / PWI / SPI / NXI, the invariant at
+    run.bend's Pz, Pw, Sp, Nx along a drive: GF (look, size = |z|, 0 <
+    size) and RQ: QA (the start), QB (the dummy region's batch next, xs =
+    dec(t0)), QC (first batch next, XBF xs at p..p2, TBF t at p2..p3), QD
+    (the chain running: lcr2's CRI at junk Jall over Wt ++ Jall, rest =
+    rst(son, stop, vsxs(vds)), NV at p, XBF, TBF; the view depth d free:
+    RD does not record it). Proved: STEPD, next at rest Con (EQRUN: run =
+    chain; lrd's CHAIN3; NRM folds the junk), then MOREW/MOREX: outs
+    (lemp's EMP as EMPW, OUJ: pieces over Wt ++ J are pieces over Wt) and
+    the Nx at QD again; TB3: a batch's last read gives TBF for the new
+    tree (lrq's PWQ); DECB: TBF t gives XBF for dec(t). FINI (the end's
+    facts) is still Unit. lrz2: NXBd = lnb's NXB at any depth d, ENDZ (CRI
+    with rest [] is CRI at son False, vds []). Costs: PAR20 340 s (lrz's
+    closure: lrq, lvn, lemp, lrd), so the batch-end file must not import
+    lrz with lnb/lvq2/lfst: pass functions (as NXB does). Measured: one
+    file over lnb + lvn + lrq + lvq2 + lfst + lemp + ld0 + lbnd: 341 s.
+    Next: the batch end (rest Nil): turn0 -> go -> asked (nreg >= 1) ->
+    PWI; at the last read run_b: ENDZ, NXV (NV at p, kys = Con by KYL,
+    pk = p2 by PKB + XBF.he), B re-chosen (obn grows with out: VR at RE
+    holds at any B), NXBd, EMPW; QA -> QB (RUN0), QB -> QC (DC0, DECB), QC
+    -> QD (FB1, FD case only: first batch views nonempty); last's status
+    (NB strengthened in lvn, dn) for FINI; the walk over DQ.
 11. **`lrun`**: batches: the views tile the input, `next` moves on (each batch by
     K * cs >= 64 KiB), so `dec` ends. Uses: 10.
     **xpb 35 (lbt, lbt2; root PROOF-PAR5).** lbt: `nreg` (NR.lo 0 < n,
