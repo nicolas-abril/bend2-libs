@@ -1216,6 +1216,27 @@ the views' into PROOF-PAR4.bend or PROOF-PAR5.bend).
     batch, lrd's ROUNDS3 after; oc_bytes vs OUP / STRIP), the VR builder
     over a batch's views (lvw2 VCB + lvb + HY per view), and the measure
     (lbt's mu, reads left, rounds) for par_ends.
+    **xpb 52: the VR builder (lvq.bend, root PROOF-PAR12).** run.bend's
+    views as lcr2's VR: VRW builds one view p2 in the input after a view
+    (I, N, eof, base, stop) from the step's facts (hs ... he, hP1, hS2:
+    the caller's) and the view's own (HYE: HY from lgr's EV + lround's CF;
+    HTV: vvs >= 8 p2, the 2^32 - 1 case by MXL over u64's A32; NZV, HEV,
+    HBV, HBW; VXB.c: VX when the key is in the view); what its spec_go
+    gives comes from lvk's SPGV through KD (Data: SNone of its view, or
+    SGot at 8 inb + k with ok), since a VR-valued def cannot match SPGV's
+    runtime pair itself. VRB walks a batch after a view p in the input
+    (VRB1.c: VRW with lvb's facts, or RZ and VRZ past the input), VRH
+    from the batch's first view p0 at the head (Sx = 0: the view before
+    is p0 itself, base p0, stop 8 p0; HR0, EOK0, HS0). The batch facts
+    are hypotheses: cs > 0, cs + look no wrap, look >= 1027, d < 29,
+    cs + look + 15 < Bd(d), 8(cs + cs + look) + 64 < 2^32, |z| + cs <
+    2^32, 8|z| < 2^32, |z| < 2^v with 2 + v < 32 (v = 29 from the laws'
+    hz), 4 + (cs + look) + ob < B, the chain's lim >= pl_lim(17) and CF.
+    Next: FROUNDS on VRH at p0 = 0 (base 0, stop 0) with FV from the
+    member's CH (n != 0 by NZV) for the first batch; for later batches the
+    chain sits at the previous batch's last view in the input and the next
+    batch's first view is that view + cs_old (lvb's facts for two views
+    of different cs, then VRB), into lrd's ROUNDS3.
 11. **`lrun`**: batches: the views tile the input, `next` moves on (each batch by
     K * cs >= 64 KiB), so `dec` ends. Uses: 10.
     **xpb 35 (lbt, lbt2; root PROOF-PAR5).** lbt: `nreg` (NR.lo 0 < n,
