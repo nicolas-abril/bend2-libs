@@ -1816,6 +1816,24 @@ put the reader at e + 8 > N, where the header's magic fails or its body
 starts at q >= N (gx6 CH, gx5 OW) and QFAR applies. Gates: deflate 90 s,
 gzip-frame 123 s.
 
+The frame's side of a member's runs (xgs 13, gzip-frame/proof/gxc.bend,
+gen_gxc.py): MSOUND's Kx is the source's done point after mem_new at the
+run's result (gx9's pt, as gxb's FJ refuses the far full window for it),
+and zn is zend: the member's end as the source finds it (stz: the steps
+after a run's result, nxz/nxk: go's first step the next run, on the drive's
+fuel; Wd.end_at at the input byte the source has). NXS steps the done point
+and zend together across one stop (NXF: full window, GO.F, get_bytes, ask,
+slide; NXI: short input, GO.I, compact_in, take_in, GFill, fed; both
+rewrite go's fuel n + 8 to 1 + (n + 7) with add_succ): damage (XB), the
+member's end (XE) or the next run's result (XQ). KVP: the done point at a
+run's result gives MSOUND's test there with zn = zend (end_at = end_at by
+Wu.EQ). A first attempt with the end test inside Kx (a ptz verdict) could
+not give J.FAR: the far window's out array is needed twice (FJ and the
+continuation), so the end lives in zn instead. Next: the rec (a stop's
+state as Ws.wz: gd7's DRF / gsg's GW for KF, gd5's DRM.b / gsf's FEED.n for
+KI; JW and HL(os, L2, mb', osf') for the next run, osf' = |os| at its start;
+RTS transported back as s5j's DAFI.k does).
+
 The run's start length (xgs 13, gen_s5m.py, proof-only): the member
 twin's history bound is J.HL(os, L, mb, osf), with a third fact osf <= |os|,
 and every member-twin def takes +osf: Nat after +mb (MSOUND too). The
