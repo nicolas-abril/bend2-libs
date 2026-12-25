@@ -52,6 +52,8 @@ import ./proof/gx8.bend as Gx8
 import ./proof/gx9.bend as Gx9
 # soundness (S6, xgs 9): a member's data from the input's end on is damage
 import ./proof/gxa.bend as Gxa
+# soundness (S6, xgs 12): J.FAR for the frame (a far reader's full window never leads to done)
+import ./proof/gxb.bend as Gxb
 
 # The gzip law: proof/gzl's GZIP.c (the law for bs from the law for a Data
 # copy c, up(c) == bs) given the per-batch list for c, gralha-deflate's

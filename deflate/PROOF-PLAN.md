@@ -1800,6 +1800,22 @@ caller has live; fwalk FOE / FOC), so sh1, sh4 and the s5* matches are
 unchanged (their uses of out are erased). Gates: deflate 92 s,
 gzip-frame 127 s.
 
+J.FAR's frame side, done (xgs 12 task 0): gzip-frame/proof/gxb.bend
+(gen_gxb.py) proves FJ: J.FAR(d, rev_onto(zw, []), n, E, Q, eof, Kx) for
+the frame's Kx = y => Gx9.pt(F, mem_new(y, crc, cnt, total, from, eof,
+seen), kg, ..), any fuels and drive state, given FRUN's hypotheses and
+E + 2^17 < 2^32 (hEU). The refutation is stated as "== False" all the way
+down (gxa's MCPN / RUNB / QFAR rewritten so: the "== True -> T" form
+needed the Bool computed, which spends the output array the walk needs).
+The walk (MW, on the drive's fuel): a full window's bytes taken and the
+window slid (FW1-FW3, by conversion), go's yield, or a run of slices on the
+far reader (FRUN) whose SR is damage (MCPN, MCI), a full window again
+(recursion), or the member's end: the trailer at e = rpos - rcnt / 8, with
+N < e < E (FARP, HK4, PE), whose ISIZE / CRC32 checks fail (NBS, NBC) or
+put the reader at e + 8 > N, where the header's magic fails or its body
+starts at q >= N (gx6 CH, gx5 OW) and QFAR applies. Gates: deflate 90 s,
+gzip-frame 123 s.
+
 ## Bounds (L8): why every fuel suffices
 
 - Blocks: a lazy level only checks a split once a block covers 10000 bytes
