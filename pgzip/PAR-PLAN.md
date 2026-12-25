@@ -1239,6 +1239,27 @@ the views' into PROOF-PAR4.bend or PROOF-PAR5.bend).
     chain sits at the previous batch's last view in the input and the next
     batch's first view is that view + cs_old (lvb's facts for two views
     of different cs, then VRB), into lrd's ROUNDS3.
+    **xpb 53: the batches a drive reads (lrq.bend, root PROOF-PAR14).**
+    Dv.slice at want's (p, n) is lvw1's vwa(z, p, n, 17) (SLV; n = 0 reads
+    from 0, SL0), so a batch's reads build lvw3's rtq over bps(nreg, cs,
+    p3) (PWQ: got onto the reads to come), and at its last read run_b's tree
+    is TQ's TB and the batch decoded before is BATCHK's vsxs(bvs(kys(nreg,
+    ..))) (DEC, XQ's XB). The start's record: no batch (XN) and a dummy
+    region (TD) whose decode the chain gets first (XD; kept behind a
+    variable, never evaluated). NEXTQ / FEDQ / STARTQ keep the facts
+    (PZQ / PWQ / SPQ) over every step and read; QWALK / QSTART: a Dv.Drive
+    with them at every node (DQ, beside ldrv's DC). Checker lessons:
+    `+x = ...` lets need a Data type (List<C.Rt>, C.Rg: inline them);
+    an untyped `+h = (%e : ..; ..)` let ending in a closed Bd(17n) bound
+    overflowed the stack (inlined: checks). **Gap for later batches**
+    (task 2): lrd's RO3 / lcr2's RRX / lhv's ROUNDHT give "some cz2 with
+    CRI" after a batch's rounds but do not say which view the chain sits
+    on (at the batch's end vds = [], VR is RE, HY does not pin stop), so
+    VRW's step facts for the next batch (stop = 8 p_next, ...) cannot be
+    derived; they need RRX / RO3 (gen_lcr2 / gen_lhf / gen_lhv / lrd) to
+    carry the chain's view (I, N, eof, base, stop) out, a proof-only
+    change. Next: the dummy batch's chain call (no output, chain
+    unchanged), FB1 at the first real batch over DQ, then the gap.
 11. **`lrun`**: batches: the views tile the input, `next` moves on (each batch by
     K * cs >= 64 KiB), so `dec` ends. Uses: 10.
     **xpb 35 (lbt, lbt2; root PROOF-PAR5).** lbt: `nreg` (NR.lo 0 < n,
