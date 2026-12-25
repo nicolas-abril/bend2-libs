@@ -1201,6 +1201,21 @@ the views' into PROOF-PAR4.bend or PROOF-PAR5.bend).
     any hd. (e) lplace's P2LE / IX0W (Eb.ix0 at e < 32), SH3 / ADV2 / ADV8
     / STOPQ / HY / .. at `2 + v < 32` (lhq's ARG): N + base < 2^29, the
     draft laws' hz; no law change.
+    **xpb 51: NEXT / FED proved; the Drive walk over par/drive.bend.**
+    The owner approved run.bend's `fuel_of` as `Nat.add(8n,
+    Nat.mul(U32.to_nat(cf_size(cf)), 65538n))` (same value; compiled
+    pgunzip agrees with gzip -dc before and after, same speed). With it
+    xpb 35's NEXT / FED0 / FED2 / FED check on the stock checker as written
+    (lbt2). par/drive.bend is the approved draft (xpb34-drive, verbatim);
+    ldrv now walks a Dv.Drive directly (no DO instances): FEDA is FED at
+    the view the drive reads (w matched so want / ask reduce), RDX / STX
+    turn IV by FEDA / NEXT, DWALK: Drive + IX -> DC, DSTART from Dv.begin
+    (NEXT over START at P = P2 = P3 = 0), given FED's hW (4 S + 3 C < 2^32
+    + 1, S = |z|). Left for par_complete / par_ends: BATCHK (xs per lvw3)
+    and the chain-level CRI / bytes along DC (lfst's FROUNDS for the first
+    batch, lrd's ROUNDS3 after; oc_bytes vs OUP / STRIP), the VR builder
+    over a batch's views (lvw2 VCB + lvb + HY per view), and the measure
+    (lbt's mu, reads left, rounds) for par_ends.
 11. **`lrun`**: batches: the views tile the input, `next` moves on (each batch by
     K * cs >= 64 KiB), so `dec` ends. Uses: 10.
     **xpb 35 (lbt, lbt2; root PROOF-PAR5).** lbt: `nreg` (NR.lo 0 < n,
