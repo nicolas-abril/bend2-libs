@@ -45,6 +45,9 @@ import ./proof/gx4.bend as Gx4
 import ./proof/gx5.bend as Gx5
 # soundness (S6, xgs 6): the header's fast path backwards, part 2 (HDB, HDC)
 import ./proof/gx6.bend as Gx6
+# soundness (S6, xgs 7): the header scanner backwards, across windows
+import ./proof/gx7.bend as Gx7
+import ./proof/gx8.bend as Gx8
 
 # The gzip law: proof/gzl's GZIP.c (the law for bs from the law for a Data
 # copy c, up(c) == bs) given the per-batch list for c, gralha-deflate's

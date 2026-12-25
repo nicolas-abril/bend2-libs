@@ -1648,6 +1648,28 @@ relevant param errors). Gate gzip-frame 99 s. Next: the scanner path
 (AScan/hs_loop), q >= n, refills (MSOUND rec), zn, KVM/MTR + DNR glue,
 the Dr.drive induction, then source_sound / source_ends.
 
+Header scanner backwards (xgs 7, gzip-frame/proof/gx7.bend from
+gen_gx7.py, gx8.bend hand-written; checked). gx7: HZB splits the scan of
+a window's bytes Y (hzq) into the bytes X it read (ZE: all of Y; ZC: X
+then R, with the scan closed after X); SCE: st_scan from p is sc_at for
+X (phase hkh, CRC/check hcs). HKB: bytes the scan went through from
+HFix{10} to HEnd are the fixed ten, FEXTRA (extra_ok), FNAME/FCOMMENT
+(zstr_ok) and the CRC16's two bytes (C2); HSF: with the magic and the
+check passing, they are SPEC.bend's header ++ c16 with hcrc_ok (Hw.HWV)
+and is_bytes. gx8, in gsj/gsq's window model (window = z's N bytes from
+I, reader at P, header from S, Xs read before): SCX: st_scan is sc_at for
+Xs ++ X; SXR/SXD: z from S is Xs ++ X then z from I + P + |X|; SXG: the
+scan went on through Xs ++ X; SXL/SXQ: its end P + |X| <= N; SXN: a scan
+that read all the window ends at N. Refills keep the invariant (gd0 FEQ
+keeps the absolute byte). Lessons: a match must come before any `+` let
+in its scope; a match can't scrutinize a call (helper def taking it as a
+param); lets of a Sigma/Rd/Array type must be `-`; constructor and list
+literals in lets need a type (`+F : Rr.Hp = ...`). Next: the scan's
+induction over windows (hd_scan entry, SCX per window, FEQ refill, sc_ok
+exit into HSF), q >= n via that scan, refills (MSOUND rec), zn, KVM/MTR +
+DNR glue, the Dr.drive induction, then source_sound / source_ends, and
+verified_sound from source_sound on decode_verified's run (gy3/gy4).
+
 ## Bounds (L8): why every fuel suffices
 
 - Blocks: a lazy level only checks a split once a block covers 10000 bytes
