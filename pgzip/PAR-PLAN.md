@@ -1260,6 +1260,26 @@ the views' into PROOF-PAR4.bend or PROOF-PAR5.bend).
     carry the chain's view (I, N, eof, base, stop) out, a proof-only
     change. Next: the dummy batch's chain call (no output, chain
     unchanged), FB1 at the first real batch over DQ, then the gap.
+    **xpb 54: the gap closed (lcr2's Tq; lce, ld0, root PROOF-PAR15).**
+    lcr2's VR has one more index, `Tq: Vq` (Vq{I, N, eof, base, stop}):
+    the view the chain is at once every view of vds is gone; RE carries
+    `Vq{I, N, eof, base, stop} == Tq`, RZ/RN/RG pass it to the rest. CRI,
+    RRX, RR, RO3, FO, HRT, RRJ, LV take Tq after B (generators gen_lcr2,
+    gen_lhf, gen_lhu, gen_lhv, gen_lfst; ljk, lvr by hand); hits need no
+    work, Tq rides along VR. lvq sets it: VRZ Tq = the view before; VRB
+    `lvt(ks, p)` (vqv: run.bend's view at p as lcr2's Vq; the last view
+    of the batch in the input, vqp on `p + cs < size`), VRH `lvh(ks, p0)`;
+    FB1's FO is at `lvh(ks, 0)`. lce END: a state with CRI and rest
+    `rst(son, stop, vsxs(vds)) = []` is at Tq (son = False, vds = [], VR
+    = RE), so after a batch's ROUNDS3 that empties it the chain sits on
+    lvt / lvh's view. ld0: CH0 / RUN0, the chain through no regions (the
+    start's batch) is the chain unchanged. Checker lesson: VR types whose
+    Tq differs only by unfolding (lvt(Con{k, t}, p) against VRB1.c's
+    vqp(..)) overflowed the stack when compared inside the VR; an explicit
+    `%Equal.sym(Lcr2.Vq, goal, inner, {==}) : VR<.., _>;` cast checks.
+    Next: lvt / lvh's value at the next batch's start (stop = 8 p_next when
+    the last view is not the input's last; else every view is RZ), FB1
+    over DQ, later batches.
 11. **`lrun`**: batches: the views tile the input, `next` moves on (each batch by
     K * cs >= 64 KiB), so `dec` ends. Uses: 10.
     **xpb 35 (lbt, lbt2; root PROOF-PAR5).** lbt: `nreg` (NR.lo 0 < n,
