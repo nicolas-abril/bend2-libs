@@ -185,6 +185,14 @@ def Laws.complete_large(z, out, tail, v, okz, ok):
 def Laws.window_complete(z, out, tail, v, hz, ho, ss, big, d, cin, inp, P, hp, fuel, hf):
   Wt3.WC(z, out, tail, v, hz, ho, ss, big, d, cin, inp, P, hp, fuel, hf)
 
+# window_sound: s5top's window_sound.sz1. The drive's first state is
+# completeness's snapshot with the input modes' facts (SOUND.m); each slice
+# of a run that ends done steps back to the model (s5dr's DRV), so the run
+# read a stream (s5rest's START). |z| < 2^63 and d < 29 give the far walk's
+# size fact |z| + 2^17 < 2^64 (fsize's SZ1).
+def Laws.window_sound(z, isb, hz, ss, d, cin, inp, fuel, wins, at, hv):
+  S5top.window_sound.sz1(z, isb, hz, ss, d, cin, inp, fuel, wins, at, hv)
+
 # The specification's checks against the RFC: each is a computation
 def Laws.spec_rfc_example():
   {==}

@@ -177,6 +177,27 @@ law window_complete:
   for hf: {Nat.is_le(Nat.add(Nat.mul(4n, Pk.lenn(z)), P), fuel) == True{} : Bool}
   {Wd.ok(out, Nat.sub(Pk.lenn(z), Pk.lenn(tail)), Wd.run(fuel, z, ss, d, cin)) == True{} : Bool}
 
+# ... and sound: what the decoder through a sliding window (window.bend, as
+# tar x and gzip-frame's reader run it, with fast.bend's loop) reads to the
+# end is a stream SPEC.bend accepts: for any bytes z (below 2^63), any drop
+# requests, any input windows it takes (Wd.inputs_ok) and any fuel, a drive
+# that says the stream ended (done) ended a stream SPEC.bend accepts,
+# decoding to some out followed by some tail. window_complete then says the
+# windows it showed are out's and it stopped where tail starts.
+law window_sound:
+  for z: List<&2, U32>
+  for isb: {S.is_bytes(z) == True{} : Bool}
+  for hz: {Nat.is_lt(Pk.lenn(z), U64.up(63n, 1n)) == True{} : Bool}
+  for ss: List<&2, U32>
+  for d: Nat
+  for cin: U32
+  for inp: {Wd.inputs_ok(z, d, cin) == True{} : Bool}
+  for fuel: Nat
+  for wins: List<&2, Wd.Wv>
+  for at: U64.U64
+  for hv: {Wd.run(fuel, z, ss, d, cin) == Wd.Dv{wins, True{}, at} : Wd.Dv}
+  Sigma<&2, &2, List<&2, U32>, out => Sigma<&2, &2, List<&2, U32>, tail => S.Inflate<z, out, tail>>>
+
 # The decoder reads DEFLATE: on bytes z that begin with any stream SPEC.bend
 # accepts, decoding to out (at most 16 MiB), followed by any tail, inflate
 # given out's length (gzip's ISIZE) gives out. (inflate has no error

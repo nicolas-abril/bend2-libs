@@ -661,11 +661,13 @@ to the generic defs and passes 16n in wdi, wfill, wtop, wdv); wdv/wtop*
 use xb = 16 (window_complete unchanged), the gzip reader xb = 8 (the
 trailer follows the stream).
 
-## Soundness (window_sound; S2-S5, in progress)
+## Soundness (window_sound; S2-S5, done)
 
-Law (to land in LAWS.bend only once proved): xsd 1's window_sound draft
-(tmp/xsd1/laws.md 1.1) with the input bound |z| < 2^53: whenever Wd.run
-reports done, Sigma out. Sigma tail. S.Inflate<z, out, tail>. Method:
+Law (in LAWS.bend since xlw 1, proved by s5top's window_sound.sz1): xsd
+1's window_sound draft (tmp/xsd1/laws.md 1.2) with the input bound |z| <
+2^63 (the owner's choice, 2026-12-25; |z| < 2^64 is false, see xsd 22
+below): whenever Wd.run reports done, Sigma out. Sigma tail.
+S.Inflate<z, out, tail>. Method:
 inversion, level by level, onto the completeness model (decoder done =>
 model stream => cr7's infl).
 
@@ -1068,6 +1070,16 @@ Bd(d) and P2(2 + d), or up(63, 1) and double(up(62, 1)), inside an
 is_lt against up(62, 1) overflows the stack (the comparison is
 evaluated); state the equation alone as a {==} lemma (BDP, UPS) and
 rewrite with it.
+
+xlw 1 (2026-12-25): window_sound added to LAWS.bend (after
+window_complete) with the owner-approved sz1 bound, hz: |z| < U64.up(63n,
+1n), binders as window_sound.sz1's (z, isb, hz, ss, d, cin, inp, fuel,
+wins, at, hv); PROOF.bend's Laws.window_sound is S5top.window_sound.sz1.
+window_sound.sz2 stays in s5top as an unused alternative. Gates (stock,
+FULL, no TRUST): deflate 96 s, tool PROOF 447 s, 430 s after rebasing on 4a0fed2 (the only importer of
+deflate/LAWS.bend besides deflate/PROOF.bend: tar-demo proof/cg1, cg2).
+Mutant: the law's bound 2^64 (proof unchanged) -> deflate PROOF rejected
+(stack overflow in PROOF.bend's own defs, also with TRUST=1).
 
 xsd 28: S5 done, window_sound proved (proof-only route: no program
 change; k = 2^17 is only zv's padding). gen_s5j.py hu writes s5hu.bend:
