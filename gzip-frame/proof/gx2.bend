@@ -1,13 +1,12 @@
 # gzip-frame soundness, a member's glue to deflate's member soundness
 # (PROOF-PLAN S6, xgs 3; deflate/proof/s5mtop.bend's MSOUND):
 # - KVM: the continuation MSOUND tests a run's result with (s5jm's kv:
-#   the stream's end exactly at zn, a full output window not far past the
-#   input's end, the input short before its end, then the caller's Kx) is
-#   what the frame's own step after the run (reader.bend's mem_ph, as
-#   mem_new calls it: gsm's MN) needs to stay live, given the two facts the
-#   frame shows from its later steps (kside: at the stream's end zn is
-#   where the trailer starts; a full window at eof has the reader within 4
-#   bytes of the window's end) and Kx;
+#   the stream's end exactly at zn, a full output window, the input short
+#   before its end, then the caller's Kx) is what the frame's own step
+#   after the run (reader.bend's mem_ph, as mem_new calls it: gsm's MN)
+#   needs to stay live, given the fact the frame shows from its later steps
+#   (kside: at the stream's end zn is where the trailer starts) and Kx (a
+#   far full window at eof is MSOUND's hfw, xgs 10);
 # - MTR: the trailer the reader passed (gx1's TRI: le32 of its CRC register
 #   and count) is SPEC.bend's trailer of o when the register and the count
 #   are o's (Member's ht).
@@ -54,8 +53,7 @@ def rst(r: Rr.Rd) -> Rr.Rs:
       st
 
 # what the frame shows of a run's result from its later steps: at the
-# stream's end, the end is zn; a full window at eof, the reader at most 4
-# bytes past the window's end
+# stream's end, the end is zn
 def kside(y: W.Wz, +inb: U64.U64, +eof: Bool, +zn: U64.U64) -> Bool:
   match y:
     case W.Wz{br, out, pos, ph, last}:
@@ -64,8 +62,6 @@ def kside(y: W.Wz, +inb: U64.U64, +eof: Bool, +zn: U64.U64) -> Bool:
           match ph:
             case W.PEnd{}:
               U64.eq(Wd.end_at(U32.is_lt(bp, (bc >> 3n : U32)), inb, bp, (bc >> 3n : U32)), zn)
-            case W.PFull{q}:
-              Bool.not(Bool.and(eof, U32.is_lt((n + 4 : U32), bp)))
             case _:
               True{}
 
@@ -89,7 +85,7 @@ def KVM(-Kx: W.Wz -> Bool, a: Array<U32>, +bp: U32, +n: U32, +buf: U32, +bc: U32
     case W.PEnd{}, False{}:
       BAD({J.kv(Kx, W.Wz{D.Br{a, bp, n, buf, bc}, out, pos, W.PEnd{}, False{}}, inb, eof, zn) == True{} : Bool}, hl)
     case W.PFull{q}, l:
-      ANDE(Bool.not(Bool.and(eof, U32.is_lt((n + 4 : U32), bp))), Kx(W.Wz{D.Br{a, bp, n, buf, bc}, out, pos, W.PFull{q}, l}), hs, hk)
+      hk
     case W.PIn{q}, l:
       match eof:
         case True{}:

@@ -1739,6 +1739,22 @@ damage or a far header, gxa's QFAR shape), SIn at eof is damage (rin),
 the rest are damage; so Dr.drive never ends done, any fuel. Then KVM's
 kside needs only the PEnd fact (zn := the member's final end_at, task 4).
 
+hfar, done (xgs 10, task 0; gen_s5m.py, proof-only). s5jm's kfull is the
+caller's Kx alone (no far guard); J.FAR(d, rs, n, E, Q, eof, Kx) is the
+caller's refutation of a far full window: for any K below 8 (E - |rs| -
+4), any reader r with SFu's facts (rinv, view at most K bits and at least
+33) and any phase p with PK<Q, p>, Bool.and(eof, Kx(W.Wz{Hb.BR(d, rs, n,
+r), out, pos, W.PFull{p}, last})) == False (trivial before eof). far_tx
+threads it as hfw next to rec (every def with ih takes it after rec, ih's
+type after its rec, RUNF last with its ih lambda binding hfw2), FARDW and
+FKV take it, and FKV's SFu case is hfw itself. MSOUND (s5mtop, from
+RUNF's parameters) takes hfw: J.FAR(d, Wp.win(z, I, N), n, Nat.add(N,
+k), Q, eof, Kx). gx2's kside lost its PFull case (KVM's PFull is hk).
+Mutant: FKV's SFu by {==} instead of hfw -> rejected (stack overflow in
+conversion). Gates: deflate 91 s, gzip-frame 134 s. The frame's side (a
+twin of fwalk's FDV for the frame's drive) is still to do where MSOUND is
+applied.
+
 ## Bounds (L8): why every fuel suffices
 
 - Blocks: a lazy level only checks a split once a block covers 10000 bytes

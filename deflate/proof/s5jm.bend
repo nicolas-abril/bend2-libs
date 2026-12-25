@@ -20,6 +20,7 @@ import ./wrun.bend as Wr
 import ./wout.bend as Wo
 import ./wget.bend as Wg
 import ./s5rm.bend as S5r
+import ./fhd.bend as Fh
 import ../wdrive.bend as Wd
 import ../window.bend as W
 import ../deflate.bend as D
@@ -98,8 +99,8 @@ def PZK(eof: Bool, +z: List<&2, U32>, +k: Nat, +I: Nat, +N: Nat, +P: Nat, +hzI: 
 # ----------------
 
 # a run's result tested at the stream's end (exactly at ze), a full output
-# window (not at the input's end with the reader more than 4 bytes past
-# the window), the input short (not at its end), then the caller's Kx
+# window (the caller's Kx alone: a far reader there is the caller's to
+# refute, by FAR), the input short (not at its end), then the caller's Kx
 def kend(Kx: W.Wz -> Bool, br: D.Br, out: Array<U32>, +pos: U32, +inb: U64.U64, +ze: U64.U64) -> Bool:
   match br:
     case D.Br{a, bp, n, buf, bc}:
@@ -110,13 +111,15 @@ def kend(Kx: W.Wz -> Bool, br: D.Br, out: Array<U32>, +pos: U32, +inb: U64.U64, 
       Bool.and(U64.eq(Wd.end_at(U32.is_lt(b, (c >> 3n : U32)), inb, b, (c >> 3n : U32)), ze), Kx(W.Wz{D.Br{a, b, nn, bf, c}, out, pos, W.PEnd{}, True{}}))
 
 def kfull(Kx: W.Wz -> Bool, br: D.Br, out: Array<U32>, +pos: U32, q: W.Ph, last: Bool, +eof: Bool) -> Bool:
-  match br:
-    case D.Br{a, bp, n, buf, bc}:
-      +b = bp
-      +nn = n
-      +bf = buf
-      +c = bc
-      Bool.and(Bool.not(Bool.and(eof, U32.is_lt((nn + 4 : U32), b))), Kx(W.Wz{D.Br{a, b, nn, bf, c}, out, pos, W.PFull{q}, last}))
+  Kx(W.Wz{br, out, pos, W.PFull{q}, last})
+
+# the caller's refutation of a far full window (xgs 9's design): at the
+# input's end (eof), a reader over the window rs (n words, the view's end
+# E) whose view is at most K bits, K below 8 (E - |rs| - 4) (so the reader
+# is more than 4 bytes past the window, fwalk's FARP), in a full output
+# window (fhd's SFu): Kx refuses it; before the input's end, nothing
+def FAR(+d: Nat, +rs: List<&2, U32>, +n: U32, +E: Nat, +Q: Nat, +eof: Bool, -Kx: W.Wz -> Bool) -> Type:
+  @K: Nat -> @hK: {Nat.is_lt(K, Nat.mul(Nat.sub(E, Nat.add(Pk.lenn(rs), 4n)), 8n)) == True{} : Bool} -> @r: Hb.RS -> @out: Array<U32> -> @pos: U32 -> @last: Bool -> @hi: {Hb.rinv(r) == True{} : Bool} -> @hle: {Nat.is_lt(S.blen(Hb.rview(rs, E, r)), 1n+K) == True{} : Bool} -> @h33: {Nat.is_lt(S.blen(Hb.rview(rs, E, r)), 33n) == False{} : Bool} -> @-p: W.Ph -> @k: Fh.PK<Q, p> -> {Bool.and(eof, Kx(W.Wz{Hb.BR(d, rs, n, r), out, pos, W.PFull{p}, last})) == False{} : Bool}
 
 def kph(Kx: W.Wz -> Bool, ph: W.Ph, last: Bool, br: D.Br, out: Array<U32>, +pos: U32, +inb: U64.U64, +eof: Bool, +ze: U64.U64) -> Bool:
   match ph:
