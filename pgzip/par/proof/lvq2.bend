@@ -49,8 +49,8 @@ def FB1(+ks: List<&2, U32>, +k: Nat, +K: R4.Km, +z: List<&2, U32>, +spec: Bool, 
     +hk: {R4.isok(K) == True{} : Bool}, +hB0: {Nat.is_lt(0n, B) == True{} : Bool}, +e15: Nat, +h15: {e15 == 15n : Nat}, +hQ: {S.p2(e15) == S.p2(15n) : Nat},
     +pq: U32, +hp: {U32.to_nat(pq) == S.p2(15n) : Nat}, +hp32: {pq == 32768 : U32},
     +ch: R4.CH(K, True{}, z, out), +hwb0: Lr.OUP(0n, [], out, [], Wb))
-    -> Lfs.FO<k, Lw2.bvs(ks, spec, size, look, cs, 0, d), K, z, e, lim, S.p2(15n), out, Wb, 16384n, 17n, Arr.AR.P2(16n), S.p2(16n), e32, B, fuel, 0>:
-  Lfs.FROUNDS(k, Lw2.bvs(ks, spec, size, look, cs, 0, d), K, z, e, lim, S.p2(15n), out, Wb, 16384n, 17n, Arr.AR.P2(16n), S.p2(16n), e32, B, fuel, hk, hB0, {==}, e15, h15, hQ, pq, hp, hp32, h32e,
+    -> Lfs.FO<k, Lw2.bvs(ks, spec, size, look, cs, 0, d), K, z, e, lim, S.p2(15n), out, Wb, 16384n, 17n, Arr.AR.P2(16n), S.p2(16n), e32, B, Lvq.lvh(ks, size, look, cs, 0), fuel, 0>:
+  Lfs.FROUNDS(k, Lw2.bvs(ks, spec, size, look, cs, 0, d), K, z, e, lim, S.p2(15n), out, Wb, 16384n, 17n, Arr.AR.P2(16n), S.p2(16n), e32, B, Lvq.lvh(ks, size, look, cs, 0), fuel, hk, hB0, {==}, e15, h15, hQ, pq, hp, hp32, h32e,
     U32.to_nat(0), U32.to_nat(Rn.vw_n(size, look, cs, 0)), U32.is_eq(Rn.vw_n(size, look, cs, 0), Lw0.vlf(size, 0)), 0, (0 << 3n : U32), True{},
     Lvq.VRH(ks, z, spec, size, look, cs, d, e, lim, Pc, vv, e32, h32e, Lcr2.obn(out, Wb, S.p2(15n)), B, 0, hsz, hz, hzc, hc0, hcl, hlk, hd32, h2d, h6, hd29, hc1, hc3, hcB, cf, hv, hzv, hLL, hp0, hw),
     FVB(ks, K, z, out, spec, size, look, cs, d, hcl, hc0, hp0, ch), hwb0)

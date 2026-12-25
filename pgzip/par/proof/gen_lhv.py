@@ -11,11 +11,11 @@ VRI = "z, e, lim, Q, ml, e0, Pv, Q6, e32"
 
 
 def VR(ob, I, N, eof, base, stop, vds, hd="False{}"):
-    return f"Lcr2.VR<{VRI}, {ob}, B, {hd}, {I}, {N}, {eof}, {base}, {stop}, {vds}>"
+    return f"Lcr2.VR<{VRI}, {ob}, B, {hd}, {I}, {N}, {eof}, {base}, {stop}, {vds}, Tq>"
 
 
 def LV(h, vt, ob="ob"):
-    return f"LV({h}, {vt}, {VRI}, {ob}, B)"
+    return f"LV({h}, {vt}, {VRI}, {ob}, B, Tq)"
 
 
 def OJ(J, out="out"):
@@ -26,10 +26,10 @@ def WJ(J, Wb="Wb"):
     return f"Lk.lapp({Wb}, {J})"
 
 
-IDXN = "-z: List<&2, U32>, -e: Nat, -lim: U32, -Q: Nat, -ml: Nat, -e0: Nat, -Pv: Nat, -Q6: Nat, -e32: Nat, -ob: Nat, -B: Nat"
-IDXP = "+z: List<&2, U32>, +e: Nat, +lim: U32, +Q: Nat, +ml: Nat, +e0: Nat, +Pv: Nat, +Q6: Nat, +e32: Nat, +ob: Nat, +B: Nat"
-IDXZ = "-z: List<&2, U32>, -e: Nat, -lim: U32, -Q: Nat, -ml: Nat, -e0: Nat, -Pv: Nat, -Q6: Nat, -e32: Nat, -ob: Nat, -B: Nat"
-IDXA = f"{VRI}, ob, B"
+IDXN = "-z: List<&2, U32>, -e: Nat, -lim: U32, -Q: Nat, -ml: Nat, -e0: Nat, -Pv: Nat, -Q6: Nat, -e32: Nat, -ob: Nat, -B: Nat, -Tq: Lcr2.Vq"
+IDXP = "+z: List<&2, U32>, +e: Nat, +lim: U32, +Q: Nat, +ml: Nat, +e0: Nat, +Pv: Nat, +Q6: Nat, +e32: Nat, +ob: Nat, +B: Nat, +Tq: Lcr2.Vq"
+IDXZ = "-z: List<&2, U32>, -e: Nat, -lim: U32, -Q: Nat, -ml: Nat, -e0: Nat, -Pv: Nat, -Q6: Nat, -e32: Nat, -ob: Nat, -B: Nat, -Tq: Lcr2.Vq"
+IDXA = f"{VRI}, ob, B, Tq"
 HRP = "+x: Lg1.Xd, +I: Nat, +N: Nat, +n: U32, +d: Nat"
 HRP2 = "+ks: List<&2, Lg1.Cr>, +ms: List<&2, C.Mk>, +kk: U32"
 VDP = "+ok: Bool, +k: U32, +inb: U32, +eof: Bool, +vs: U32, +stop: U32"
@@ -263,7 +263,7 @@ def VHG({HRP}, {VDP}, {HRP2}, +vt: {VDS}, {IDXZ}, {V0P}, +hs: {{{VSXF} == {HSXF}
 def VH({HRP}, {VDP}, {HRP2}, +vt: {VDS}, {IDXZ}, {V0P},
     +hs: {{{VSXF} == {HSXF} : C.Sx}}, +hx: {{Lsk.bstkw({XW}) == False{{}} : Bool}}, -vds: {VDS}, +evd: {{vds == Con{{{VDF}, vt}} : {VDS}}}, vr: {VR("ob", "I0", "N0", "eof0", "base0", "stop0", "vds", "hd0")}) -> {LV(HRF, "vt")}:
   match vr:
-    case Lcr2.RE{{+ev}}:
+    case Lcr2.RE{{+ev, +et}}:
       Nt.clash.ft({LV(HRF, "vt")}, Equal.cong({VDS}, Bool, l => vnil(l), Con{{{VDF}, vt}}, [], Equal.trans({VDS}, Con{{{VDF}, vt}}, vds, [], Equal.sym({VDS}, vds, Con{{{VDF}, vt}}, evd), ev)))
     case Lcr2.RZ{{+vd2, +vt2, +ev, +hz, +pv, +zI, +zN, +zn, +zd, +zk, +zinb, +zeof, +zvs, +zstop, +hvd}}:
       VHZ({VHA}, vd2, vt2, Equal.trans({VDS}, Con{{{VDF}, vt}}, vds, Con{{vd2, vt2}}, Equal.sym({VDS}, vds, Con{{{VDF}, vt}}, evd), ev), hz)
@@ -328,9 +328,9 @@ def VW({IDXZ}, {V0P}, {RNP}, r: Lrg.RN<{RNI}>, vr: {VR("ob", "I0", "N0", "eof0",
 """)
 
 # --------------------------------------------------------------- the round
-RCP = "+K: R4.Km, +z: List<&2, U32>, +e: Nat, +lim: U32, +Q: Nat, +out: List<&2, U32>, +Wb: List<&2, U32>, +ml: Nat, +e0: Nat, +Pv: Nat, +Q6: Nat, +e32: Nat, +B: Nat"
-RCA = "K, z, e, lim, Q, out, Wb, ml, e0, Pv, Q6, e32, B"
-RCA2 = "K, z, e, lim, Q, out2, Wb2, ml, e0, Pv, Q6, e32, B"
+RCP = "+K: R4.Km, +z: List<&2, U32>, +e: Nat, +lim: U32, +Q: Nat, +out: List<&2, U32>, +Wb: List<&2, U32>, +ml: Nat, +e0: Nat, +Pv: Nat, +Q6: Nat, +e32: Nat, +B: Nat, +Tq: Lcr2.Vq"
+RCA = "K, z, e, lim, Q, out, Wb, ml, e0, Pv, Q6, e32, B, Tq"
+RCA2 = "K, z, e, lim, Q, out2, Wb2, ml, e0, Pv, Q6, e32, B, Tq"
 CH2 = "Lcw2.chw(w2, d, z, I, N, n, e)"
 CZ2 = "Lcr2.Cz{w2, j, d, I, N, n, eof, P2, vv2, inb, vs, G, m, True{}, vt}"
 RST = "Con{C.SOn{vs}, Lrg.vsxs(z, vt, ml, e0)}"
@@ -338,13 +338,13 @@ MES2 = f"Lcr2.mes({CZ2}, z, e, out2, B)"
 SS = f"Nat.sub(Nat.add(m, Pk.lenn(out2)), Nat.add(Lr.cps({CH2}), Pk.lenn(G)))"
 MV = "Lcr2.mesv(B, vt)"
 CW2 = f"(%ec : Lw.CW(j, _, _, _, K, d, z, I, N, n, eof, e, lim, Q, out2, Wb2, G, m); hcw)"
-HT2P = ("-c: C.Ch, +base: U32, -rs: List<&1, C.Sx>, -halt: Bool, +K: R4.Km, +z: List<&2, U32>, +e: Nat, +lim: U32, +Q: Nat, +out2: List<&2, U32>, +Wb2: List<&2, U32>, +ml: Nat, +e0: Nat, +Pv: Nat, +Q6: Nat, +e32: Nat, +B: Nat, +ob: Nat, "
+HT2P = ("-c: C.Ch, +base: U32, -rs: List<&1, C.Sx>, -halt: Bool, +K: R4.Km, +z: List<&2, U32>, +e: Nat, +lim: U32, +Q: Nat, +out2: List<&2, U32>, +Wb2: List<&2, U32>, +ml: Nat, +e0: Nat, +Pv: Nat, +Q6: Nat, +e32: Nat, +B: Nat, +Tq: Lcr2.Vq, +ob: Nat, "
         "+hk: {R4.isok(K) == True{} : Bool}, +vt: List<&2, Lrg.Vd>, +M: Nat, +fo: Bool, +hob: {Lcr2.obn(out2, Wb2, Q) == ob : Nat}, +hM: {Nat.is_lt(Nat.add(B, Lcr2.mesv(B, vt)), 1n+M) == True{} : Bool}, "
         "+x: Lg1.Xd, +d: Nat, +I: Nat, +N: Nat, +n: U32, +eof: Bool, +inb: U32, +vs: U32, +G: List<&2, U32>, +m: Nat, +j: Bool, "
         f"+eb: {{base == inb : U32}}, +er: {{rs == {RST} : List<&1, C.Sx>}}, +eh: {{halt == False{{}} : Bool}}, +hst: {{Lp.stk(c) == Lsk.xstk(Lacc.nx(x)) : Bool}}, +hnf: {{Lnf.nfc(c) == True{{}} : Bool}}, "
         "+hcw: Lw.CW(j, c, c, c, K, d, z, I, N, n, eof, e, lim, Q, out2, Wb2, G, m)")
-HT2A = "c, base, rs, halt, K, z, e, lim, Q, out2, Wb2, ml, e0, Pv, Q6, e32, B, ob, hk, vt, M, fo, hob, hM, x, d, I, N, n, eof, inb, vs, G, m, j, eb, er, eh, hst, hnf, hcw"
-LVP = "+P2: Nat, +vv2: Nat, +hy: Lp.HY(d, z, I, N, n, eof, e, lim, Q, P2, vv2, inb, vs), +hB: {Nat.is_lt(Nat.add(4n+N, ob), B) == True{} : Bool}, +hx: {Lsk.bstkw(Lg1.xw(x, z, I, N, n, d)) == False{} : Bool}, +vr: Lcr2.VR<z, e, lim, Q, ml, e0, Pv, Q6, e32, ob, B, False{}, I, N, eof, inb, vs, vt>"
+HT2A = "c, base, rs, halt, K, z, e, lim, Q, out2, Wb2, ml, e0, Pv, Q6, e32, B, Tq, ob, hk, vt, M, fo, hob, hM, x, d, I, N, n, eof, inb, vs, G, m, j, eb, er, eh, hst, hnf, hcw"
+LVP = "+P2: Nat, +vv2: Nat, +hy: Lp.HY(d, z, I, N, n, eof, e, lim, Q, P2, vv2, inb, vs), +hB: {Nat.is_lt(Nat.add(4n+N, ob), B) == True{} : Bool}, +hx: {Lsk.bstkw(Lg1.xw(x, z, I, N, n, d)) == False{} : Bool}, +vr: Lcr2.VR<z, e, lim, Q, ml, e0, Pv, Q6, e32, ob, B, False{}, I, N, eof, inb, vs, vt, Tq>"
 WRT = "Sigma<&2, &2, Lcw2.Cw, w => {c == Lcw2.chw(w, d, z, I, N, n, e) : C.Ch}>"
 o.append(f"""
 # The chain the run leaves
@@ -358,7 +358,7 @@ def HRT(-lhs: C.Cr, +mo: Nat, +fo: Bool, {RCP}) -> Data:
 
 # Exported: HRT with the junk J: at out' = rev(J) ++ out, Wb' = Wb ++ J
 def RRJ(-lhs: C.Cr, +mo: Nat, +fo: Bool, {RCP}) -> Data:
-  Sigma<&2, &2, List<&2, U32>, J => HRT(lhs, mo, fo, K, z, e, lim, Q, {OJ("J")}, {WJ("J")}, ml, e0, Pv, Q6, e32, B)>
+  Sigma<&2, &2, List<&2, U32>, J => HRT(lhs, mo, fo, K, z, e, lim, Q, {OJ("J")}, {WJ("J")}, ml, e0, Pv, Q6, e32, B, Tq)>
 
 def ORR(+f: Bool, +b: Bool, +h: {{b == True{{}} : Bool}}) -> {{Bool.or(f, b) == True{{}} : Bool}}:
   match f:
@@ -384,7 +384,7 @@ def HT2({HT2P}, {LVP}, wr: {WRT}) -> HRT(C.Cr{{c, base, rs, halt}}, M, fo, {RCA2
       +h7 = Nt.lt.le(Nat.add(B, {MV}), Nat.add(1n+{SS}, {MV}), M, Nt.lt.add2(1n+{SS}, B, {MV}, {MV}, h5, Nt.le.refl({MV})), hM)
       ({CZ2}, (False{{}}, (CREQ(c, {CH2}, base, inb, rs, {RST}, halt, False{{}}, ec, eb, er, eh),
         ((hy, ({CW2}, ((%ec : {{Lp.stk(_) == False{{}} : Bool}}; Equal.trans(Bool, Lp.stk(c), Lsk.xstk(Lacc.nx(x)), False{{}}, hst, Lsk.NXK(x, z, I, N, n, d, hx))),
-          ((%ec : {{Lnf.nfc(_) == True{{}} : Bool}}; hnf), ({{==}}, (%Equal.sym(Nat, Lcr2.obn(out2, Wb2, Q), ob, hob) : Lcr2.VR<z, e, lim, Q, ml, e0, Pv, Q6, e32, _, B, False{{}}, I, N, eof, inb, vs, vt>; vr)))))),
+          ((%ec : {{Lnf.nfc(_) == True{{}} : Bool}}; hnf), ({{==}}, (%Equal.sym(Nat, Lcr2.obn(out2, Wb2, Q), ob, hob) : Lcr2.VR<z, e, lim, Q, ml, e0, Pv, Q6, e32, _, B, False{{}}, I, N, eof, inb, vs, vt, Tq>; vr)))))),
         (Lcr1.LTLE({MES2}, M, h7), ORR(fo, Nat.is_lt({MES2}, M), h7))))))
 
 def HT3({HT2P}, +ks: List<&2, Lg1.Cr>, +ms: List<&2, C.Mk>, +kk: U32, +lv: {LV(HRF, "vt")}, wr: {WRT}) -> HRT(C.Cr{{c, base, rs, halt}}, M, fo, {RCA2}):
@@ -420,7 +420,7 @@ def nest(fields, last, body, ind):
 HTRB = (f"HT3({HT2A}, ks, ms, kk, (%hlh : {LV('_', 'vt')}; lv), Lcw2.CWD(j, c, K, d, z, I, N, n, eof, e, lim, Q, out2, Wb2, G, m, hk, hcw))")
 o.append(f"""
 # Exported: lwin's RCR with LV at its last region: HRT (CRI with son True)
-def HTR(lhs: C.Cr, +K: R4.Km, +z: List<&2, U32>, +e: Nat, +lim: U32, +Q: Nat, +out2: List<&2, U32>, +Wb2: List<&2, U32>, +ml: Nat, +e0: Nat, +Pv: Nat, +Q6: Nat, +e32: Nat, +B: Nat, +ob: Nat,
+def HTR(lhs: C.Cr, +K: R4.Km, +z: List<&2, U32>, +e: Nat, +lim: U32, +Q: Nat, +out2: List<&2, U32>, +Wb2: List<&2, U32>, +ml: Nat, +e0: Nat, +Pv: Nat, +Q6: Nat, +e32: Nat, +B: Nat, +Tq: Lcr2.Vq, +ob: Nat,
     +hk: {{R4.isok(K) == True{{}} : Bool}}, +vt: List<&2, Lrg.Vd>, +lh: Ljr.Hr, +M: Nat, +fo: Bool, +hob: {{Lcr2.obn(out2, Wb2, Q) == ob : Nat}}, +hM: {{Nat.is_lt(Nat.add(B, Lcr2.mesv(B, vt)), 1n+M) == True{{}} : Bool}},
     +rcr: Lw.RCR(lhs, K, z, e, lim, Q, out2, Wb2, Lrg.vsxs(z, vt, ml, e0), lh), +lv: {LV("lh", "vt")}) -> HRT(lhs, M, fo, {RCA2}):
   match lhs:
@@ -465,8 +465,8 @@ def HTF(lhs: C.Cr, {FTOP}, +fto: Lhr.FTO(lhs, K, z, e, lim, Q, out, Wb, ml, e0, 
                                 case (+kc, +f8):
                                   match f8:
                                     case (+r, +rcr):
-                                      (J, HTR(lhs, K, z, e, lim, Q, {OJ("J")}, {WJ("J")}, ml, e0, Pv, Q6, e32, B, Lcr2.obn(out, Wb, Q), hk, Lrn1.rvt({RNJ}, r), Lrn1.rlh({RNJ}, r), Lcr2.mesv(B, vds), fo, hob, Lhu.RVM(B, {RNJ}, r), rcr,
-                                        VW(z, e, lim, Q, ml, e0, Pv, Q6, e32, Lcr2.obn(out, Wb, Q), B, I0, N0, eof0, base0, stop0, hd0, K, {OJ("J")}, T0, W0, G0, done0, D0, kc, [], vds, r, vr)))
+                                      (J, HTR(lhs, K, z, e, lim, Q, {OJ("J")}, {WJ("J")}, ml, e0, Pv, Q6, e32, B, Tq, Lcr2.obn(out, Wb, Q), hk, Lrn1.rvt({RNJ}, r), Lrn1.rlh({RNJ}, r), Lcr2.mesv(B, vds), fo, hob, Lhu.RVM(B, {RNJ}, r), rcr,
+                                        VW(z, e, lim, Q, ml, e0, Pv, Q6, e32, Lcr2.obn(out, Wb, Q), B, Tq, I0, N0, eof0, base0, stop0, hd0, K, {OJ("J")}, T0, W0, G0, done0, D0, kc, [], vds, r, vr)))
 
 # Exported: the round from CRI at a hit whose flag is True: CRI again (son
 # True, the run's last view) with the run's junk, the measure down
@@ -501,10 +501,10 @@ ROI = f"{RCA}, fuel"
 
 
 def RO(nn, cz, h, out="out", Wb="Wb"):
-    return f"RO3<{nn}, {cz}, {h}, K, z, e, lim, Q, {out}, {Wb}, ml, e0, Pv, Q6, e32, B, fuel>"
+    return f"RO3<{nn}, {cz}, {h}, K, z, e, lim, Q, {out}, {Wb}, ml, e0, Pv, Q6, e32, B, Tq, fuel>"
 
 
-FT = f"@cz1: Lcr2.Cz -> @h1: Bool -> @o1: List<&2, U32> -> @w1: List<&2, U32> -> Lcr2.CRI(cz1, K, z, e, lim, Q, o1, w1, ml, e0, Pv, Q6, e32, B) -> {RO('p', 'cz1', 'h1', 'o1', 'w1')}"
+FT = f"@cz1: Lcr2.Cz -> @h1: Bool -> @o1: List<&2, U32> -> @w1: List<&2, U32> -> Lcr2.CRI(cz1, K, z, e, lim, Q, o1, w1, ml, e0, Pv, Q6, e32, B, Tq) -> {RO('p', 'cz1', 'h1', 'o1', 'w1')}"
 CRZ0 = f"Lcr2.crz({CZ}, z, e, ml, e0, False{{}})"
 O1 = OJ("J1")
 W1 = WJ("J1")
@@ -568,8 +568,8 @@ def OJJ(+J1: {LU}, +J2: {LU}, +out: {LU}) -> {{{OJ("J2", O1)} == {O12} : {LU}}}:
       Equal.trans({LU}, {O12}, Lk.rev_onto(Lk.lapp(J1, J2), out), Lk.rev_onto(J2, Lk.rev_onto(J1, out)), RV2(Lk.lapp(J1, J2), [], out), RV1(J1, J2, out))))
 
 # Exported: CRI at no junk
-def CRIW(+cz: Lcr2.Cz, {RCP}, +cri: Lcr2.CRI(cz, {RCA})) -> Lcr2.CRI(cz, K, z, e, lim, Q, {OJ("[]")}, {WJ("[]")}, ml, e0, Pv, Q6, e32, B):
-  (%Equal.sym({LU}, Lk.lapp(Wb, []), Wb, Lk.lapp.nil(Wb)) : Lcr2.CRI(cz, K, z, e, lim, Q, out, _, ml, e0, Pv, Q6, e32, B); cri)
+def CRIW(+cz: Lcr2.Cz, {RCP}, +cri: Lcr2.CRI(cz, {RCA})) -> Lcr2.CRI(cz, K, z, e, lim, Q, {OJ("[]")}, {WJ("[]")}, ml, e0, Pv, Q6, e32, B, Tq):
+  (%Equal.sym({LU}, Lk.lapp(Wb, []), Wb, Lk.lapp.nil(Wb)) : Lcr2.CRI(cz, K, z, e, lim, Q, out, _, ml, e0, Pv, Q6, e32, B, Tq); cri)
 
 # Exported: lcr2's RRX as RRJ (no junk)
 def RXJ(-cr: C.Cr, +mo: Nat, +fo: Bool, {RCP0}, +rx: Lcr2.RRX(cr, mo, fo, {ROI})) -> Lhv.RRJ(C.ch_round(cr, fuel, lim, e), mo, fo, {RCA}):
@@ -590,8 +590,8 @@ def RXJ(-cr: C.Cr, +mo: Nat, +fo: Bool, {RCP0}, +rx: Lcr2.RRX(cr, mo, fo, {ROI})
 
 # Exported: k rounds (C.ch_rounds) from cz: CRI at the junk J, the measure
 # not up, and down unless k is 0, h stops them or no view is left
-type RO3<-n: Nat, -cz: Lcr2.Cz, -h: Bool, -K: R4.Km, -z: {LU}, -e: Nat, -lim: U32, -Q: Nat, -out: {LU}, -Wb: {LU}, -ml: Nat, -e0: Nat, -Pv: Nat, -Q6: Nat, -e32: Nat, -B: Nat, -fuel: Nat> is Data:
-  RD{{J: {LU}, cz2: Lcr2.Cz, h2: Bool, eq: {{C.ch_rounds(n, Lcr2.crz(cz, z, e, ml, e0, h), fuel, lim, e) == Lcr2.crz(cz2, z, e, ml, e0, h2) : C.Cr}}, cri: Lcr2.CRI(cz2, K, z, e, lim, Q, {OJ("J")}, {WJ("J")}, ml, e0, Pv, Q6, e32, B),
+type RO3<-n: Nat, -cz: Lcr2.Cz, -h: Bool, -K: R4.Km, -z: {LU}, -e: Nat, -lim: U32, -Q: Nat, -out: {LU}, -Wb: {LU}, -ml: Nat, -e0: Nat, -Pv: Nat, -Q6: Nat, -e32: Nat, -B: Nat, -Tq: Lcr2.Vq, -fuel: Nat> is Data:
+  RD{{J: {LU}, cz2: Lcr2.Cz, h2: Bool, eq: {{C.ch_rounds(n, Lcr2.crz(cz, z, e, ml, e0, h), fuel, lim, e) == Lcr2.crz(cz2, z, e, ml, e0, h2) : C.Cr}}, cri: Lcr2.CRI(cz2, K, z, e, lim, Q, {OJ("J")}, {WJ("J")}, ml, e0, Pv, Q6, e32, B, Tq),
      le: {{Nat.is_lt(Lcr2.mes(cz, z, e, out, B), Lcr2.mes(cz2, z, e, {OJ("J")}, B)) == False{{}} : Bool}}, st: {{Bool.or(Lcr2.nr(n, h), Bool.or(Lcr2.fin(cz), Nat.is_lt(Lcr2.mes(cz2, z, e, {OJ("J")}, B), Lcr2.mes(cz, z, e, out, B)))) == True{{}} : Bool}}}}
 
 def RSZ3(+p: Nat, {RDP}, {RCP0}, +J1: {LU}, +cz1: Lcr2.Cz, +h1: Bool, +eq1: {{C.ch_round({CRZ0}, fuel, lim, e) == Lcr2.crz(cz1, z, e, ml, e0, h1) : C.Cr}},
@@ -600,7 +600,7 @@ def RSZ3(+p: Nat, {RDP}, {RCP0}, +J1: {LU}, +cz1: Lcr2.Cz, +h1: Bool, +eq1: {{C.
     case RD{{+J2, +cz2, +h2, +eq2, +cri2, +le2, +st2}}:
       RD{{Lk.lapp(J1, J2), cz2, h2,
         Equal.trans(C.Cr, C.ch_rounds(1n+p, {CRZ0}, fuel, lim, e), C.ch_rounds(p, Lcr2.crz(cz1, z, e, ml, e0, h1), fuel, lim, e), Lcr2.crz(cz2, z, e, ml, e0, h2), Equal.cong(C.Cr, C.Cr, q => C.ch_rounds(p, q, fuel, lim, e), C.ch_round({CRZ0}, fuel, lim, e), Lcr2.crz(cz1, z, e, ml, e0, h1), eq1), eq2),
-        (%Lk.lapp.assoc(Wb, J1, J2) : Lcr2.CRI(cz2, K, z, e, lim, Q, {O12}, _, ml, e0, Pv, Q6, e32, B); (%OJJ(J1, J2, out) : Lcr2.CRI(cz2, K, z, e, lim, Q, _, Lk.lapp({W1}, J2), ml, e0, Pv, Q6, e32, B); cri2)),
+        (%Lk.lapp.assoc(Wb, J1, J2) : Lcr2.CRI(cz2, K, z, e, lim, Q, {O12}, _, ml, e0, Pv, Q6, e32, B, Tq); (%OJJ(J1, J2, out) : Lcr2.CRI(cz2, K, z, e, lim, Q, _, Lk.lapp({W1}, J2), ml, e0, Pv, Q6, e32, B, Tq); cri2)),
         Lcr1.LET({M2}, {M1}, {M0}, (%OJJ(J1, J2, out) : {{Nat.is_lt({M1}, Lcr2.mes(cz2, z, e, _, B)) == False{{}} : Bool}}; le2), le1),
         Lcr1.STR(Lcr2.fin({CZ}), {M2}, {M1}, {M0}, st1, (%OJJ(J1, J2, out) : {{Nat.is_lt({M1}, Lcr2.mes(cz2, z, e, _, B)) == False{{}} : Bool}}; le2))}}
 
@@ -646,7 +646,7 @@ def ROUNDS3(+k: Nat, +cz: Lcr2.Cz, +h: Bool, {RCP0}, {HYP}, +cri: Lcr2.CRI(cz, {
               RD{{[], {CZ}, False{{}}, {{==}}, CRIW({CZ}, {RCA}, cri), Lcr1.LTIRR({M0}), {{==}}}}
             case False{{}}:
               ROUNDSB3(Lcr2.hitr({CZ}, z, e, lim, ml, e0), p, {RDA}, {RCA}, fuel, {HYA}, {{==}}, cri,
-                cz1 => g1 => o1 => w1 => c1 => ROUNDS3(p, cz1, g1, K, z, e, lim, Q, o1, w1, ml, e0, Pv, Q6, e32, B, fuel, {HYA}, c1))
+                cz1 => g1 => o1 => w1 => c1 => ROUNDS3(p, cz1, g1, K, z, e, lim, Q, o1, w1, ml, e0, Pv, Q6, e32, B, Tq, fuel, {HYA}, c1))
 
 # Exported: the chain (C.chain) through k rounds from the state with CRI
 def CHAIN3(+k: Nat, {RDP}, {RCP0}, {HYP}, +cri: Lcr2.CRI({CZ}, {RCA})) -> Sigma<&2, &2, {{C.chain(k, fuel, Lcr2.rst(son, stop, Lrg.vsxs(z, vds, ml, e0)), C.Cb{{Lcw2.chw(w, d, z, I, N, n, e), base}}, lim, e) == C.ch_rounds(k, {CRZ0}, fuel, lim, e) : C.Cr}}, _ => {RO("k", CZ, "False{}")}>:

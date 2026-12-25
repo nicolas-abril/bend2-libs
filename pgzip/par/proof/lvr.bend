@@ -52,18 +52,18 @@ def VNX(c: Bool, -z: List<&2, U32>, -e: Nat, -lim: U32, -Q: Nat, -ml: Nat, -e0: 
 
 # Exported: the views left after the chain's view (I, N, eof, base, stop;
 # n, d its words and depth) as lrg's VC
-def VRC(-z: List<&2, U32>, -e: Nat, -lim: U32, -Q: Nat, -ml: Nat, -e0: Nat, -Pv: Nat, -Q6: Nat, -e32: Nat, -ob: Nat, -B: Nat, -I: Nat, -N: Nat, -eof: Bool, -base: U32, -stop: U32, -vds: List<&2, Lrg.Vd>, vr: Lcr2.VR<z, e, lim, Q, ml, e0, Pv, Q6, e32, ob, B, False{}, I, N, eof, base, stop, vds>, -n: U32, -d: Nat,
+def VRC(-z: List<&2, U32>, -e: Nat, -lim: U32, -Q: Nat, -ml: Nat, -e0: Nat, -Pv: Nat, -Q6: Nat, -e32: Nat, -ob: Nat, -B: Nat, -I: Nat, -N: Nat, -eof: Bool, -base: U32, -stop: U32, -vds: List<&2, Lrg.Vd>, -Tq: Lcr2.Vq, vr: Lcr2.VR<z, e, lim, Q, ml, e0, Pv, Q6, e32, ob, B, False{}, I, N, eof, base, stop, vds, Tq>, -n: U32, -d: Nat,
     +Ic: Nat, +qI: {Ic == I : Nat}, +bc: U32, +qb: {bc == base : U32})
     -> Lrg.VC<z, Q, C.pl_lim(e0), e0, ml, Pv, Q6, e32, I, N, n, d, base, vds>:
   match vr:
-    case Lcr2.RE{+ev}:
+    case Lcr2.RE{+ev, +et}:
       Lrg.VE{ev}
     case Lcr2.RZ{+vd2, +vt, +ev, +hz, +pv, +zI, +zN, +zn, +zd, +zk, +zinb, +zeof, +zvs, +zstop, +hvd}:
       Lrg.VZ{zI, zN, zn, zd, zk, zinb, zeof, zvs, zstop, vt, Equal.trans(List<&2, Lrg.Vd>, vds, Con{vd2, vt}, Con{Lrg.Vd{zI, zN, zn, zd, False{}, zk, zinb, zeof, zvs, zstop}, vt}, ev, Equal.cong(Lrg.Vd, List<&2, Lrg.Vd>, x => Con{x, vt}, vd2, Lrg.Vd{zI, zN, zn, zd, False{}, zk, zinb, zeof, zvs, zstop}, hvd)),
-        VRC(z, e, lim, Q, ml, e0, Pv, Q6, e32, ob, B, I, N, eof, base, stop, vt, pv, n, d, Ic, qI, bc, qb)}
+        VRC(z, e, lim, Q, ml, e0, Pv, Q6, e32, ob, B, I, N, eof, base, stop, vt, Tq, pv, n, d, Ic, qI, bc, qb)}
     case Lcr2.RN{+vd2, +vt, +ev, +inb2, +Sx, +hs, +hib, +hst, +hSN, +hr, +N2, +d2, +n2, +eof2, +hN, +he, +P2, +vv2, +stop2, +hy2, +hB, +hsx, +hne, +pv, +ok2, +k2, +vs2, +hvd, +vx}:
       VNX(ok2, z, e, lim, Q, ml, e0, Pv, Q6, e32, ob, B, I, N, n, d, base, vds, vd2, vt, ev, inb2, Sx, hs, hib, N2, d2, n2, eof2, hN, vs2, k2, stop2, hvd, vx, Ic, qI, bc, qb,
-        VRC(z, e, lim, Q, ml, e0, Pv, Q6, e32, ob, B, Nat.add(I, Sx), N2, eof2, inb2, stop2, vt, pv, n2, d2, Nat.add(Ic, Sx), Equal.cong(Nat, Nat, y => Nat.add(y, Sx), Ic, I, qI), inb2, {==}))
+        VRC(z, e, lim, Q, ml, e0, Pv, Q6, e32, ob, B, Nat.add(I, Sx), N2, eof2, inb2, stop2, vt, Tq, pv, n2, d2, Nat.add(Ic, Sx), Equal.cong(Nat, Nat, y => Nat.add(y, Sx), Ic, I, qI), inb2, {==}))
     case Lcr2.RG{+vd2, +vt, +ev, +inb2, +Sx, +hs, +hib, +hst, +hSN, +hr, +N2, +d2, +n2, +eof2, +hN, +he, +P2, +vv2, +stop2, +hy2, +hB, +key, +hyk, +hsg, +pv, +ok2, +k2, +vs2, +hvd, +vx}:
       VNX(ok2, z, e, lim, Q, ml, e0, Pv, Q6, e32, ob, B, I, N, n, d, base, vds, vd2, vt, ev, inb2, Sx, hs, hib, N2, d2, n2, eof2, hN, vs2, k2, stop2, hvd, vx, Ic, qI, bc, qb,
-        VRC(z, e, lim, Q, ml, e0, Pv, Q6, e32, ob, B, Nat.add(I, Sx), N2, eof2, inb2, stop2, vt, pv, n2, d2, Nat.add(Ic, Sx), Equal.cong(Nat, Nat, y => Nat.add(y, Sx), Ic, I, qI), inb2, {==}))
+        VRC(z, e, lim, Q, ml, e0, Pv, Q6, e32, ob, B, Nat.add(I, Sx), N2, eof2, inb2, stop2, vt, Tq, pv, n2, d2, Nat.add(Ic, Sx), Equal.cong(Nat, Nat, y => Nat.add(y, Sx), Ic, I, qI), inb2, {==}))

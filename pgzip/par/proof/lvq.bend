@@ -101,7 +101,7 @@ def VSE(+z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +ok: Bool, +k: U3
 # ---------------------
 
 # an RG view from its VX (ok2: spec_go ran), its key and SGE
-def VRG(+z: List<&2, U32>, +e: Nat, +lim: U32, +ml: Nat, +e0: Nat, +Pv: Nat, +Q6: Nat, +e32: Nat, +h32e: {e32 == 32n : Nat}, +ob: Nat, +B: Nat, +hd: Bool, +I: Nat, +N: Nat, +eof: Bool, +base: U32, +stop: U32,
+def VRG(+z: List<&2, U32>, +e: Nat, +lim: U32, +ml: Nat, +e0: Nat, +Pv: Nat, +Q6: Nat, +e32: Nat, +h32e: {e32 == 32n : Nat}, +ob: Nat, +B: Nat, +hd: Bool, +I: Nat, +N: Nat, +eof: Bool, +base: U32, +stop: U32, +Tq: Lcr2.Vq,
     +vt: List<&2, Lrg.Vd>, +inb2: U32, +Sx: Nat, +hs: {U32.to_nat((inb2 - base : U32)) == Sx : Nat}, +hib: {Nat.is_lt(U32.to_nat(inb2), U32.to_nat(base)) == False{} : Bool},
     +hst: {stop == (inb2 << 3n : U32) : U32}, +hSN: {Nat.is_lt(Sx, 1n+N) == True{} : Bool}, +hr: {Bool.or(eof, Bool.not(Nat.is_lt(N, Nat.add(Nat.add(3n, Sx), 1024n)))) == True{} : Bool},
     +N2: Nat, +d2: Nat, +n2: U32, +eof2: Bool, +hN: {Nat.is_lt(Nat.add(Sx, N2), N) == False{} : Bool}, +he: Lv.EOK(eof, eof2, N, Sx, N2),
@@ -112,9 +112,9 @@ def VRG(+z: List<&2, U32>, +e: Nat, +lim: U32, +ml: Nat, +e0: Nat, +Pv: Nat, +Q6
     +ht: {Nat.is_lt(U32.to_nat(stop2), Ta.d8(U32.to_nat(inb2))) == False{} : Bool},
     +hB: {Nat.is_lt(Nat.add(4n+N2, ob), B) == True{} : Bool},
     +vx: Lcr2.OX(hd, ok2, z, S.p2(15n), lim, e0, ml, Pv, Q6, e32, Nat.add(I, Sx), Sx, N2, n2, d2, k2, inb2),
-    +pv: Lcr2.VR<z, e, lim, S.p2(15n), ml, e0, Pv, Q6, e32, ob, B, False{}, Nat.add(I, Sx), N2, eof2, inb2, stop2, vt>,
+    +pv: Lcr2.VR<z, e, lim, S.p2(15n), ml, e0, Pv, Q6, e32, ob, B, False{}, Nat.add(I, Sx), N2, eof2, inb2, stop2, vt, Tq>,
     +vq: Lcr2.OX(hd, True{}, z, S.p2(15n), lim, e0, ml, Pv, Q6, e32, Nat.add(I, Sx), Sx, N2, n2, d2, k2, inb2), +key: U32, +hkey: {key == ((inb2 << 3n) + k2 : U32) : U32}, +hsg: Lcr2.SGE(Lrg.vsx(z, Lrg.Vd{Nat.add(I, Sx), N2, n2, d2, ok2, k2, inb2, eof2, stop2, vs2}, ml, e0), Arr.AR.toArr(Pk.packr(d2, Wp.win(z, Nat.add(I, Sx), N2))), n2, inb2, eof2, stop2, key))
-    -> Lcr2.VR<z, e, lim, S.p2(15n), ml, e0, Pv, Q6, e32, ob, B, hd, I, N, eof, base, stop, Con{Lrg.Vd{Nat.add(I, Sx), N2, n2, d2, ok2, k2, inb2, eof2, stop2, vs2}, vt}>:
+    -> Lcr2.VR<z, e, lim, S.p2(15n), ml, e0, Pv, Q6, e32, ob, B, hd, I, N, eof, base, stop, Con{Lrg.Vd{Nat.add(I, Sx), N2, n2, d2, ok2, k2, inb2, eof2, stop2, vs2}, vt}, Tq>:
   match vq:
     case Lcr2.VX{+hP1, +hX2, +hK2, +hE2, +hS2, +ev2, +h6, +hEd, +hLL}:
       Lcr2.RG{Lrg.Vd{Nat.add(I, Sx), N2, n2, d2, ok2, k2, inb2, eof2, stop2, vs2}, vt, {==}, inb2, Sx, hs, hib, hst, hSN, hr, N2, d2, n2, eof2, hN, he, P2, vv2, stop2, HYE(d2, z, Nat.add(I, Sx), N2, n2, eof2, e, lim, S.p2(15n), P2, vv2, inb2, stop2, C.pl_lim(e0), e0, ml, Pv, Q6, ev, cf, hE, hv, hBv, ht), hB, key,
@@ -161,7 +161,7 @@ def KOF(-x: C.Sx, +ok: Bool, -A: Array<U32>, +k: U32, +n: U32, +inb: U32, +eof: 
         case (+ex, +hp):
           KOV(v, ok, A, k, n, inb, eof, vs, stop, l, e, hp, Equal.sym(C.Sx, v, C.spec_go(ok, A, k, n, inb, eof, vs, stop, l, e), Equal.trans(C.Sx, v, x, C.spec_go(ok, A, k, n, inb, eof, vs, stop, l, e), ex, hxs)))
 
-def VRK(+z: List<&2, U32>, +e: Nat, +lim: U32, +ml: Nat, +e0: Nat, +Pv: Nat, +Q6: Nat, +e32: Nat, +h32e: {e32 == 32n : Nat}, +ob: Nat, +B: Nat, +hd: Bool, +I: Nat, +N: Nat, +eof: Bool, +base: U32, +stop: U32,
+def VRK(+z: List<&2, U32>, +e: Nat, +lim: U32, +ml: Nat, +e0: Nat, +Pv: Nat, +Q6: Nat, +e32: Nat, +h32e: {e32 == 32n : Nat}, +ob: Nat, +B: Nat, +hd: Bool, +I: Nat, +N: Nat, +eof: Bool, +base: U32, +stop: U32, +Tq: Lcr2.Vq,
     +vt: List<&2, Lrg.Vd>, +inb2: U32, +Sx: Nat, +hs: {U32.to_nat((inb2 - base : U32)) == Sx : Nat}, +hib: {Nat.is_lt(U32.to_nat(inb2), U32.to_nat(base)) == False{} : Bool},
     +hst: {stop == (inb2 << 3n : U32) : U32}, +hSN: {Nat.is_lt(Sx, 1n+N) == True{} : Bool}, +hr: {Bool.or(eof, Bool.not(Nat.is_lt(N, Nat.add(Nat.add(3n, Sx), 1024n)))) == True{} : Bool},
     +N2: Nat, +d2: Nat, +n2: U32, +eof2: Bool, +hN: {Nat.is_lt(Nat.add(Sx, N2), N) == False{} : Bool}, +he: Lv.EOK(eof, eof2, N, Sx, N2),
@@ -172,10 +172,10 @@ def VRK(+z: List<&2, U32>, +e: Nat, +lim: U32, +ml: Nat, +e0: Nat, +Pv: Nat, +Q6
     +ht: {Nat.is_lt(U32.to_nat(stop2), Ta.d8(U32.to_nat(inb2))) == False{} : Bool},
     +hB: {Nat.is_lt(Nat.add(4n+N2, ob), B) == True{} : Bool},
     +vx: Lcr2.OX(hd, ok2, z, S.p2(15n), lim, e0, ml, Pv, Q6, e32, Nat.add(I, Sx), Sx, N2, n2, d2, k2, inb2),
-    +pv: Lcr2.VR<z, e, lim, S.p2(15n), ml, e0, Pv, Q6, e32, ob, B, False{}, Nat.add(I, Sx), N2, eof2, inb2, stop2, vt>,
+    +pv: Lcr2.VR<z, e, lim, S.p2(15n), ml, e0, Pv, Q6, e32, ob, B, False{}, Nat.add(I, Sx), N2, eof2, inb2, stop2, vt, Tq>,
     +hne: {U32.is_eq(n2, 0) == False{} : Bool},
     +kd: KD<ok2, Arr.AR.toArr(Pk.packr(d2, Wp.win(z, Nat.add(I, Sx), N2))), k2, n2, inb2, eof2, stop2, vs2, ml, e0>)
-    -> Lcr2.VR<z, e, lim, S.p2(15n), ml, e0, Pv, Q6, e32, ob, B, hd, I, N, eof, base, stop, Con{Lrg.Vd{Nat.add(I, Sx), N2, n2, d2, ok2, k2, inb2, eof2, stop2, vs2}, vt}>:
+    -> Lcr2.VR<z, e, lim, S.p2(15n), ml, e0, Pv, Q6, e32, ob, B, hd, I, N, eof, base, stop, Con{Lrg.Vd{Nat.add(I, Sx), N2, n2, d2, ok2, k2, inb2, eof2, stop2, vs2}, vt}, Tq>:
   match kd:
     case KN{+hsx}:
       Lcr2.RN{Lrg.Vd{Nat.add(I, Sx), N2, n2, d2, ok2, k2, inb2, eof2, stop2, vs2}, vt, {==}, inb2, Sx, hs, hib, hst, hSN, hr, N2, d2, n2, eof2, hN, he, P2, vv2, stop2,
@@ -183,7 +183,7 @@ def VRK(+z: List<&2, U32>, +e: Nat, +lim: U32, +ml: Nat, +e0: Nat, +Pv: Nat, +Q6
         Equal.trans(C.Sx, Lrg.vsx(z, Lrg.Vd{Nat.add(I, Sx), N2, n2, d2, ok2, k2, inb2, eof2, stop2, vs2}, ml, e0), C.spec_go(ok2, Arr.AR.toArr(Pk.packr(d2, Wp.win(z, Nat.add(I, Sx), N2))), k2, n2, inb2, eof2, stop2, vs2, ml, e0), C.SNone{C.Vw{Arr.AR.toArr(Pk.packr(d2, Wp.win(z, Nat.add(I, Sx), N2))), n2, inb2, eof2, stop2}}, VSE(z, Nat.add(I, Sx), N2, n2, d2, ok2, k2, inb2, eof2, stop2, vs2, ml, e0), hsx),
         hne, pv, ok2, k2, vs2, {==}, vx}
     case KG{+key, +hkey, +hok, +hsg}:
-      VRG(z, e, lim, ml, e0, Pv, Q6, e32, h32e, ob, B, hd, I, N, eof, base, stop, vt, inb2, Sx, hs, hib, hst, hSN, hr, N2, d2, n2, eof2, hN, he, P2, vv2, stop2, ok2, k2, vs2, ev, cf, hE, hv, hBv, ht, hB, vx, pv,
+      VRG(z, e, lim, ml, e0, Pv, Q6, e32, h32e, ob, B, hd, I, N, eof, base, stop, Tq, vt, inb2, Sx, hs, hib, hst, hSN, hr, N2, d2, n2, eof2, hN, he, P2, vv2, stop2, ok2, k2, vs2, ev, cf, hE, hv, hBv, ht, hB, vx, pv,
         (%hok : Lcr2.OX(hd, _, z, S.p2(15n), lim, e0, ml, Pv, Q6, e32, Nat.add(I, Sx), Sx, N2, n2, d2, k2, inb2); vx), key, hkey,
         (%Equal.sym(C.Sx, Lrg.vsx(z, Lrg.Vd{Nat.add(I, Sx), N2, n2, d2, ok2, k2, inb2, eof2, stop2, vs2}, ml, e0), C.spec_go(ok2, Arr.AR.toArr(Pk.packr(d2, Wp.win(z, Nat.add(I, Sx), N2))), k2, n2, inb2, eof2, stop2, vs2, ml, e0), VSE(z, Nat.add(I, Sx), N2, n2, d2, ok2, k2, inb2, eof2, stop2, vs2, ml, e0)) : Lcr2.SGE(_, Arr.AR.toArr(Pk.packr(d2, Wp.win(z, Nat.add(I, Sx), N2))), n2, inb2, eof2, stop2, key); hsg))
 
@@ -338,7 +338,7 @@ def VXB.c(c: Bool, +z: List<&2, U32>, +size: U32, +look: U32, +cs: U32, +p2: U32
 # N, eof, base, stop): the step's facts (hs ... he, hP1, hS2) are the
 # caller's, the view's own come from the batch's constant facts and what its
 # spec_go gives (lvk's SPGV)
-def VRW(+z: List<&2, U32>, +spec: Bool, +size: U32, +look: U32, +cs: U32, +d: Nat, +e: Nat, +lim: U32, +Pc: Nat, +vv: Nat, +e32: Nat, +h32e: {e32 == 32n : Nat}, +ob: Nat, +B: Nat, +hd: Bool, +I: Nat, +N: Nat, +eof: Bool, +base: U32, +stop: U32, +vt: List<&2, Lrg.Vd>, +p2: U32, +k: U32, +Sx: Nat,
+def VRW(+z: List<&2, U32>, +spec: Bool, +size: U32, +look: U32, +cs: U32, +d: Nat, +e: Nat, +lim: U32, +Pc: Nat, +vv: Nat, +e32: Nat, +h32e: {e32 == 32n : Nat}, +ob: Nat, +B: Nat, +hd: Bool, +I: Nat, +N: Nat, +eof: Bool, +base: U32, +stop: U32, +Tq: Lcr2.Vq, +vt: List<&2, Lrg.Vd>, +p2: U32, +k: U32, +Sx: Nat,
     +hs: {U32.to_nat((p2 - base : U32)) == Sx : Nat}, +hib: {Nat.is_lt(U32.to_nat(p2), U32.to_nat(base)) == False{} : Bool},
     +hst: {stop == (p2 << 3n : U32) : U32}, +hSN: {Nat.is_lt(Sx, 1n+N) == True{} : Bool}, +hr: {Bool.or(eof, Bool.not(Nat.is_lt(N, Nat.add(Nat.add(3n, Sx), 1024n)))) == True{} : Bool},
     +hN: {Nat.is_lt(Nat.add(Sx, U32.to_nat(Rn.vw_n(size, look, cs, p2))), N) == False{} : Bool}, +he: Lv.EOK(eof, U32.is_eq(Rn.vw_n(size, look, cs, p2), Lw0.vlf(size, p2)), N, Sx, U32.to_nat(Rn.vw_n(size, look, cs, p2))),
@@ -352,9 +352,9 @@ def VRW(+z: List<&2, U32>, +spec: Bool, +size: U32, +look: U32, +cs: U32, +d: Na
     +hc3: {Nat.is_lt(Nat.add(Rd.e8(Nat.add(U32.to_nat(cs), U32.to_nat((cs + look : U32)))), 64n), Arr.C4.Nat.up(e32, 1n)) == True{} : Bool},
     +hcB: {Nat.is_lt(Nat.add(U32.to_nat((cs + look : U32)), Nat.add(4n, ob)), B) == True{} : Bool}, +cf: Lr.CF(Pc, e, lim, S.p2(15n)),
     +hv: {Nat.is_lt(2n+vv, 32n) == True{} : Bool}, +hzv: {Nat.is_lt(Pk.lenn(z), Arr.AR.P2(vv)) == True{} : Bool}, +hLL: {U32.is_lt(lim, C.pl_lim(17n)) == False{} : Bool},
-    +pv: Lcr2.VR<z, e, lim, S.p2(15n), 16384n, 17n, Arr.AR.P2(16n), S.p2(16n), e32, ob, B, False{}, Nat.add(I, Sx), U32.to_nat(Rn.vw_n(size, look, cs, p2)), U32.is_eq(Rn.vw_n(size, look, cs, p2), Lw0.vlf(size, p2)), p2, Lw1.vvs(size, cs, p2), vt>)
-    -> Lcr2.VR<z, e, lim, S.p2(15n), 16384n, 17n, Arr.AR.P2(16n), S.p2(16n), e32, ob, B, hd, I, N, eof, base, stop, Con{Lrg.Vd{Nat.add(I, Sx), U32.to_nat(Rn.vw_n(size, look, cs, p2)), Rn.vw_n(size, look, cs, p2), d, U32.is_lt((k >> 3n : U32), Rn.vw_n(size, look, cs, p2)), k, p2, U32.is_eq(Rn.vw_n(size, look, cs, p2), Lw0.vlf(size, p2)), Lw1.vvs(size, cs, p2), D.pick(U32.is_eq(Lw1.vvs(size, cs, p2), 4294967295), Lw1.vvs(size, cs, p2), (Lw1.vss(spec, size, cs, p2) << 3n : U32))}, vt}>:
-  VRK(z, e, lim, 16384n, 17n, Arr.AR.P2(16n), S.p2(16n), e32, h32e, ob, B, hd, I, N, eof, base, stop, vt, p2, Sx, hs, hib, hst, hSN, hr, U32.to_nat(Rn.vw_n(size, look, cs, p2)), d, Rn.vw_n(size, look, cs, p2), U32.is_eq(Rn.vw_n(size, look, cs, p2), Lw0.vlf(size, p2)), hN, he, Pc, vv, Lw1.vvs(size, cs, p2), U32.is_lt((k >> 3n : U32), Rn.vw_n(size, look, cs, p2)), k, D.pick(U32.is_eq(Lw1.vvs(size, cs, p2), 4294967295), Lw1.vvs(size, cs, p2), (Lw1.vss(spec, size, cs, p2) << 3n : U32)),
+    +pv: Lcr2.VR<z, e, lim, S.p2(15n), 16384n, 17n, Arr.AR.P2(16n), S.p2(16n), e32, ob, B, False{}, Nat.add(I, Sx), U32.to_nat(Rn.vw_n(size, look, cs, p2)), U32.is_eq(Rn.vw_n(size, look, cs, p2), Lw0.vlf(size, p2)), p2, Lw1.vvs(size, cs, p2), vt, Tq>)
+    -> Lcr2.VR<z, e, lim, S.p2(15n), 16384n, 17n, Arr.AR.P2(16n), S.p2(16n), e32, ob, B, hd, I, N, eof, base, stop, Con{Lrg.Vd{Nat.add(I, Sx), U32.to_nat(Rn.vw_n(size, look, cs, p2)), Rn.vw_n(size, look, cs, p2), d, U32.is_lt((k >> 3n : U32), Rn.vw_n(size, look, cs, p2)), k, p2, U32.is_eq(Rn.vw_n(size, look, cs, p2), Lw0.vlf(size, p2)), Lw1.vvs(size, cs, p2), D.pick(U32.is_eq(Lw1.vvs(size, cs, p2), 4294967295), Lw1.vvs(size, cs, p2), (Lw1.vss(spec, size, cs, p2) << 3n : U32))}, vt}, Tq>:
+  VRK(z, e, lim, 16384n, 17n, Arr.AR.P2(16n), S.p2(16n), e32, h32e, ob, B, hd, I, N, eof, base, stop, Tq, vt, p2, Sx, hs, hib, hst, hSN, hr, U32.to_nat(Rn.vw_n(size, look, cs, p2)), d, Rn.vw_n(size, look, cs, p2), U32.is_eq(Rn.vw_n(size, look, cs, p2), Lw0.vlf(size, p2)), hN, he, Pc, vv, Lw1.vvs(size, cs, p2), U32.is_lt((k >> 3n : U32), Rn.vw_n(size, look, cs, p2)), k, D.pick(U32.is_eq(Lw1.vvs(size, cs, p2), 4294967295), Lw1.vvs(size, cs, p2), (Lw1.vss(spec, size, cs, p2) << 3n : U32)),
     Lw2.EVN(z, size, look, cs, p2, Nat.add(I, Sx), d, hsz, e2, hp2, hd32, h2d, hd29, hc1), cf,
     HEV.c(U32.is_eq(Rn.vw_n(size, look, cs, p2), Lw0.vlf(size, p2)), z, size, Rn.vw_n(size, look, cs, p2), p2, Nat.add(I, Sx), hsz, e2, hp2, {==}), hv, HBV(z, size, look, cs, p2, vv, hsz, hp2, hzv), HTV(z, size, cs, p2, e32, h32e, hsz, hz, hzc, hp2), HBW(size, look, cs, p2, ob, B, hcB),
     VXB.c(U32.is_lt((k >> 3n : U32), Rn.vw_n(size, look, cs, p2)), z, size, look, cs, p2, k, d, lim, e32, hd, Nat.add(I, Sx), Sx, {==}, hsz, hz, e2, hp2, hP1, hS2, hd32, h2d, h6, hd29, hc1, hLL), pv,
@@ -365,14 +365,43 @@ def VRW(+z: List<&2, U32>, +spec: Bool, +size: U32, +look: U32, +cs: U32, +d: Na
 # The views of a batch
 # --------------------
 
+# Exported: run.bend's view at p as the chain is at it (lcr2's Vq)
+def vqv(+size: U32, +look: U32, +cs: U32, +p: U32) -> Lcr2.Vq:
+  Lcr2.Vq{U32.to_nat(p), U32.to_nat(Rn.vw_n(size, look, cs, p)), U32.is_eq(Rn.vw_n(size, look, cs, p), Lw0.vlf(size, p)), p, Lw1.vvs(size, cs, p)}
+
+def vqp(c: Bool, +a: Lcr2.Vq, +b: Lcr2.Vq) -> Lcr2.Vq:
+  match c:
+    case True{}:
+      a
+    case False{}:
+      b
+
+# Exported: the view a chain is at once the views after run.bend's view at p
+# (keys ks) are gone: the last of them in the input, or p's own
+def lvt(ks: List<&2, U32>, +size: U32, +look: U32, +cs: U32, +p: U32) -> Lcr2.Vq:
+  match ks:
+    case Nil{}:
+      vqv(size, look, cs, p)
+    case Con{+k, +t}:
+      vqp(U32.is_lt((p + cs : U32), size), lvt(t, size, look, cs, (p + cs : U32)), vqv(size, look, cs, p))
+
+# Exported: the same for a batch's views from p0 at the head (VRH)
+def lvh(ks: List<&2, U32>, +size: U32, +look: U32, +cs: U32, +p0: U32) -> Lcr2.Vq:
+  match ks:
+    case Nil{}:
+      Lcr2.Vq{U32.to_nat(p0), U32.to_nat(Rn.vw_n(size, look, cs, p0)), U32.is_eq(Rn.vw_n(size, look, cs, p0), Lw0.vlf(size, p0)), p0, (p0 << 3n : U32)}
+    case Con{+k, +t}:
+      lvt(t, size, look, cs, p0)
+
+
 # Exported: the views from q + cs on, q past the input: each RZ (empty, its
 # spec_go does not run) after the view (I, N, eof, base, stop) before them
 def VRZ(ks: List<&2, U32>, +z: List<&2, U32>, +spec: Bool, +size: U32, +look: U32, +cs: U32, +q: U32, +d: Nat, +e: Nat, +lim: U32, +e32: Nat, +h32e: {e32 == 32n : Nat}, +ob: Nat, +B: Nat,
     +hd: Bool, +I: Nat, +N: Nat, +eof: Bool, +base: U32, +stop: U32, +hq: {U32.is_lt(q, size) == False{} : Bool}, +hw: {Nat.is_lt(Nat.add(U32.to_nat(q), Nat.mul(List.length(&2, U32, ks), U32.to_nat(cs))), Arr.C4.Nat.up(e32, 1n)) == True{} : Bool})
-    -> Lcr2.VR<z, e, lim, S.p2(15n), 16384n, 17n, Arr.AR.P2(16n), S.p2(16n), e32, ob, B, hd, I, N, eof, base, stop, Lw2.bvs(ks, spec, size, look, cs, (q + cs : U32), d)>:
+    -> Lcr2.VR<z, e, lim, S.p2(15n), 16384n, 17n, Arr.AR.P2(16n), S.p2(16n), e32, ob, B, hd, I, N, eof, base, stop, Lw2.bvs(ks, spec, size, look, cs, (q + cs : U32), d), Lcr2.Vq{I, N, eof, base, stop}>:
   match ks:
     case Nil{}:
-      Lcr2.RE{{==}}
+      Lcr2.RE{{==}, {==}}
     case Con{+k, +t}:
       +e2 = Lw2.NWK(cs, q, k, t, e32, h32e, hw)
       +hq2 = Lw2.PNX(size, cs, q, hq, e2)
@@ -398,28 +427,30 @@ def VRB1.c(c2: Bool, +k: U32, +t: List<&2, U32>, +z: List<&2, U32>, +spec: Bool,
     +hcB: {Nat.is_lt(Nat.add(U32.to_nat((cs + look : U32)), Nat.add(4n, ob)), B) == True{} : Bool}, +cf: Lr.CF(Pc, e, lim, S.p2(15n)),
     +hv: {Nat.is_lt(2n+vv, 32n) == True{} : Bool}, +hzv: {Nat.is_lt(Pk.lenn(z), Arr.AR.P2(vv)) == True{} : Bool}, +hLL: {U32.is_lt(lim, C.pl_lim(17n)) == False{} : Bool},
     +hp: {U32.is_lt(p, size) == True{} : Bool}, +hc2: {U32.is_lt((p + cs : U32), size) == c2 : Bool}, +hw: {Nat.is_lt(Nat.add(U32.to_nat(p), Nat.mul(List.length(&2, U32, Con{k, t}), U32.to_nat(cs))), Arr.C4.Nat.up(e32, 1n)) == True{} : Bool},
-    rec: {U32.is_lt((p + cs : U32), size) == True{} : Bool} -> Lcr2.VR<z, e, lim, S.p2(15n), 16384n, 17n, Arr.AR.P2(16n), S.p2(16n), e32, ob, B, False{}, U32.to_nat((p + cs : U32)), U32.to_nat(Rn.vw_n(size, look, cs, (p + cs : U32))), U32.is_eq(Rn.vw_n(size, look, cs, (p + cs : U32)), Lw0.vlf(size, (p + cs : U32))), (p + cs : U32), Lw1.vvs(size, cs, (p + cs : U32)), Lw2.bvs(t, spec, size, look, cs, ((p + cs : U32) + cs : U32), d)>)
-    -> Lcr2.VR<z, e, lim, S.p2(15n), 16384n, 17n, Arr.AR.P2(16n), S.p2(16n), e32, ob, B, hd, U32.to_nat(p), U32.to_nat(Rn.vw_n(size, look, cs, p)), U32.is_eq(Rn.vw_n(size, look, cs, p), Lw0.vlf(size, p)), p, Lw1.vvs(size, cs, p), Lw2.bvs(Con{k, t}, spec, size, look, cs, (p + cs : U32), d)>:
+    rec: {U32.is_lt((p + cs : U32), size) == True{} : Bool} -> Lcr2.VR<z, e, lim, S.p2(15n), 16384n, 17n, Arr.AR.P2(16n), S.p2(16n), e32, ob, B, False{}, U32.to_nat((p + cs : U32)), U32.to_nat(Rn.vw_n(size, look, cs, (p + cs : U32))), U32.is_eq(Rn.vw_n(size, look, cs, (p + cs : U32)), Lw0.vlf(size, (p + cs : U32))), (p + cs : U32), Lw1.vvs(size, cs, (p + cs : U32)), Lw2.bvs(t, spec, size, look, cs, ((p + cs : U32) + cs : U32), d), lvt(t, size, look, cs, (p + cs : U32))>)
+    -> Lcr2.VR<z, e, lim, S.p2(15n), 16384n, 17n, Arr.AR.P2(16n), S.p2(16n), e32, ob, B, hd, U32.to_nat(p), U32.to_nat(Rn.vw_n(size, look, cs, p)), U32.is_eq(Rn.vw_n(size, look, cs, p), Lw0.vlf(size, p)), p, Lw1.vvs(size, cs, p), Lw2.bvs(Con{k, t}, spec, size, look, cs, (p + cs : U32), d), vqp(c2, lvt(t, size, look, cs, (p + cs : U32)), vqv(size, look, cs, p))>:
   match c2:
     case True{}:
       +e2 = Lw2.NWK(cs, p, k, t, e32, h32e, hw)
-      (%Equal.sym(List<&2, Lrg.Vd>, Lw2.bvs(Con{k, t}, spec, size, look, cs, (p + cs : U32), d), Con{Lrg.Vd{Nat.add(U32.to_nat(p), U32.to_nat(cs)), U32.to_nat(Rn.vw_n(size, look, cs, (p + cs : U32))), Rn.vw_n(size, look, cs, (p + cs : U32)), d, U32.is_lt((k >> 3n : U32), Rn.vw_n(size, look, cs, (p + cs : U32))), k, (p + cs : U32), U32.is_eq(Rn.vw_n(size, look, cs, (p + cs : U32)), Lw0.vlf(size, (p + cs : U32))), Lw1.vvs(size, cs, (p + cs : U32)), D.pick(U32.is_eq(Lw1.vvs(size, cs, (p + cs : U32)), 4294967295), Lw1.vvs(size, cs, (p + cs : U32)), (Lw1.vss(spec, size, cs, (p + cs : U32)) << 3n : U32))}, Lw2.bvs(t, spec, size, look, cs, ((p + cs : U32) + cs : U32), d)},
-          Equal.trans(List<&2, Lrg.Vd>, Lw2.bvs(Con{k, t}, spec, size, look, cs, (p + cs : U32), d), Con{Lrg.Vd{U32.to_nat((p + cs : U32)), U32.to_nat(Rn.vw_n(size, look, cs, (p + cs : U32))), Rn.vw_n(size, look, cs, (p + cs : U32)), d, U32.is_lt((k >> 3n : U32), Rn.vw_n(size, look, cs, (p + cs : U32))), k, (p + cs : U32), U32.is_eq(Rn.vw_n(size, look, cs, (p + cs : U32)), Lw0.vlf(size, (p + cs : U32))), Lw1.vvs(size, cs, (p + cs : U32)), D.pick(U32.is_eq(Lw1.vvs(size, cs, (p + cs : U32)), 4294967295), Lw1.vvs(size, cs, (p + cs : U32)), (Lw1.vss(spec, size, cs, (p + cs : U32)) << 3n : U32))}, Lw2.bvs(t, spec, size, look, cs, ((p + cs : U32) + cs : U32), d)}, Con{Lrg.Vd{Nat.add(U32.to_nat(p), U32.to_nat(cs)), U32.to_nat(Rn.vw_n(size, look, cs, (p + cs : U32))), Rn.vw_n(size, look, cs, (p + cs : U32)), d, U32.is_lt((k >> 3n : U32), Rn.vw_n(size, look, cs, (p + cs : U32))), k, (p + cs : U32), U32.is_eq(Rn.vw_n(size, look, cs, (p + cs : U32)), Lw0.vlf(size, (p + cs : U32))), Lw1.vvs(size, cs, (p + cs : U32)), D.pick(U32.is_eq(Lw1.vvs(size, cs, (p + cs : U32)), 4294967295), Lw1.vvs(size, cs, (p + cs : U32)), (Lw1.vss(spec, size, cs, (p + cs : U32)) << 3n : U32))}, Lw2.bvs(t, spec, size, look, cs, ((p + cs : U32) + cs : U32), d)},
-            Lw2.BV1(k, t, spec, size, look, cs, (p + cs : U32), d),
-            Equal.cong(Nat, List<&2, Lrg.Vd>, x => Con{Lrg.Vd{x, U32.to_nat(Rn.vw_n(size, look, cs, (p + cs : U32))), Rn.vw_n(size, look, cs, (p + cs : U32)), d, U32.is_lt((k >> 3n : U32), Rn.vw_n(size, look, cs, (p + cs : U32))), k, (p + cs : U32), U32.is_eq(Rn.vw_n(size, look, cs, (p + cs : U32)), Lw0.vlf(size, (p + cs : U32))), Lw1.vvs(size, cs, (p + cs : U32)), D.pick(U32.is_eq(Lw1.vvs(size, cs, (p + cs : U32)), 4294967295), Lw1.vvs(size, cs, (p + cs : U32)), (Lw1.vss(spec, size, cs, (p + cs : U32)) << 3n : U32))}, Lw2.bvs(t, spec, size, look, cs, ((p + cs : U32) + cs : U32), d)}, U32.to_nat((p + cs : U32)), Nat.add(U32.to_nat(p), U32.to_nat(cs)), e2)))
-        : Lcr2.VR<z, e, lim, S.p2(15n), 16384n, 17n, Arr.AR.P2(16n), S.p2(16n), e32, ob, B, hd, U32.to_nat(p), U32.to_nat(Rn.vw_n(size, look, cs, p)), U32.is_eq(Rn.vw_n(size, look, cs, p), Lw0.vlf(size, p)), p, Lw1.vvs(size, cs, p), _>;
-        VRW(z, spec, size, look, cs, d, e, lim, Pc, vv, e32, h32e, ob, B, hd, U32.to_nat(p), U32.to_nat(Rn.vw_n(size, look, cs, p)), U32.is_eq(Rn.vw_n(size, look, cs, p), Lw0.vlf(size, p)), p, Lw1.vvs(size, cs, p), Lw2.bvs(t, spec, size, look, cs, ((p + cs : U32) + cs : U32), d), (p + cs : U32), k, U32.to_nat(cs),
-          Lvb.HSX(cs, p, e2), Lvb.HIB(cs, p, e2), Lvb.HST(size, cs, p, hp, hc2, e2), Lvb.HSN(size, look, cs, p, hcl, hp, hc2, e2), Lvb.HR(size, look, cs, p, hcl, hlk),
-          Lw0.HNV(size, look, cs, p, (p + cs : U32), hp, hc2, e2), Lvb.HEO(size, look, cs, p, hp, hc2, e2), ORZ(hd, U32.to_nat(cs), hc0), Lw0.HS2(size, look, cs, (p + cs : U32), Arr.C4.Nat.up(e32, 1n), hc3),
-          e2, hc2, hsz, hz, hzc, hc0, hcl, hlk, hd32, h2d, h6, hd29, hc1, hc3, hcB, cf, hv, hzv, hLL,
-          (%e2 : Lcr2.VR<z, e, lim, S.p2(15n), 16384n, 17n, Arr.AR.P2(16n), S.p2(16n), e32, ob, B, False{}, _, U32.to_nat(Rn.vw_n(size, look, cs, (p + cs : U32))), U32.is_eq(Rn.vw_n(size, look, cs, (p + cs : U32)), Lw0.vlf(size, (p + cs : U32))), (p + cs : U32), Lw1.vvs(size, cs, (p + cs : U32)), Lw2.bvs(t, spec, size, look, cs, ((p + cs : U32) + cs : U32), d)>; rec(hc2))))
+      (%Equal.sym(Lcr2.Vq, vqp(True{}, lvt(t, size, look, cs, (p + cs : U32)), vqv(size, look, cs, p)), lvt(t, size, look, cs, (p + cs : U32)), {==}) : Lcr2.VR<z, e, lim, S.p2(15n), 16384n, 17n, Arr.AR.P2(16n), S.p2(16n), e32, ob, B, hd, U32.to_nat(p), U32.to_nat(Rn.vw_n(size, look, cs, p)), U32.is_eq(Rn.vw_n(size, look, cs, p), Lw0.vlf(size, p)), p, Lw1.vvs(size, cs, p), Lw2.bvs(Con{k, t}, spec, size, look, cs, (p + cs : U32), d), _>;
+        (%Equal.sym(List<&2, Lrg.Vd>, Lw2.bvs(Con{k, t}, spec, size, look, cs, (p + cs : U32), d), Con{Lrg.Vd{Nat.add(U32.to_nat(p), U32.to_nat(cs)), U32.to_nat(Rn.vw_n(size, look, cs, (p + cs : U32))), Rn.vw_n(size, look, cs, (p + cs : U32)), d, U32.is_lt((k >> 3n : U32), Rn.vw_n(size, look, cs, (p + cs : U32))), k, (p + cs : U32), U32.is_eq(Rn.vw_n(size, look, cs, (p + cs : U32)), Lw0.vlf(size, (p + cs : U32))), Lw1.vvs(size, cs, (p + cs : U32)), D.pick(U32.is_eq(Lw1.vvs(size, cs, (p + cs : U32)), 4294967295), Lw1.vvs(size, cs, (p + cs : U32)), (Lw1.vss(spec, size, cs, (p + cs : U32)) << 3n : U32))}, Lw2.bvs(t, spec, size, look, cs, ((p + cs : U32) + cs : U32), d)},
+            Equal.trans(List<&2, Lrg.Vd>, Lw2.bvs(Con{k, t}, spec, size, look, cs, (p + cs : U32), d), Con{Lrg.Vd{U32.to_nat((p + cs : U32)), U32.to_nat(Rn.vw_n(size, look, cs, (p + cs : U32))), Rn.vw_n(size, look, cs, (p + cs : U32)), d, U32.is_lt((k >> 3n : U32), Rn.vw_n(size, look, cs, (p + cs : U32))), k, (p + cs : U32), U32.is_eq(Rn.vw_n(size, look, cs, (p + cs : U32)), Lw0.vlf(size, (p + cs : U32))), Lw1.vvs(size, cs, (p + cs : U32)), D.pick(U32.is_eq(Lw1.vvs(size, cs, (p + cs : U32)), 4294967295), Lw1.vvs(size, cs, (p + cs : U32)), (Lw1.vss(spec, size, cs, (p + cs : U32)) << 3n : U32))}, Lw2.bvs(t, spec, size, look, cs, ((p + cs : U32) + cs : U32), d)}, Con{Lrg.Vd{Nat.add(U32.to_nat(p), U32.to_nat(cs)), U32.to_nat(Rn.vw_n(size, look, cs, (p + cs : U32))), Rn.vw_n(size, look, cs, (p + cs : U32)), d, U32.is_lt((k >> 3n : U32), Rn.vw_n(size, look, cs, (p + cs : U32))), k, (p + cs : U32), U32.is_eq(Rn.vw_n(size, look, cs, (p + cs : U32)), Lw0.vlf(size, (p + cs : U32))), Lw1.vvs(size, cs, (p + cs : U32)), D.pick(U32.is_eq(Lw1.vvs(size, cs, (p + cs : U32)), 4294967295), Lw1.vvs(size, cs, (p + cs : U32)), (Lw1.vss(spec, size, cs, (p + cs : U32)) << 3n : U32))}, Lw2.bvs(t, spec, size, look, cs, ((p + cs : U32) + cs : U32), d)},
+              Lw2.BV1(k, t, spec, size, look, cs, (p + cs : U32), d),
+              Equal.cong(Nat, List<&2, Lrg.Vd>, x => Con{Lrg.Vd{x, U32.to_nat(Rn.vw_n(size, look, cs, (p + cs : U32))), Rn.vw_n(size, look, cs, (p + cs : U32)), d, U32.is_lt((k >> 3n : U32), Rn.vw_n(size, look, cs, (p + cs : U32))), k, (p + cs : U32), U32.is_eq(Rn.vw_n(size, look, cs, (p + cs : U32)), Lw0.vlf(size, (p + cs : U32))), Lw1.vvs(size, cs, (p + cs : U32)), D.pick(U32.is_eq(Lw1.vvs(size, cs, (p + cs : U32)), 4294967295), Lw1.vvs(size, cs, (p + cs : U32)), (Lw1.vss(spec, size, cs, (p + cs : U32)) << 3n : U32))}, Lw2.bvs(t, spec, size, look, cs, ((p + cs : U32) + cs : U32), d)}, U32.to_nat((p + cs : U32)), Nat.add(U32.to_nat(p), U32.to_nat(cs)), e2)))
+          : Lcr2.VR<z, e, lim, S.p2(15n), 16384n, 17n, Arr.AR.P2(16n), S.p2(16n), e32, ob, B, hd, U32.to_nat(p), U32.to_nat(Rn.vw_n(size, look, cs, p)), U32.is_eq(Rn.vw_n(size, look, cs, p), Lw0.vlf(size, p)), p, Lw1.vvs(size, cs, p), _, lvt(t, size, look, cs, (p + cs : U32))>;
+          VRW(z, spec, size, look, cs, d, e, lim, Pc, vv, e32, h32e, ob, B, hd, U32.to_nat(p), U32.to_nat(Rn.vw_n(size, look, cs, p)), U32.is_eq(Rn.vw_n(size, look, cs, p), Lw0.vlf(size, p)), p, Lw1.vvs(size, cs, p), lvt(t, size, look, cs, (p + cs : U32)), Lw2.bvs(t, spec, size, look, cs, ((p + cs : U32) + cs : U32), d), (p + cs : U32), k, U32.to_nat(cs),
+            Lvb.HSX(cs, p, e2), Lvb.HIB(cs, p, e2), Lvb.HST(size, cs, p, hp, hc2, e2), Lvb.HSN(size, look, cs, p, hcl, hp, hc2, e2), Lvb.HR(size, look, cs, p, hcl, hlk),
+            Lw0.HNV(size, look, cs, p, (p + cs : U32), hp, hc2, e2), Lvb.HEO(size, look, cs, p, hp, hc2, e2), ORZ(hd, U32.to_nat(cs), hc0), Lw0.HS2(size, look, cs, (p + cs : U32), Arr.C4.Nat.up(e32, 1n), hc3),
+            e2, hc2, hsz, hz, hzc, hc0, hcl, hlk, hd32, h2d, h6, hd29, hc1, hc3, hcB, cf, hv, hzv, hLL,
+            (%e2 : Lcr2.VR<z, e, lim, S.p2(15n), 16384n, 17n, Arr.AR.P2(16n), S.p2(16n), e32, ob, B, False{}, _, U32.to_nat(Rn.vw_n(size, look, cs, (p + cs : U32))), U32.is_eq(Rn.vw_n(size, look, cs, (p + cs : U32)), Lw0.vlf(size, (p + cs : U32))), (p + cs : U32), Lw1.vvs(size, cs, (p + cs : U32)), Lw2.bvs(t, spec, size, look, cs, ((p + cs : U32) + cs : U32), d), lvt(t, size, look, cs, (p + cs : U32))>; rec(hc2)))))
     case False{}:
       +e2 = Lw2.NWK(cs, p, k, t, e32, h32e, hw)
-      Lcr2.RZ{Lrg.Vd{U32.to_nat((p + cs : U32)), U32.to_nat(Rn.vw_n(size, look, cs, (p + cs : U32))), Rn.vw_n(size, look, cs, (p + cs : U32)), d, False{}, k, (p + cs : U32), U32.is_eq(Rn.vw_n(size, look, cs, (p + cs : U32)), Lw0.vlf(size, (p + cs : U32))), Lw1.vvs(size, cs, (p + cs : U32)), D.pick(U32.is_eq(Lw1.vvs(size, cs, (p + cs : U32)), 4294967295), Lw1.vvs(size, cs, (p + cs : U32)), (Lw1.vss(spec, size, cs, (p + cs : U32)) << 3n : U32))}, Lw2.bvs(t, spec, size, look, cs, ((p + cs : U32) + cs : U32), d),
-        Lw2.VFE(k, t, spec, size, look, cs, (p + cs : U32), d, Lw2.OKF(size, look, cs, (p + cs : U32), (k >> 3n : U32), hc2)),
-        Equal.trans(Bool, U32.is_eq(Rn.vw_n(size, look, cs, (p + cs : U32)), 0), U32.is_eq(0, 0), True{}, Equal.cong(U32, Bool, x => U32.is_eq(x, 0), Rn.vw_n(size, look, cs, (p + cs : U32)), 0, Lw2.VZP(size, look, cs, (p + cs : U32), hc2)), Nt.ueqr(0)),
-        VRZ(t, z, spec, size, look, cs, (p + cs : U32), d, e, lim, e32, h32e, ob, B, hd, U32.to_nat(p), U32.to_nat(Rn.vw_n(size, look, cs, p)), U32.is_eq(Rn.vw_n(size, look, cs, p), Lw0.vlf(size, p)), p, Lw1.vvs(size, cs, p), hc2, Lw2.HWT(cs, p, k, t, e32, e2, hw)),
-        U32.to_nat((p + cs : U32)), U32.to_nat(Rn.vw_n(size, look, cs, (p + cs : U32))), Rn.vw_n(size, look, cs, (p + cs : U32)), d, k, (p + cs : U32), U32.is_eq(Rn.vw_n(size, look, cs, (p + cs : U32)), Lw0.vlf(size, (p + cs : U32))), Lw1.vvs(size, cs, (p + cs : U32)), D.pick(U32.is_eq(Lw1.vvs(size, cs, (p + cs : U32)), 4294967295), Lw1.vvs(size, cs, (p + cs : U32)), (Lw1.vss(spec, size, cs, (p + cs : U32)) << 3n : U32)), {==}}
+      (%Equal.sym(Lcr2.Vq, vqp(False{}, lvt(t, size, look, cs, (p + cs : U32)), vqv(size, look, cs, p)), Lcr2.Vq{U32.to_nat(p), U32.to_nat(Rn.vw_n(size, look, cs, p)), U32.is_eq(Rn.vw_n(size, look, cs, p), Lw0.vlf(size, p)), p, Lw1.vvs(size, cs, p)}, {==}) : Lcr2.VR<z, e, lim, S.p2(15n), 16384n, 17n, Arr.AR.P2(16n), S.p2(16n), e32, ob, B, hd, U32.to_nat(p), U32.to_nat(Rn.vw_n(size, look, cs, p)), U32.is_eq(Rn.vw_n(size, look, cs, p), Lw0.vlf(size, p)), p, Lw1.vvs(size, cs, p), Lw2.bvs(Con{k, t}, spec, size, look, cs, (p + cs : U32), d), _>;
+        Lcr2.RZ{Lrg.Vd{U32.to_nat((p + cs : U32)), U32.to_nat(Rn.vw_n(size, look, cs, (p + cs : U32))), Rn.vw_n(size, look, cs, (p + cs : U32)), d, False{}, k, (p + cs : U32), U32.is_eq(Rn.vw_n(size, look, cs, (p + cs : U32)), Lw0.vlf(size, (p + cs : U32))), Lw1.vvs(size, cs, (p + cs : U32)), D.pick(U32.is_eq(Lw1.vvs(size, cs, (p + cs : U32)), 4294967295), Lw1.vvs(size, cs, (p + cs : U32)), (Lw1.vss(spec, size, cs, (p + cs : U32)) << 3n : U32))}, Lw2.bvs(t, spec, size, look, cs, ((p + cs : U32) + cs : U32), d),
+          Lw2.VFE(k, t, spec, size, look, cs, (p + cs : U32), d, Lw2.OKF(size, look, cs, (p + cs : U32), (k >> 3n : U32), hc2)),
+          Equal.trans(Bool, U32.is_eq(Rn.vw_n(size, look, cs, (p + cs : U32)), 0), U32.is_eq(0, 0), True{}, Equal.cong(U32, Bool, x => U32.is_eq(x, 0), Rn.vw_n(size, look, cs, (p + cs : U32)), 0, Lw2.VZP(size, look, cs, (p + cs : U32), hc2)), Nt.ueqr(0)),
+          VRZ(t, z, spec, size, look, cs, (p + cs : U32), d, e, lim, e32, h32e, ob, B, hd, U32.to_nat(p), U32.to_nat(Rn.vw_n(size, look, cs, p)), U32.is_eq(Rn.vw_n(size, look, cs, p), Lw0.vlf(size, p)), p, Lw1.vvs(size, cs, p), hc2, Lw2.HWT(cs, p, k, t, e32, e2, hw)),
+          U32.to_nat((p + cs : U32)), U32.to_nat(Rn.vw_n(size, look, cs, (p + cs : U32))), Rn.vw_n(size, look, cs, (p + cs : U32)), d, k, (p + cs : U32), U32.is_eq(Rn.vw_n(size, look, cs, (p + cs : U32)), Lw0.vlf(size, (p + cs : U32))), Lw1.vvs(size, cs, (p + cs : U32)), D.pick(U32.is_eq(Lw1.vvs(size, cs, (p + cs : U32)), 4294967295), Lw1.vvs(size, cs, (p + cs : U32)), (Lw1.vss(spec, size, cs, (p + cs : U32)) << 3n : U32)), {==}})
 
 # Exported: the views after run.bend's view at p (in the input) to the
 # batch's end (hw: their starts do not wrap) as VR at head hd
@@ -433,13 +464,14 @@ def VRB(ks: List<&2, U32>, +z: List<&2, U32>, +spec: Bool, +size: U32, +look: U3
     +hcB: {Nat.is_lt(Nat.add(U32.to_nat((cs + look : U32)), Nat.add(4n, ob)), B) == True{} : Bool}, +cf: Lr.CF(Pc, e, lim, S.p2(15n)),
     +hv: {Nat.is_lt(2n+vv, 32n) == True{} : Bool}, +hzv: {Nat.is_lt(Pk.lenn(z), Arr.AR.P2(vv)) == True{} : Bool}, +hLL: {U32.is_lt(lim, C.pl_lim(17n)) == False{} : Bool},
     +hp: {U32.is_lt(p, size) == True{} : Bool}, +hw: {Nat.is_lt(Nat.add(U32.to_nat(p), Nat.mul(List.length(&2, U32, ks), U32.to_nat(cs))), Arr.C4.Nat.up(e32, 1n)) == True{} : Bool})
-    -> Lcr2.VR<z, e, lim, S.p2(15n), 16384n, 17n, Arr.AR.P2(16n), S.p2(16n), e32, ob, B, hd, U32.to_nat(p), U32.to_nat(Rn.vw_n(size, look, cs, p)), U32.is_eq(Rn.vw_n(size, look, cs, p), Lw0.vlf(size, p)), p, Lw1.vvs(size, cs, p), Lw2.bvs(ks, spec, size, look, cs, (p + cs : U32), d)>:
+    -> Lcr2.VR<z, e, lim, S.p2(15n), 16384n, 17n, Arr.AR.P2(16n), S.p2(16n), e32, ob, B, hd, U32.to_nat(p), U32.to_nat(Rn.vw_n(size, look, cs, p)), U32.is_eq(Rn.vw_n(size, look, cs, p), Lw0.vlf(size, p)), p, Lw1.vvs(size, cs, p), Lw2.bvs(ks, spec, size, look, cs, (p + cs : U32), d), lvt(ks, size, look, cs, p)>:
   match ks:
     case Nil{}:
-      Lcr2.RE{{==}}
+      Lcr2.RE{{==}, {==}}
     case Con{+k, +t}:
-      VRB1.c(U32.is_lt((p + cs : U32), size), k, t, z, spec, size, look, cs, d, e, lim, Pc, vv, e32, h32e, ob, B, hd, p, hsz, hz, hzc, hc0, hcl, hlk, hd32, h2d, h6, hd29, hc1, hc3, hcB, cf, hv, hzv, hLL, hp, {==}, hw,
-        h => VRB(t, z, spec, size, look, cs, d, e, lim, Pc, vv, e32, h32e, ob, B, False{}, (p + cs : U32), hsz, hz, hzc, hc0, hcl, hlk, hd32, h2d, h6, hd29, hc1, hc3, hcB, cf, hv, hzv, hLL, h, Lw2.HWT(cs, p, k, t, e32, Lw2.NWK(cs, p, k, t, e32, h32e, hw), hw)))
+      (%Equal.sym(Lcr2.Vq, lvt(Con{k, t}, size, look, cs, p), vqp(U32.is_lt((p + cs : U32), size), lvt(t, size, look, cs, (p + cs : U32)), vqv(size, look, cs, p)), {==}) : Lcr2.VR<z, e, lim, S.p2(15n), 16384n, 17n, Arr.AR.P2(16n), S.p2(16n), e32, ob, B, hd, U32.to_nat(p), U32.to_nat(Rn.vw_n(size, look, cs, p)), U32.is_eq(Rn.vw_n(size, look, cs, p), Lw0.vlf(size, p)), p, Lw1.vvs(size, cs, p), Lw2.bvs(Con{k, t}, spec, size, look, cs, (p + cs : U32), d), _>;
+        VRB1.c(U32.is_lt((p + cs : U32), size), k, t, z, spec, size, look, cs, d, e, lim, Pc, vv, e32, h32e, ob, B, hd, p, hsz, hz, hzc, hc0, hcl, hlk, hd32, h2d, h6, hd29, hc1, hc3, hcB, cf, hv, hzv, hLL, hp, {==}, hw,
+          h => VRB(t, z, spec, size, look, cs, d, e, lim, Pc, vv, e32, h32e, ob, B, False{}, (p + cs : U32), hsz, hz, hzc, hc0, hcl, hlk, hd32, h2d, h6, hd29, hc1, hc3, hcB, cf, hv, hzv, hLL, h, Lw2.HWT(cs, p, k, t, e32, Lw2.NWK(cs, p, k, t, e32, h32e, hw), hw))))
 
 # A batch's first view
 # --------------------
@@ -509,19 +541,20 @@ def VRH(ks: List<&2, U32>, +z: List<&2, U32>, +spec: Bool, +size: U32, +look: U3
     +hcB: {Nat.is_lt(Nat.add(U32.to_nat((cs + look : U32)), Nat.add(4n, ob)), B) == True{} : Bool}, +cf: Lr.CF(Pc, e, lim, S.p2(15n)),
     +hv: {Nat.is_lt(2n+vv, 32n) == True{} : Bool}, +hzv: {Nat.is_lt(Pk.lenn(z), Arr.AR.P2(vv)) == True{} : Bool}, +hLL: {U32.is_lt(lim, C.pl_lim(17n)) == False{} : Bool},
     +hp0: {U32.is_lt(p0, size) == True{} : Bool}, +hw: {Nat.is_lt(Nat.add(U32.to_nat(p0), Nat.mul(List.length(&2, U32, ks), U32.to_nat(cs))), Arr.C4.Nat.up(e32, 1n)) == True{} : Bool})
-    -> Lcr2.VR<z, e, lim, S.p2(15n), 16384n, 17n, Arr.AR.P2(16n), S.p2(16n), e32, ob, B, True{}, U32.to_nat(p0), U32.to_nat(Rn.vw_n(size, look, cs, p0)), U32.is_eq(Rn.vw_n(size, look, cs, p0), Lw0.vlf(size, p0)), p0, (p0 << 3n : U32), Lw2.bvs(ks, spec, size, look, cs, p0, d)>:
+    -> Lcr2.VR<z, e, lim, S.p2(15n), 16384n, 17n, Arr.AR.P2(16n), S.p2(16n), e32, ob, B, True{}, U32.to_nat(p0), U32.to_nat(Rn.vw_n(size, look, cs, p0)), U32.is_eq(Rn.vw_n(size, look, cs, p0), Lw0.vlf(size, p0)), p0, (p0 << 3n : U32), Lw2.bvs(ks, spec, size, look, cs, p0, d), lvh(ks, size, look, cs, p0)>:
   match ks:
     case Nil{}:
-      Lcr2.RE{{==}}
+      Lcr2.RE{{==}, {==}}
     case Con{+k, +t}:
-      (%Equal.sym(List<&2, Lrg.Vd>, Lw2.bvs(Con{k, t}, spec, size, look, cs, p0, d), Con{Lrg.Vd{Nat.add(U32.to_nat(p0), 0n), U32.to_nat(Rn.vw_n(size, look, cs, p0)), Rn.vw_n(size, look, cs, p0), d, U32.is_lt((k >> 3n : U32), Rn.vw_n(size, look, cs, p0)), k, p0, U32.is_eq(Rn.vw_n(size, look, cs, p0), Lw0.vlf(size, p0)), Lw1.vvs(size, cs, p0), D.pick(U32.is_eq(Lw1.vvs(size, cs, p0), 4294967295), Lw1.vvs(size, cs, p0), (Lw1.vss(spec, size, cs, p0) << 3n : U32))}, Lw2.bvs(t, spec, size, look, cs, (p0 + cs : U32), d)},
-          Equal.trans(List<&2, Lrg.Vd>, Lw2.bvs(Con{k, t}, spec, size, look, cs, p0, d), Con{Lrg.Vd{U32.to_nat(p0), U32.to_nat(Rn.vw_n(size, look, cs, p0)), Rn.vw_n(size, look, cs, p0), d, U32.is_lt((k >> 3n : U32), Rn.vw_n(size, look, cs, p0)), k, p0, U32.is_eq(Rn.vw_n(size, look, cs, p0), Lw0.vlf(size, p0)), Lw1.vvs(size, cs, p0), D.pick(U32.is_eq(Lw1.vvs(size, cs, p0), 4294967295), Lw1.vvs(size, cs, p0), (Lw1.vss(spec, size, cs, p0) << 3n : U32))}, Lw2.bvs(t, spec, size, look, cs, (p0 + cs : U32), d)}, Con{Lrg.Vd{Nat.add(U32.to_nat(p0), 0n), U32.to_nat(Rn.vw_n(size, look, cs, p0)), Rn.vw_n(size, look, cs, p0), d, U32.is_lt((k >> 3n : U32), Rn.vw_n(size, look, cs, p0)), k, p0, U32.is_eq(Rn.vw_n(size, look, cs, p0), Lw0.vlf(size, p0)), Lw1.vvs(size, cs, p0), D.pick(U32.is_eq(Lw1.vvs(size, cs, p0), 4294967295), Lw1.vvs(size, cs, p0), (Lw1.vss(spec, size, cs, p0) << 3n : U32))}, Lw2.bvs(t, spec, size, look, cs, (p0 + cs : U32), d)},
-            Lw2.BV1(k, t, spec, size, look, cs, p0, d),
-            Equal.cong(Nat, List<&2, Lrg.Vd>, x => Con{Lrg.Vd{x, U32.to_nat(Rn.vw_n(size, look, cs, p0)), Rn.vw_n(size, look, cs, p0), d, U32.is_lt((k >> 3n : U32), Rn.vw_n(size, look, cs, p0)), k, p0, U32.is_eq(Rn.vw_n(size, look, cs, p0), Lw0.vlf(size, p0)), Lw1.vvs(size, cs, p0), D.pick(U32.is_eq(Lw1.vvs(size, cs, p0), 4294967295), Lw1.vvs(size, cs, p0), (Lw1.vss(spec, size, cs, p0) << 3n : U32))}, Lw2.bvs(t, spec, size, look, cs, (p0 + cs : U32), d)}, U32.to_nat(p0), Nat.add(U32.to_nat(p0), 0n), Equal.sym(Nat, Nat.add(U32.to_nat(p0), 0n), U32.to_nat(p0), Arr.C4.Nat.add_zero(U32.to_nat(p0))))))
-        : Lcr2.VR<z, e, lim, S.p2(15n), 16384n, 17n, Arr.AR.P2(16n), S.p2(16n), e32, ob, B, True{}, U32.to_nat(p0), U32.to_nat(Rn.vw_n(size, look, cs, p0)), U32.is_eq(Rn.vw_n(size, look, cs, p0), Lw0.vlf(size, p0)), p0, (p0 << 3n : U32), _>;
-        VRW(z, spec, size, look, cs, d, e, lim, Pc, vv, e32, h32e, ob, B, True{}, U32.to_nat(p0), U32.to_nat(Rn.vw_n(size, look, cs, p0)), U32.is_eq(Rn.vw_n(size, look, cs, p0), Lw0.vlf(size, p0)), p0, (p0 << 3n : U32), Lw2.bvs(t, spec, size, look, cs, (p0 + cs : U32), d), p0, k, 0n,
-          SUB0(p0), Nt.le.nlt(U32.to_nat(p0), U32.to_nat(p0), Nt.le.refl(U32.to_nat(p0))), {==}, {==}, HR0(U32.is_eq(Rn.vw_n(size, look, cs, p0), Lw0.vlf(size, p0)), U32.to_nat(Rn.vw_n(size, look, cs, p0)), U32.to_nat(cs), Lvb.HR(size, look, cs, p0, hcl, hlk)),
-          Nt.le.nlt(U32.to_nat(Rn.vw_n(size, look, cs, p0)), U32.to_nat(Rn.vw_n(size, look, cs, p0)), Nt.le.refl(U32.to_nat(Rn.vw_n(size, look, cs, p0)))), EOK0(U32.is_eq(Rn.vw_n(size, look, cs, p0), Lw0.vlf(size, p0)), U32.to_nat(Rn.vw_n(size, look, cs, p0))), {==}, HS0(size, look, cs, p0, Arr.C4.Nat.up(e32, 1n), hc3),
-          Equal.sym(Nat, Nat.add(U32.to_nat(p0), 0n), U32.to_nat(p0), Arr.C4.Nat.add_zero(U32.to_nat(p0))), hp0, hsz, hz, hzc, hc0, hcl, hlk, hd32, h2d, h6, hd29, hc1, hc3, hcB, cf, hv, hzv, hLL,
-          (%Equal.sym(Nat, Nat.add(U32.to_nat(p0), 0n), U32.to_nat(p0), Arr.C4.Nat.add_zero(U32.to_nat(p0))) : Lcr2.VR<z, e, lim, S.p2(15n), 16384n, 17n, Arr.AR.P2(16n), S.p2(16n), e32, ob, B, False{}, _, U32.to_nat(Rn.vw_n(size, look, cs, p0)), U32.is_eq(Rn.vw_n(size, look, cs, p0), Lw0.vlf(size, p0)), p0, Lw1.vvs(size, cs, p0), Lw2.bvs(t, spec, size, look, cs, (p0 + cs : U32), d)>;
-            VRB(t, z, spec, size, look, cs, d, e, lim, Pc, vv, e32, h32e, ob, B, False{}, p0, hsz, hz, hzc, hc0, hcl, hlk, hd32, h2d, h6, hd29, hc1, hc3, hcB, cf, hv, hzv, hLL, hp0, HWD(cs, p0, k, t, e32, hw)))))
+      (%Equal.sym(Lcr2.Vq, lvh(Con{k, t}, size, look, cs, p0), lvt(t, size, look, cs, p0), {==}) : Lcr2.VR<z, e, lim, S.p2(15n), 16384n, 17n, Arr.AR.P2(16n), S.p2(16n), e32, ob, B, True{}, U32.to_nat(p0), U32.to_nat(Rn.vw_n(size, look, cs, p0)), U32.is_eq(Rn.vw_n(size, look, cs, p0), Lw0.vlf(size, p0)), p0, (p0 << 3n : U32), Lw2.bvs(Con{k, t}, spec, size, look, cs, p0, d), _>;
+        (%Equal.sym(List<&2, Lrg.Vd>, Lw2.bvs(Con{k, t}, spec, size, look, cs, p0, d), Con{Lrg.Vd{Nat.add(U32.to_nat(p0), 0n), U32.to_nat(Rn.vw_n(size, look, cs, p0)), Rn.vw_n(size, look, cs, p0), d, U32.is_lt((k >> 3n : U32), Rn.vw_n(size, look, cs, p0)), k, p0, U32.is_eq(Rn.vw_n(size, look, cs, p0), Lw0.vlf(size, p0)), Lw1.vvs(size, cs, p0), D.pick(U32.is_eq(Lw1.vvs(size, cs, p0), 4294967295), Lw1.vvs(size, cs, p0), (Lw1.vss(spec, size, cs, p0) << 3n : U32))}, Lw2.bvs(t, spec, size, look, cs, (p0 + cs : U32), d)},
+            Equal.trans(List<&2, Lrg.Vd>, Lw2.bvs(Con{k, t}, spec, size, look, cs, p0, d), Con{Lrg.Vd{U32.to_nat(p0), U32.to_nat(Rn.vw_n(size, look, cs, p0)), Rn.vw_n(size, look, cs, p0), d, U32.is_lt((k >> 3n : U32), Rn.vw_n(size, look, cs, p0)), k, p0, U32.is_eq(Rn.vw_n(size, look, cs, p0), Lw0.vlf(size, p0)), Lw1.vvs(size, cs, p0), D.pick(U32.is_eq(Lw1.vvs(size, cs, p0), 4294967295), Lw1.vvs(size, cs, p0), (Lw1.vss(spec, size, cs, p0) << 3n : U32))}, Lw2.bvs(t, spec, size, look, cs, (p0 + cs : U32), d)}, Con{Lrg.Vd{Nat.add(U32.to_nat(p0), 0n), U32.to_nat(Rn.vw_n(size, look, cs, p0)), Rn.vw_n(size, look, cs, p0), d, U32.is_lt((k >> 3n : U32), Rn.vw_n(size, look, cs, p0)), k, p0, U32.is_eq(Rn.vw_n(size, look, cs, p0), Lw0.vlf(size, p0)), Lw1.vvs(size, cs, p0), D.pick(U32.is_eq(Lw1.vvs(size, cs, p0), 4294967295), Lw1.vvs(size, cs, p0), (Lw1.vss(spec, size, cs, p0) << 3n : U32))}, Lw2.bvs(t, spec, size, look, cs, (p0 + cs : U32), d)},
+              Lw2.BV1(k, t, spec, size, look, cs, p0, d),
+              Equal.cong(Nat, List<&2, Lrg.Vd>, x => Con{Lrg.Vd{x, U32.to_nat(Rn.vw_n(size, look, cs, p0)), Rn.vw_n(size, look, cs, p0), d, U32.is_lt((k >> 3n : U32), Rn.vw_n(size, look, cs, p0)), k, p0, U32.is_eq(Rn.vw_n(size, look, cs, p0), Lw0.vlf(size, p0)), Lw1.vvs(size, cs, p0), D.pick(U32.is_eq(Lw1.vvs(size, cs, p0), 4294967295), Lw1.vvs(size, cs, p0), (Lw1.vss(spec, size, cs, p0) << 3n : U32))}, Lw2.bvs(t, spec, size, look, cs, (p0 + cs : U32), d)}, U32.to_nat(p0), Nat.add(U32.to_nat(p0), 0n), Equal.sym(Nat, Nat.add(U32.to_nat(p0), 0n), U32.to_nat(p0), Arr.C4.Nat.add_zero(U32.to_nat(p0))))))
+          : Lcr2.VR<z, e, lim, S.p2(15n), 16384n, 17n, Arr.AR.P2(16n), S.p2(16n), e32, ob, B, True{}, U32.to_nat(p0), U32.to_nat(Rn.vw_n(size, look, cs, p0)), U32.is_eq(Rn.vw_n(size, look, cs, p0), Lw0.vlf(size, p0)), p0, (p0 << 3n : U32), _, lvt(t, size, look, cs, p0)>;
+          VRW(z, spec, size, look, cs, d, e, lim, Pc, vv, e32, h32e, ob, B, True{}, U32.to_nat(p0), U32.to_nat(Rn.vw_n(size, look, cs, p0)), U32.is_eq(Rn.vw_n(size, look, cs, p0), Lw0.vlf(size, p0)), p0, (p0 << 3n : U32), lvt(t, size, look, cs, p0), Lw2.bvs(t, spec, size, look, cs, (p0 + cs : U32), d), p0, k, 0n,
+            SUB0(p0), Nt.le.nlt(U32.to_nat(p0), U32.to_nat(p0), Nt.le.refl(U32.to_nat(p0))), {==}, {==}, HR0(U32.is_eq(Rn.vw_n(size, look, cs, p0), Lw0.vlf(size, p0)), U32.to_nat(Rn.vw_n(size, look, cs, p0)), U32.to_nat(cs), Lvb.HR(size, look, cs, p0, hcl, hlk)),
+            Nt.le.nlt(U32.to_nat(Rn.vw_n(size, look, cs, p0)), U32.to_nat(Rn.vw_n(size, look, cs, p0)), Nt.le.refl(U32.to_nat(Rn.vw_n(size, look, cs, p0)))), EOK0(U32.is_eq(Rn.vw_n(size, look, cs, p0), Lw0.vlf(size, p0)), U32.to_nat(Rn.vw_n(size, look, cs, p0))), {==}, HS0(size, look, cs, p0, Arr.C4.Nat.up(e32, 1n), hc3),
+            Equal.sym(Nat, Nat.add(U32.to_nat(p0), 0n), U32.to_nat(p0), Arr.C4.Nat.add_zero(U32.to_nat(p0))), hp0, hsz, hz, hzc, hc0, hcl, hlk, hd32, h2d, h6, hd29, hc1, hc3, hcB, cf, hv, hzv, hLL,
+            (%Equal.sym(Nat, Nat.add(U32.to_nat(p0), 0n), U32.to_nat(p0), Arr.C4.Nat.add_zero(U32.to_nat(p0))) : Lcr2.VR<z, e, lim, S.p2(15n), 16384n, 17n, Arr.AR.P2(16n), S.p2(16n), e32, ob, B, False{}, _, U32.to_nat(Rn.vw_n(size, look, cs, p0)), U32.is_eq(Rn.vw_n(size, look, cs, p0), Lw0.vlf(size, p0)), p0, Lw1.vvs(size, cs, p0), Lw2.bvs(t, spec, size, look, cs, (p0 + cs : U32), d), lvt(t, size, look, cs, p0)>;
+              VRB(t, z, spec, size, look, cs, d, e, lim, Pc, vv, e32, h32e, ob, B, False{}, p0, hsz, hz, hzc, hc0, hcl, hlk, hd32, h2d, h6, hd29, hc1, hc3, hcB, cf, hv, hzv, hLL, hp0, HWD(cs, p0, k, t, e32, hw))))))

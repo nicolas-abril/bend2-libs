@@ -301,19 +301,19 @@ def JWB(+em: Nat, +l: List<&2, Lp.Od>, +out: List<&2, U32>, +G: List<&2, U32>, +
               Nt.le.rwb(Nat.add(Pk.lenn(Wb), Pk.lenn(J)), Nat.add(Pk.lenn(os), Pk.lenn(J)), Q, hl, Nt.add.le.l(Pk.lenn(Wb), Pk.lenn(os), Pk.lenn(J), hwo))
 
 # Exported: the views left under a bound ob are under any lower one
-def VRT(-z: List<&2, U32>, -e: Nat, -lim: U32, -Q: Nat, -ml: Nat, -e0: Nat, -Pv: Nat, -Q6: Nat, -e32: Nat, +ob: Nat, +ob2: Nat, +B: Nat, -hd: Bool, -I: Nat, -N: Nat, -eof: Bool, -base: U32, -stop: U32, -vds: List<&2, Lrg.Vd>,
-    vr: Lcr2.VR<z, e, lim, Q, ml, e0, Pv, Q6, e32, ob, B, hd, I, N, eof, base, stop, vds>, +hle: {Nat.is_lt(ob2, 1n+ob) == True{} : Bool}) -> Lcr2.VR<z, e, lim, Q, ml, e0, Pv, Q6, e32, ob2, B, hd, I, N, eof, base, stop, vds>:
+def VRT(-z: List<&2, U32>, -e: Nat, -lim: U32, -Q: Nat, -ml: Nat, -e0: Nat, -Pv: Nat, -Q6: Nat, -e32: Nat, +ob: Nat, +ob2: Nat, +B: Nat, -hd: Bool, -I: Nat, -N: Nat, -eof: Bool, -base: U32, -stop: U32, -vds: List<&2, Lrg.Vd>, -Tq: Lcr2.Vq,
+    vr: Lcr2.VR<z, e, lim, Q, ml, e0, Pv, Q6, e32, ob, B, hd, I, N, eof, base, stop, vds, Tq>, +hle: {Nat.is_lt(ob2, 1n+ob) == True{} : Bool}) -> Lcr2.VR<z, e, lim, Q, ml, e0, Pv, Q6, e32, ob2, B, hd, I, N, eof, base, stop, vds, Tq>:
   match vr:
-    case Lcr2.RE{+ev}:
-      Lcr2.RE{ev}
+    case Lcr2.RE{+ev, +et}:
+      Lcr2.RE{ev, et}
     case Lcr2.RZ{+vd2, +vt, +ev, +hz, pv, +zI, +zN, +zn, +zd, +zk, +zinb, +zeof, +zvs, +zstop, +hvd}:
-      Lcr2.RZ{vd2, vt, ev, hz, VRT(z, e, lim, Q, ml, e0, Pv, Q6, e32, ob, ob2, B, hd, I, N, eof, base, stop, vt, pv, hle), zI, zN, zn, zd, zk, zinb, zeof, zvs, zstop, hvd}
+      Lcr2.RZ{vd2, vt, ev, hz, VRT(z, e, lim, Q, ml, e0, Pv, Q6, e32, ob, ob2, B, hd, I, N, eof, base, stop, vt, Tq, pv, hle), zI, zN, zn, zd, zk, zinb, zeof, zvs, zstop, hvd}
     case Lcr2.RN{+vd2, +vt, +ev, +inb2, +Sx, +hs, +hib, +hst, +hSN, +hr, +N2, +d2, +n2, +eof2, +hN, +he, +P2, +vv2, +stop2, +hy2, +hB, +hsx, +hne, pv, +ok2, +k2, +vs2, +hvd, +vx}:
       Lcr2.RN{vd2, vt, ev, inb2, Sx, hs, hib, hst, hSN, hr, N2, d2, n2, eof2, hN, he, P2, vv2, stop2, hy2, Nt.le.lt(Nat.add(4n+N2, ob2), Nat.add(4n+N2, ob), B, Nt.add.le.r(4n+N2, ob2, ob, hle), hB), hsx, hne,
-        VRT(z, e, lim, Q, ml, e0, Pv, Q6, e32, ob, ob2, B, False{}, Nat.add(I, Sx), N2, eof2, inb2, stop2, vt, pv, hle), ok2, k2, vs2, hvd, vx}
+        VRT(z, e, lim, Q, ml, e0, Pv, Q6, e32, ob, ob2, B, False{}, Nat.add(I, Sx), N2, eof2, inb2, stop2, vt, Tq, pv, hle), ok2, k2, vs2, hvd, vx}
     case Lcr2.RG{+vd2, +vt, +ev, +inb2, +Sx, +hs, +hib, +hst, +hSN, +hr, +N2, +d2, +n2, +eof2, +hN, +he, +P2, +vv2, +stop2, +hy2, +hB, +key, +hyk, +hsg, pv, +ok2, +k2, +vs2, +hvd, +vx}:
       Lcr2.RG{vd2, vt, ev, inb2, Sx, hs, hib, hst, hSN, hr, N2, d2, n2, eof2, hN, he, P2, vv2, stop2, hy2, Nt.le.lt(Nat.add(4n+N2, ob2), Nat.add(4n+N2, ob), B, Nt.add.le.r(4n+N2, ob2, ob, hle), hB), key, hyk, hsg,
-        VRT(z, e, lim, Q, ml, e0, Pv, Q6, e32, ob, ob2, B, False{}, Nat.add(I, Sx), N2, eof2, inb2, stop2, vt, pv, hle), ok2, k2, vs2, hvd, vx}
+        VRT(z, e, lim, Q, ml, e0, Pv, Q6, e32, ob, ob2, B, False{}, Nat.add(I, Sx), N2, eof2, inb2, stop2, vt, Tq, pv, hle), ok2, k2, vs2, hvd, vx}
 
 # Exported: the caller took more bytes (Wb2 extends Wb): VR under the new bound
 def OBM(+out: List<&2, U32>, +Wb: List<&2, U32>, +Wb2: List<&2, U32>, +Q: Nat, +h: {Nat.is_lt(Pk.lenn(Wb), 1n+Pk.lenn(Wb2)) == True{} : Bool}) -> {Nat.is_lt(Lcr2.obn(out, Wb2, Q), 1n+Lcr2.obn(out, Wb, Q)) == True{} : Bool}:

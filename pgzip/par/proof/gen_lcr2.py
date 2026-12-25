@@ -4,11 +4,11 @@ import sys
 
 # the rounds' constants: the mode, the input, the depth, lim, Q, the output,
 # the marks' l and depth (lrg's m, e0), the views' weight B, ch_res's fuel
-GP = "+K: R4.Km, +z: List<&2, U32>, +e: Nat, +lim: U32, +Q: Nat, +out: List<&2, U32>, +Wb: List<&2, U32>, +ml: Nat, +e0: Nat, +Pv: Nat, +Q6: Nat, +e32: Nat, +B: Nat, +fuel: Nat"
-GV = "K, z, e, lim, Q, out, Wb, ml, e0, Pv, Q6, e32, B, fuel"
+GP = "+K: R4.Km, +z: List<&2, U32>, +e: Nat, +lim: U32, +Q: Nat, +out: List<&2, U32>, +Wb: List<&2, U32>, +ml: Nat, +e0: Nat, +Pv: Nat, +Q6: Nat, +e32: Nat, +B: Nat, +Tq: Vq, +fuel: Nat"
+GV = "K, z, e, lim, Q, out, Wb, ml, e0, Pv, Q6, e32, B, Tq, fuel"
 GH = "+hk: {R4.isok(K) == True{} : Bool}, +hB0: {Nat.is_lt(0n, B) == True{} : Bool}"
 GHV = "hk, hB0"
-CRV = "K, z, e, lim, Q, out, Wb, ml, e0, Pv, Q6, e32, B"
+CRV = "K, z, e, lim, Q, out, Wb, ml, e0, Pv, Q6, e32, B, Tq"
 OBX = "obn(out, Wb, Q)"
 VRP = f"z, e, lim, Q, ml, e0, Pv, Q6, e32, {OBX}, B"
 O = "Pk.lenn(out)"
@@ -46,7 +46,7 @@ def HITR(cz):
 
 def VR(I, N, eof, base, stop, vds, hd="False{}"):
   """hd: the views' head is the first view (its VX's hP1 is or(hd, 0 < Sx))"""
-  return f"VR<{VRP}, {hd}, {I}, {N}, {eof}, {base}, {stop}, {vds}>"
+  return f"VR<{VRP}, {hd}, {I}, {N}, {eof}, {base}, {stop}, {vds}, Tq>"
 
 
 def VRI(I, N, eof, base, stop, vds, hd="False{}"):
@@ -223,7 +223,11 @@ def OBW(+N2: Nat, +out: List<&2, U32>, +Wb: List<&2, U32>, +Q: Nat, +B: Nat, +h:
   Nt.le.lt(Nat.add(4n+N2, Pk.lenn(out)), Nat.add(4n+N2, obn(out, Wb, Q)), B, Nt.le.add3(4n+N2, Pk.lenn(out), Nat.sub(Q, Pk.lenn(Wb))), h)
 
 """)
-o.append(f"""# Exported: the views vds left after the view [I, I + N) (eof, base, stop):
+o.append(f"""# Exported: a view as the chain is at it (I, N, eof, base, stop)
+type Vq is Data:
+  Vq{{I: Nat, N: Nat, eof: Bool, base: U32, stop: U32}}
+
+# Exported: the views vds left after the view [I, I + N) (eof, base, stop):
 # none (RE), an empty SNone view (RZ), or a view in the input whose region is
 # SNone (RN) or SGot (RG), related to the one before as lcw2's rounds take it.
 # Each carries its Vd's fields (hvd: the round's stop2 is the Vd's vs, the
@@ -231,9 +235,11 @@ o.append(f"""# Exported: the views vds left after the view [I, I + N) (eof, base
 # spec_go's segment ends) and, if its spec_go runs (ok2), lrg's VN facts
 # (vx: VX), so that VR gives lrg's VC (lvr's VRC); RZ's view has ok False
 # (lrg's VZ). hd: the head of vds is the first view a chain meets (lfst's
-# FIRST: Sx = 0 there); the views after a view are at hd False
-type VR<-z: List<&2, U32>, -e: Nat, -lim: U32, -Q: Nat, -ml: Nat, -e0: Nat, -Pv: Nat, -Q6: Nat, -e32: Nat, -ob: Nat, -B: Nat, -hd: Bool, -I: Nat, -N: Nat, -eof: Bool, -base: U32, -stop: U32, -vds: List<&2, Lrg.Vd>> is Data:
-  RE{{ev: {{vds == [] : List<&2, Lrg.Vd>}}}}
+# FIRST: Sx = 0 there); the views after a view are at hd False. Tq: the
+# view the chain is at once every view is gone (RE: the last view's own),
+# so a batch's rounds end at a view known before (its last in the input)
+type VR<-z: List<&2, U32>, -e: Nat, -lim: U32, -Q: Nat, -ml: Nat, -e0: Nat, -Pv: Nat, -Q6: Nat, -e32: Nat, -ob: Nat, -B: Nat, -hd: Bool, -I: Nat, -N: Nat, -eof: Bool, -base: U32, -stop: U32, -vds: List<&2, Lrg.Vd>, -Tq: Vq> is Data:
+  RE{{ev: {{vds == [] : List<&2, Lrg.Vd>}}, et: {{Vq{{I, N, eof, base, stop}} == Tq : Vq}}}}
   RZ{{vd2: Lrg.Vd, vt: List<&2, Lrg.Vd>, ev: {{vds == Con{{vd2, vt}} : List<&2, Lrg.Vd>}}, hz: ZE({VSX}), pv: {VRI("I", "N", "eof", "base", "stop", "vt", "hd")}, zI: Nat, zN: Nat, zn: U32, zd: Nat, zk: U32, zinb: U32, zeof: Bool, zvs: U32, zstop: U32, hvd: {{vd2 == Lrg.Vd{{zI, zN, zn, zd, False{{}}, zk, zinb, zeof, zvs, zstop}} : Lrg.Vd}}}}
   RN{{vd2: Lrg.Vd, vt: List<&2, Lrg.Vd>, ev: {{vds == Con{{vd2, vt}} : List<&2, Lrg.Vd>}}, {NVT}, hsx: {{{VSX} == {SNONE} : C.Sx}}, hne: {{U32.is_eq(n2, 0) == False{{}} : Bool}}, pv: {VRI(I2, "N2", "eof2", "inb2", "stop2", "vt")}, ok2: Bool, k2: U32, vs2: U32, hvd: {{vd2 == Lrg.Vd{{{I2}, N2, n2, d2, ok2, k2, inb2, eof2, stop2, vs2}} : Lrg.Vd}}, vx: OX(hd, ok2, z, Q, lim, e0, ml, Pv, Q6, e32, {I2}, Sx, N2, n2, d2, k2, inb2)}}
   RG{{vd2: Lrg.Vd, vt: List<&2, Lrg.Vd>, ev: {{vds == Con{{vd2, vt}} : List<&2, Lrg.Vd>}}, {NVT}, key: U32, hyk: {HYK}, hsg: SGE({VSX}, {A2}, n2, inb2, eof2, stop2, key), pv: {VRI(I2, "N2", "eof2", "inb2", "stop2", "vt")}, ok2: Bool, k2: U32, vs2: U32, hvd: {{vd2 == Lrg.Vd{{{I2}, N2, n2, d2, ok2, k2, inb2, eof2, stop2, vs2}} : Lrg.Vd}}, vx: OX(hd, ok2, z, Q, lim, e0, ml, Pv, Q6, e32, {I2}, Sx, N2, n2, d2, k2, inb2)}}
@@ -321,7 +327,7 @@ def hitr(+cz: Cz, +z: List<&2, U32>, +e: Nat, +lim: U32, +ml: Nat, +e0: Nat) -> 
               hitv({VSX}, {CW_}, base, lim, e)
 
 # Exported: the invariant
-def CRI(+cz: Cz, +K: R4.Km, +z: List<&2, U32>, +e: Nat, +lim: U32, +Q: Nat, +out: List<&2, U32>, +Wb: List<&2, U32>, +ml: Nat, +e0: Nat, +Pv: Nat, +Q6: Nat, +e32: Nat, +B: Nat) -> Data:
+def CRI(+cz: Cz, +K: R4.Km, +z: List<&2, U32>, +e: Nat, +lim: U32, +Q: Nat, +out: List<&2, U32>, +Wb: List<&2, U32>, +ml: Nat, +e0: Nat, +Pv: Nat, +Q6: Nat, +e32: Nat, +B: Nat, +Tq: Vq) -> Data:
   match cz:
     case {CZP}:
       Sigma<&2, &2, {HY}, _ => Sigma<&2, &2, Lw.CW(j, {CW_}, {CW_}, {CW_}, {KV1}, G, m), _ => Sigma<&2, &2, {{Lp.stk({CW_}) == False{{}} : Bool}}, _ => Sigma<&2, &2, {{Lnf.nfc({CW_}) == True{{}} : Bool}}, _ =>
@@ -546,9 +552,9 @@ def ROUNDN(+cz: Cz, +h: Bool, {GP}, {GH}, +hnh: {{{HITR("cz")} == False{{}} : Bo
 {nest(["hy", "hcw", "hsk", "hnf", "hdn", "vr"], "BODY", 10, "cri").rstrip()}
 """)
 BODY = f"""match vr:
-      case RE{{+ev}}:
+      case RE{{+ev, +et}}:
         {REW("[]")}
-        ({CZ(son=F, vds="[]")}, (False{{}}, ({{==}}, ({CRI0.replace("VRX", "RE{{==}}")}, (Lcr1.LTIRR({MES(CZ(son=F, vds="[]"))}), {{==}})))))
+        ({CZ(son=F, vds="[]")}, (False{{}}, ({{==}}, ({CRI0.replace("VRX", "RE{{==}, et}")}, (Lcr1.LTIRR({MES(CZ(son=F, vds="[]"))}), {{==}})))))
       case RZ{{+vd2, +vt, +ev, +hz, +pv, +zI, +zN, +zn, +zd, +zk, +zinb, +zeof, +zvs, +zstop, +hvd}}:
         {REW("Con{vd2, vt}")}
         ({CZ(son=F, vds="vt")}, (False{{}}, (ROUNDZ({VSX}, w, d, z, I, N, n, e, base, vt, ml, e0, h, fuel, lim, hz), ({CRI0.replace("VRX", "pv")}, (Lcr1.LTLE({MES(CZ(son=F, vds="vt"))}, {MES(CZ(son=F, vds="Con{vd2, vt}"))}, {LTZ}), {LTZ})))))

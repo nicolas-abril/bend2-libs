@@ -11,11 +11,11 @@ out = []
 w = out.append
 
 # lhf's names (gen_lhf.py)
-GP = "+K: R4.Km, +z: List<&2, U32>, +e: Nat, +lim: U32, +Q: Nat, +out: List<&2, U32>, +Wb: List<&2, U32>, +ml: Nat, +e0: Nat, +Pv: Nat, +Q6: Nat, +e32: Nat, +B: Nat, +fuel: Nat"
-GV = "K, z, e, lim, Q, out, Wb, ml, e0, Pv, Q6, e32, B, fuel"
+GP = "+K: R4.Km, +z: List<&2, U32>, +e: Nat, +lim: U32, +Q: Nat, +out: List<&2, U32>, +Wb: List<&2, U32>, +ml: Nat, +e0: Nat, +Pv: Nat, +Q6: Nat, +e32: Nat, +B: Nat, +Tq: Lcr2.Vq, +fuel: Nat"
+GV = "K, z, e, lim, Q, out, Wb, ml, e0, Pv, Q6, e32, B, Tq, fuel"
 GH = "+hk: {R4.isok(K) == True{} : Bool}, +hB0: {Nat.is_lt(0n, B) == True{} : Bool}"
 GHV = "hk, hB0"
-CRV = "K, z, e, lim, Q, out, Wb, ml, e0, Pv, Q6, e32, B"
+CRV = "K, z, e, lim, Q, out, Wb, ml, e0, Pv, Q6, e32, B, Tq"
 # the constants FIRST takes (lrun4)
 XP = ("+h1: {Nat.is_lt(e0, 2n) == False{} : Bool}, +e15: Nat, +h15: {e15 == 15n : Nat}, +hQ: {S.p2(e15) == Q : Nat}, +p: U32, +hp: {U32.to_nat(p) == Q : Nat}, "
       "+hp32: {p == 32768 : U32}, +h32e: {e32 == 32n : Nat}")
@@ -46,7 +46,7 @@ V2P = (f"+vt: List<&2, Lrg.Vd>, +inb2: U32, +Sx: Nat, +hs: {{U32.to_nat((inb2 - 
        f"+hst: {{stop == (inb2 << 3n : U32) : U32}}, +hSN: {{Nat.is_lt(Sx, 1n+N) == True{{}} : Bool}}, +hr: {{Bool.or(eof, Bool.not(Nat.is_lt(N, Nat.add(Nat.add(3n, Sx), 1024n)))) == True{{}} : Bool}}, "
        f"+N2: Nat, +d2: Nat, +n2: U32, +eof2: Bool, +hN: {{Nat.is_lt(Nat.add(Sx, N2), N) == False{{}} : Bool}}, +he: Lv.EOK(eof, eof2, N, Sx, N2), +P2: Nat, +vv2: Nat, +stop2: U32, "
        f"+hy2: Lp.HY(d2, z, {I2}, N2, n2, eof2, e, lim, Q, P2, vv2, inb2, stop2), +hB: {{Nat.is_lt(Nat.add(4n+N2, Lcr2.obn(out, Wb, Q)), B) == True{{}} : Bool}}, +key: U32, "
-       f"+hyk: Lp.HY(d2, z, {I2}, N2, n2, eof2, e, lim, Q, P2, vv2, inb2, key), +pv: Lcr2.VR<z, e, lim, Q, ml, e0, Pv, Q6, e32, Lcr2.obn(out, Wb, Q), B, False{{}}, {I2}, N2, eof2, inb2, stop2, vt>, +h: Bool")
+       f"+hyk: Lp.HY(d2, z, {I2}, N2, n2, eof2, e, lim, Q, P2, vv2, inb2, key), +pv: Lcr2.VR<z, e, lim, Q, ml, e0, Pv, Q6, e32, Lcr2.obn(out, Wb, Q), B, False{{}}, {I2}, N2, eof2, inb2, stop2, vt, Tq>, +h: Bool")
 V2V = "vt, inb2, Sx, hs, hib, hst, hSN, hr, N2, d2, n2, eof2, hN, he, P2, vv2, stop2, hy2, hB, key, hyk, pv, h"
 # the hit view's facts FTN takes (lcr2's VX)
 SGK2 = f"C.spec_go(True{{}}, {A2}, k2, n2, inb2, eof2, stop2, vs2, ml, e0)"
@@ -75,7 +75,7 @@ HGA = f"Lhq.ANDL({GA}, {EK}, {HX})"
 HGO = f"Lhq.ANDL(Ladvn.pgo({C1}), Ladvn.pat({C1}), {HGA})"
 HAT = f"Lhq.ANDR(Ladvn.pgo({C1}), Ladvn.pat({C1}), {HGA})"
 HIT = f"Lhq.ANDR({GA}, {EK}, {HX})"
-VC = f"Lvr.VRC(z, e, lim, Q, ml, e0, Pv, Q6, e32, Lcr2.obn(out, Wb, Q), B, {I2}, N2, eof2, inb2, stop2, vt, pv, n2, d2, {I2}, {{==}}, inb2, {{==}})"
+VC = f"Lvr.VRC(z, e, lim, Q, ml, e0, Pv, Q6, e32, Lcr2.obn(out, Wb, Q), B, {I2}, N2, eof2, inb2, stop2, vt, Tq, pv, n2, d2, {I2}, {{==}}, inb2, {{==}})"
 EQT = (f"Equal.sym(C.Cr, C.ch_round({CR}, fuel, lim, e), C.ch_hit(True{{}}, {C1}, {TLX}), Equal.trans(C.Cr, C.ch_round({CR}, fuel, lim, e), C.ch_hit(Lsw2.hitf({P1}, key), {C1}, {TLX}), C.ch_hit(True{{}}, {C1}, {TLX}), eg, "
        f"Equal.cong(Bool, C.Cr, bb => C.ch_hit(bb, {C1}, {TLX}), Lsw2.hitf({P1}, key), True{{}}, hh2)))")
 FTOWV = (f"x, K, hk, out, Wb, z, Q, lim, e0, ml, Pv, Q6, h1, e15, h15, hQ, p, hp, hp32, e32, h32e, e, fuel, {I2}, N2, n2, d2, eof2, inb2, stop2, key, k2, vs2, vt, P2, vv2, hy2, "
@@ -229,7 +229,7 @@ def ROUNDT(+cz: Lcr2.Cz, +h: Bool, {GP}, {GH}, {XP}, +hh: {{Lcr2.hitr(cz, z, e, 
                           match cri4:
                             case (+hdn, +vr):
                               match vr:
-                                case Lcr2.RE{{+ev}}:
+                                case Lcr2.RE{{+ev, +et}}:
                                   %Equal.sym(List<&2, Lrg.Vd>, vds, [], ev) : {RT(CZ(son="False{}", vds="_"))}
                                   Nt.clash.ft({RT(CZ(son="False{}", vds="[]"))}, (%ev : {{Lcr2.hitr({CZ(son="False{}", vds="_")}, z, e, lim, ml, e0) == True{{}} : Bool}}; hh))
                                 case Lcr2.RZ{{+vd2, +vt, +ev, +hz, +pv, +zI, +zN, +zn, +zd, +zk, +zinb, +zeof, +zvs, +zstop, +hvd}}:

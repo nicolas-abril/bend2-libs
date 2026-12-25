@@ -155,7 +155,11 @@ def qualify(text, f):
         if nm in NAMES[f] and nm not in CNAME:
             return m.group(1) + al + "." + nm
         return m.group(0)
-    return re.sub(r"(^|[^A-Za-z0-9_.])([A-Za-z][A-Za-z0-9_]*)(?=[(<{])", rep, text)
+    text = re.sub(r"(^|[^A-Za-z0-9_.])([A-Za-z][A-Za-z0-9_]*)(?=[(<{])", rep, text)
+    # a bare type name (lcr2's Vq) as a parameter's type
+    if "Vq" in NAMES[f]:
+        text = re.sub(r"(?<=: )Vq(?=[,)>]|$)", al + ".Vq", text)
+    return text
 
 def fix_calls(text):
     # calls to copied defs (qualified or not): renamed, dropped args removed
@@ -318,15 +322,15 @@ def SWS(+K: R4.Km, +d2: Nat, +z: List<&2, U32>, +I2: Nat, +N2: Nat, +n2: U32, +e
 
 # ---- part 2 (after the copies): the first round and the rounds from the start
 P0 = ("+K: R4.Km, +z: List<&2, U32>, +e: Nat, +lim: U32, +Q: Nat, +out: List<&2, U32>, +Wb: List<&2, U32>, +ml: Nat, +e0: Nat, "
-      "+Pv: Nat, +Q6: Nat, +e32: Nat, +B: Nat, +fuel: Nat, +hk: {R4.isok(K) == True{} : Bool}, +hB0: {Nat.is_lt(0n, B) == True{} : Bool}, "
+      "+Pv: Nat, +Q6: Nat, +e32: Nat, +B: Nat, +Tq: Lcr2.Vq, +fuel: Nat, +hk: {R4.isok(K) == True{} : Bool}, +hB0: {Nat.is_lt(0n, B) == True{} : Bool}, "
       "+h1: {Nat.is_lt(e0, 2n) == False{} : Bool}, +e15: Nat, +h15: {e15 == 15n : Nat}, +hQ: {S.p2(e15) == Q : Nat}, +pq: U32, "
       "+hp: {U32.to_nat(pq) == Q : Nat}, +hp32: {pq == 32768 : U32}, +h32e: {e32 == 32n : Nat}")
-A0 = "K, z, e, lim, Q, out, Wb, ml, e0, Pv, Q6, e32, B, fuel, hk, hB0, h1, e15, h15, hQ, pq, hp, hp32, h32e"
+A0 = "K, z, e, lim, Q, out, Wb, ml, e0, Pv, Q6, e32, B, Tq, fuel, hk, hB0, h1, e15, h15, hQ, pq, hp, hp32, h32e"
 V0P = "+I0: Nat, +N0: Nat, +eof0: Bool, +base: U32, +stop0: U32"
 V0A = "I0, N0, eof0, base, stop0"
 TOD = ("-K: R4.Km, -z: List<&2, U32>, -e: Nat, -lim: U32, -Q: Nat, -out: List<&2, U32>, -Wb: List<&2, U32>, -ml: Nat, -e0: Nat, "
-       "-Pv: Nat, -Q6: Nat, -e32: Nat, -B: Nat, -fuel: Nat, -base: U32")
-TO = "K, z, e, lim, Q, out, Wb, ml, e0, Pv, Q6, e32, B, fuel, base"
+       "-Pv: Nat, -Q6: Nat, -e32: Nat, -B: Nat, -Tq: Lcr2.Vq, -fuel: Nat, -base: U32")
+TO = "K, z, e, lim, Q, out, Wb, ml, e0, Pv, Q6, e32, B, Tq, fuel, base"
 TRD = TOD + ", -I0: Nat, -N0: Nat, -eof0: Bool, -stop0: U32"
 TR = TO + ", I0, N0, eof0, stop0"
 HWB = "+hwb0: Lr.OUP(0n, [], out, [], Wb)"
@@ -335,7 +339,7 @@ WB2 = "Lk.lapp(Wb, J)"
 
 def VRT(vs, I="I0", N="N0", eof="eof0", base="base", stop="stop0", hd="False{}"):
     # hd: the views' head is the first view (lcr2's VR index)
-    return f"Lcr2.VR<z, e, lim, Q, ml, e0, Pv, Q6, e32, Lcr2.obn(out, Wb, Q), B, {hd}, {I}, {N}, {eof}, {base}, {stop}, {vs}>"
+    return f"Lcr2.VR<z, e, lim, Q, ml, e0, Pv, Q6, e32, Lcr2.obn(out, Wb, Q), B, {hd}, {I}, {N}, {eof}, {base}, {stop}, {vs}, Tq>"
 
 def FVT(vs):
     return f"FV({vs}, base, K, z, out)"
@@ -344,7 +348,7 @@ def CRS(vs, h):
     return f"C.Cr{{sch(e), base, Lrg.vsxs(z, {vs}, ml, e0), {h}}}"
 
 def RRJT(cr, mo):
-    return f"Lhv.RRJ(C.ch_round({cr}, fuel, lim, e), {mo}, False{{}}, K, z, e, lim, Q, out, Wb, ml, e0, Pv, Q6, e32, B)"
+    return f"Lhv.RRJ(C.ch_round({cr}, fuel, lim, e), {mo}, False{{}}, K, z, e, lim, Q, out, Wb, ml, e0, Pv, Q6, e32, B, Tq)"
 
 VDF = "Nat.add(I0, Sx), N2, n2, d2, ok2, k2, inb2, eof2, stop2, vs2"
 VD = "Lrg.Vd{" + VDF + "}"
@@ -372,7 +376,7 @@ def ZFV():
 
 def RNJ(h):
     return (f"Lrd.RXJ(C.Cr{{sch(e), base, Con{{Lrg.vsx(z, vd2, ml, e0), Lrg.vsxs(z, vt, ml, e0)}}, {h}}}, Nat.add(B, Lcr2.mesv(B, vt)), False{{}}, "
-            f"K, z, e, lim, Q, out, Wb, ml, e0, Pv, Q6, e32, B, fuel, "
+            f"K, z, e, lim, Q, out, Wb, ml, e0, Pv, Q6, e32, B, Tq, fuel, "
             + call("RN1", {"I": "I0", "h": h, "hz0": FVX("FVP", VDF), "hch0": FVX("FVC", VDF)}) + ")")
 
 def RGJ(h):
@@ -436,13 +440,13 @@ def FRG(+b: Bool, +f: Bool, {P0}, {V0P}, -hd: Bool, +h: Bool, +vt: List<&2, Lrg.
     -> {RRJT(CRS("Con{" + VD + ", vt}", "h"), "Lcr2.mesv(B, Con{" + VD + ", vt})")}:
   match b:
     case False{{}}:
-      Lrd.RXJ(C.Cr{{sch(e), base, Con{{{SV}, Lrg.vsxs(z, vt, ml, e0)}}, h}}, Nat.add(B, Lcr2.mesv(B, vt)), False{{}}, K, z, e, lim, Q, out, Wb, ml, e0, Pv, Q6, e32, B, fuel, {call("ROUNDG", {"s": SV, "I": "I0", "hnh": "hb"})})
+      Lrd.RXJ(C.Cr{{sch(e), base, Con{{{SV}, Lrg.vsxs(z, vt, ml, e0)}}, h}}, Nat.add(B, Lcr2.mesv(B, vt)), False{{}}, K, z, e, lim, Q, out, Wb, ml, e0, Pv, Q6, e32, B, Tq, fuel, {call("ROUNDG", {"s": SV, "I": "I0", "hnh": "hb"})})
     case True{{}}:
       match f:
         case False{{}}:
-          Lrd.RXJ(C.Cr{{sch(e), base, Con{{{SV}, Lrg.vsxs(z, vt, ml, e0)}}, h}}, Nat.add(B, Lcr2.mesv(B, vt)), False{{}}, K, z, e, lim, Q, out, Wb, ml, e0, Pv, Q6, e32, B, fuel, {call("ROUNDHF", {"s": SV, "I": "I0", "hh": "hb", "hfl": "hf"})})
+          Lrd.RXJ(C.Cr{{sch(e), base, Con{{{SV}, Lrg.vsxs(z, vt, ml, e0)}}, h}}, Nat.add(B, Lcr2.mesv(B, vt)), False{{}}, K, z, e, lim, Q, out, Wb, ml, e0, Pv, Q6, e32, B, Tq, fuel, {call("ROUNDHF", {"s": SV, "I": "I0", "hh": "hb", "hfl": "hf"})})
         case True{{}}:
-          Lhv.HTF(C.ch_round(C.Cr{{sch(e), base, Con{{{SV}, Lrg.vsxs(z, vt, ml, e0)}}, h}}, fuel, lim, e), K, z, e, lim, Q, out, Wb, ml, e0, Pv, Q6, e32, B, hk, {V0A}, hd, Con{{{VD}, vt}}, False{{}}, {call("RTK", {"I": "I0", "p": "pq", "hh": "hb", "hfl": "hf"})}, vr1)
+          Lhv.HTF(C.ch_round(C.Cr{{sch(e), base, Con{{{SV}, Lrg.vsxs(z, vt, ml, e0)}}, h}}, fuel, lim, e), K, z, e, lim, Q, out, Wb, ml, e0, Pv, Q6, e32, B, Tq, hk, {V0A}, hd, Con{{{VD}, vt}}, False{{}}, {call("RTK", {"I": "I0", "p": "pq", "hh": "hb", "hfl": "hf"})}, vr1)
 
 # The first round from the start at views vds (VR over any view before
 # them: I0, N0, eof0, stop0 are not used): the start kept (FK: no view, or
@@ -453,9 +457,9 @@ type FR<-vds: List<&2, Lrg.Vd>, -h: Bool, -hd: Bool, {TRD}> is Data:
 
 def FIRST(+vds: List<&2, Lrg.Vd>, {P0}, {V0P}, +h: Bool, -hd: Bool, +vr: {VRT("vds", hd="hd")}, +fv: {FVT("vds")}, {HWB}) -> FR<vds, h, hd, {TR}>:
   match vr:
-    case Lcr2.RE{{+ev}}:
+    case Lcr2.RE{{+ev, +et}}:
       %Equal.sym(List<&2, Lrg.Vd>, vds, [], ev) : FR<_, h, hd, {TR}>
-      FK{{[], {{==}}, Lcr2.RE{{{{==}}}}, Unit{{}}}}
+      FK{{[], {{==}}, Lcr2.RE{{{{==}}, et}}, Unit{{}}}}
     case Lcr2.RZ{{{RECZ}}}:
       %Equal.sym(List<&2, Lrg.Vd>, vds, Con{{vd2, vt}}, ev) : FR<_, h, hd, {TR}>
       FK{{vt, ROUNDZ0(Lrg.vsx(z, vd2, ml, e0), z, I0, e, base, vt, ml, e0, h, fuel, lim, hz), pv, {ZFV()}}}
@@ -473,7 +477,7 @@ def FIRST(+vds: List<&2, Lrg.Vd>, {P0}, {V0P}, +h: Bool, -hd: Bool, +vr: {VRT("v
 type FO<-k: Nat, -vds: List<&2, Lrg.Vd>, {TOD}> is Data:
   FS{{vt: List<&2, Lrg.Vd>, eq: {{C.ch_rounds(k, {CRS("vds", "False{}")}, fuel, lim, e) == {CRS("vt", "False{}")} : C.Cr}}}}
   FD{{vt1: List<&2, Lrg.Vd>, p: Nat, J: List<&2, U32>, cz2: Lcr2.Cz, h2: Bool, eq: {{C.ch_rounds(k, {CRS("vds", "False{}")}, fuel, lim, e) == C.ch_rounds(p, Lcr2.crz(cz2, z, e, ml, e0, h2), fuel, lim, e) : C.Cr}},
-     ro: Lrd.RO3<p, cz2, h2, K, z, e, lim, Q, {OUT2}, {WB2}, ml, e0, Pv, Q6, e32, B, fuel>,
+     ro: Lrd.RO3<p, cz2, h2, K, z, e, lim, Q, {OUT2}, {WB2}, ml, e0, Pv, Q6, e32, B, Tq, fuel>,
      le: {{Nat.is_lt(Lcr2.mesv(B, vt1), Lcr2.mes(cz2, z, e, {OUT2}, B)) == False{{}} : Bool}}, st: {{Bool.or(False{{}}, Nat.is_lt(Lcr2.mes(cz2, z, e, {OUT2}, B), Lcr2.mesv(B, vt1))) == True{{}} : Bool}}}}
 
 # ch_rounds keeps a chain with no views
@@ -503,10 +507,10 @@ def FOJ(+p: Nat, +vs: List<&2, Lrg.Vd>, {P0}, +base: U32, +rj: {RRJT(CRS("vs", "
                       match r5:
                         case (+le, +st):
                           FD{{vs, p, J, cz2, h2, Equal.cong(C.Cr, C.Cr, r => C.ch_rounds(p, r, fuel, lim, e), C.ch_round({CRS("vs", "False{}")}, fuel, lim, e), Lcr2.crz(cz2, z, e, ml, e0, h2), eq),
-                            Lrd.ROUNDS3(p, cz2, h2, K, z, e, lim, Q, {OUT2}, {WB2}, ml, e0, Pv, Q6, e32, B, fuel, hk, hB0, h1, e15, h15, hQ, pq, hp, hp32, h32e, cri), le, st}}
+                            Lrd.ROUNDS3(p, cz2, h2, K, z, e, lim, Q, {OUT2}, {WB2}, ml, e0, Pv, Q6, e32, B, Tq, fuel, hk, hB0, h1, e15, h15, hQ, pq, hp, hp32, h32e, cri), le, st}}
 
 # an empty view first: the start kept, then the rest
-def FOZ(+p: Nat, +vd2: Lrg.Vd, +vt: List<&2, Lrg.Vd>, +K: R4.Km, +z: List<&2, U32>, +e: Nat, +lim: U32, +Q: Nat, +out: List<&2, U32>, +Wb: List<&2, U32>, +ml: Nat, +e0: Nat, +Pv: Nat, +Q6: Nat, +e32: Nat, +B: Nat, +fuel: Nat, +base: U32,
+def FOZ(+p: Nat, +vd2: Lrg.Vd, +vt: List<&2, Lrg.Vd>, +K: R4.Km, +z: List<&2, U32>, +e: Nat, +lim: U32, +Q: Nat, +out: List<&2, U32>, +Wb: List<&2, U32>, +ml: Nat, +e0: Nat, +Pv: Nat, +Q6: Nat, +e32: Nat, +B: Nat, +Tq: Lcr2.Vq, +fuel: Nat, +base: U32,
     +eqz: {{C.ch_round(C.Cr{{sch(e), base, Con{{Lrg.vsx(z, vd2, ml, e0), Lrg.vsxs(z, vt, ml, e0)}}, False{{}}}}, fuel, lim, e) == {CRS("vt", "False{}")} : C.Cr}}, +fo: FO<p, vt, {TO}>) -> FO<1n+p, Con{{vd2, vt}}, {TO}>:
   match fo:
     case FS{{+vt2, +eq2}}:
@@ -525,7 +529,7 @@ def FROUNDS(+k: Nat, +vds: List<&2, Lrg.Vd>, {P0}, {V0P}, -hd: Bool, +vr: {VRT("
       FS{{vds, {{==}}}}
     case 1n+(+p):
       match vr:
-        case Lcr2.RE{{+ev}}:
+        case Lcr2.RE{{+ev, +et}}:
           %Equal.sym(List<&2, Lrg.Vd>, vds, [], ev) : FO<1n+p, _, {TO}>
           FS{{[], CR0(p, sch(e), base, fuel, lim, e)}}
         case Lcr2.RZ{{{RECZ}}}:
