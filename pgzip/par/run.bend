@@ -82,7 +82,7 @@ type Lp is Data:
   Lp{st: Pl.PSt, sn: Pl.Seen, tot: U32}
 
 def fuel_of(+cf: Cf) -> Nat:
-  Nat.add(8n, Nat.mul(U32.to_nat(65538), U32.to_nat(cf_size(cf))))
+  Nat.add(8n, Nat.mul(U32.to_nat(cf_size(cf)), 65538n))
 
 # the chain through one batch
 def run(xs: List<&1, C.Sx>, c: C.Cb, +fuel: Nat) -> C.Cr:

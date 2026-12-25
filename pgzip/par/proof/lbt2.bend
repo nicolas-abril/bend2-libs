@@ -3,10 +3,10 @@
 # the starts P, P2, P3 of its batches (Bt's p, p2, p3) or asks the next
 # batch's first read (P < S); a read with reads left (FED1) moves its start
 # on by cs with no wrap. START: the decoder's start. For a Drive induction
-# and par_ends' measure (lbt's mu, then the reads left). Not here: next
-# within a batch and the batch's last read: run.bend's fuel_of has
-# U32.to_nat(65538), which the stock checker compares in unary (PAR-PLAN 10,
-# step 11).
+# and par_ends' measure (lbt's mu, then the reads left). NEXT (any step)
+# and FED (any read) close them (since run.bend's fuel_of multiplies by
+# 65538n on the right, xpb 51: the stock checker no longer compares the
+# fuel in unary).
 import Base
 import ../../../gzip-frame/reader.bend as Rr
 import ../../../gzip-frame/proof/gsh.bend as Gh
@@ -331,3 +331,87 @@ def FED1(+l2: Nat, c: C.Cb, +bspec: Bool, +bp: U32, +bp2: U32, xs: List<&1, C.Sx
                                                   +hn2 = Equal.trans(Nat, 1n+Nat.add(j, 1n+l2), Nat.add(j, 1n+(1n+l2)), NR, Equal.sym(Nat, Nat.add(j, 1n+(1n+l2)), 1n+Nat.add(j, 1n+l2), Arr.C4.Nat.add_succ(j, 1n+l2)),
                                                     Equal.trans(Nat, Nat.add(j, 1n+(1n+l2)), Nat.add(j, 1n+L), NR, Equal.cong(Nat, Nat, x => Nat.add(j, 1n+x), 1n+l2, L, hL), hn))
                                                   (l2, (Equal.sym(Nat, 1n+l2, L, hL), (hS, ((h1, (h2, h3)), ({==}, (hP, (hq3, (cp, (hcp, (hcC, (1n+j, (h4, hn2))))))))))))
+
+# Steps and reads, all cases
+# --------------------------
+
+# Exported: a step from a decoder between two steps (PZP): bytes with the
+# same batches' starts, or (P < S) the first read of the next batch
+def NEXT(z: Rn.Pz, +P: Nat, +P2: Nat, +P3: Nat, +S: Nat, +C: Nat, +hC: {C == U32.to_nat(524288) : Nat}, +hz: PZP(z, P, P2, P3, S)) -> SPP(Rn.next(z), P, P2, P3, S, C):
+  match z:
+    case Rn.Pz{c, rest, b, l, +cf, +t16}:
+      match rest:
+        case Con{x, t}:
+          MORE(cf, Rn.run(Con{x, t}, c, Rn.fuel_of(cf)), b, l, t16, P, P2, P3, S, hz)
+        case Nil{}:
+          match b:
+            case Rn.Bt{+spec, +p, +p2, xs, +fd, +spec2, +p3, t}:
+              match hz:
+                case (+hS, +hb):
+                  TURN(U32.is_le(Rn.cf_size(cf), p), cf, c, spec, p, p2, xs, fd, spec2, p3, t, l, t16, P, P2, P3, S, C, hC, {==}, hS, hb)
+
+
+# A read done: none left (0n), or more
+def FED0(c: C.Cb, +bspec: Bool, +bp: U32, +bp2: U32, xs: List<&1, C.Sx>, +fd: Pl.Found, +bspec2: Bool, +bp3: U32, t: C.Rt, +st: Pl.PSt, +tot0: U32, +cf: Rn.Cf, +t16: Nat,
+    +spec: Bool, +cs: U32, +q3: U32, -got: List<&1, C.Rg>, -g2: List<&1, C.Rg>, +p: U32, +P: Nat, +P2: Nat, +P3: Nat, +S: Nat, +L: Nat, +C: Nat, +e32: Nat, +h32e: {e32 == 32n : Nat}, +pb: Lb.PB<P, P2, P3, S, C>,
+    +hW: {Nat.is_lt(Nat.add(S, Nat.add(Nat.add(S, C), Nat.add(Nat.add(S, C), Nat.add(S, C)))), 1n+Arr.C4.Nat.up(e32, 1n)) == True{} : Bool},
+    +h: PWP(Rn.Pw{c, Rn.Bt{bspec, bp, bp2, xs, fd, bspec2, bp3, t}, st, tot0, cf, t16, Rn.Rq{spec, cs, q3, got, p, 0n}}, P, P2, P3, S, L, C))
+    -> FR(Rn.asked(0n, c, Rn.Bt{bspec, bp, bp2, xs, fd, bspec2, bp3, t}, st, tot0, cf, t16, spec, cs, q3, g2, (p + cs : U32)), P, P2, P3, S, L, C):
+  match h:
+    case (+hS, +r1):
+      match r1:
+        case (+hb, +r2):
+          match hb:
+            case (+h1, +hr):
+              match hr:
+                case (+h2, +h3):
+                  match r2:
+                    case (+hL, +r3):
+                      match r3:
+                        case (+hP, +r4):
+                          match r4:
+                            case (+hq3, +r5):
+                              match r5:
+                                case (+cp, +r6):
+                                  match r6:
+                                    case (+hcp, +r7):
+                                      match r7:
+                                        case (+hcC, +r8):
+                                          match r8:
+                                            case (+j, +r9):
+                                              match r9:
+                                                case (+hpj, +hn):
+                                                  +size = Rn.cf_size(cf)
+                                                  +k = Rn.cf_k(cf)
+                                                  +h4 = NW(p, size, cs, k, P, P2, P3, S, C, j, L, cp, e32, h32e, hcp, hcC, hn, hS, hpj, pb, hP, hW)
+                                                  +X = Nat.mul(1n+j, U32.to_nat(cs))
+                                                  +nx = NXB(cf, Rn.both(xs, c, Rn.fuel_of(cf), t), t16, st, bspec, bp, bp2, tot0, bspec2, bp3, spec, (p + cs : U32), Rn.rt_tree(32n, Rn.rt_leaves(g2, [])), P2, P3, Nat.add(P3, X), S, hS, h2, h3, h4)
+                                                  (X, (Equal.sym(Nat, 0n, L, hL), (nx, (X0(j, U32.to_nat(cs), cp, hcp), XB(size, cs, k, S, C, j, L, cp, hcp, hcC, hn, hS)))))
+
+
+def FED2(left: Nat, c: C.Cb, +bspec: Bool, +bp: U32, +bp2: U32, xs: List<&1, C.Sx>, +fd: Pl.Found, +bspec2: Bool, +bp3: U32, t: C.Rt, +st: Pl.PSt, +tot0: U32, +cf: Rn.Cf, +t16: Nat,
+    +spec: Bool, +cs: U32, +q3: U32, -got: List<&1, C.Rg>, -g2: List<&1, C.Rg>, +p: U32, +P: Nat, +P2: Nat, +P3: Nat, +S: Nat, +L: Nat, +C: Nat, +e32: Nat, +h32e: {e32 == 32n : Nat}, +pb: Lb.PB<P, P2, P3, S, C>,
+    +hW: {Nat.is_lt(Nat.add(S, Nat.add(Nat.add(S, C), Nat.add(Nat.add(S, C), Nat.add(S, C)))), 1n+Arr.C4.Nat.up(e32, 1n)) == True{} : Bool},
+    +h: PWP(Rn.Pw{c, Rn.Bt{bspec, bp, bp2, xs, fd, bspec2, bp3, t}, st, tot0, cf, t16, Rn.Rq{spec, cs, q3, got, p, left}}, P, P2, P3, S, L, C))
+    -> FR(Rn.asked(left, c, Rn.Bt{bspec, bp, bp2, xs, fd, bspec2, bp3, t}, st, tot0, cf, t16, spec, cs, q3, g2, (p + cs : U32)), P, P2, P3, S, L, C):
+  match left:
+    case 0n:
+      FED0(c, bspec, bp, bp2, xs, fd, bspec2, bp3, t, st, tot0, cf, t16, spec, cs, q3, got, g2, p, P, P2, P3, S, L, C, e32, h32e, pb, hW, h)
+    case 1n+(+l2):
+      FED1(l2, c, bspec, bp, bp2, xs, fd, bspec2, bp3, t, st, tot0, cf, t16, spec, cs, q3, got, g2, p, P, P2, P3, S, L, C, e32, h32e, pb, hW, h)
+
+
+# Exported: a read done (the input below 2^32 by 4 S + 3 C)
+def FED(w: Rn.Pw, a: Array<U32>, +P: Nat, +P2: Nat, +P3: Nat, +S: Nat, +L: Nat, +C: Nat, +e32: Nat, +h32e: {e32 == 32n : Nat}, +pb: Lb.PB<P, P2, P3, S, C>,
+    +hW: {Nat.is_lt(Nat.add(S, Nat.add(Nat.add(S, C), Nat.add(Nat.add(S, C), Nat.add(S, C)))), 1n+Arr.C4.Nat.up(e32, 1n)) == True{} : Bool}, +h: PWP(w, P, P2, P3, S, L, C))
+    -> FR(Rn.fed(w, a), P, P2, P3, S, L, C):
+  match w:
+    case Rn.Pw{c, b, +st, +tot0, +cf, +t16, rq}:
+      match b:
+        case Rn.Bt{+bspec, +bp, +bp2, xs, +fd, +bspec2, +bp3, t}:
+          match rq:
+            case Rn.Rq{+spec, +cs, +q3, got, +p, left}:
+              +size = Rn.cf_size(cf)
+              +k = Rn.cf_k(cf)
+              +NR = Rn.nreg(size, cs, k)
+              FED2(left, c, bspec, bp, bp2, xs, fd, bspec2, bp3, t, st, tot0, cf, t16, spec, cs, q3, got, Con{Rn.region(spec, size, cs, p, Rn.vw_n(size, Rn.cf_look(cf), cs, p), a), got}, p, P, P2, P3, S, L, C, e32, h32e, pb, hW, h)
