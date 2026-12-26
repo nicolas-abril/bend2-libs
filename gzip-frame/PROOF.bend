@@ -64,6 +64,8 @@ import ./proof/gxe.bend as Gxe
 import ./proof/gxf.bend as Gxf
 # soundness (S6, xgs 19): the header fast path's end from above (xq + 1024 < 2^32)
 import ./proof/gxg.bend as Gxg
+# soundness (S6, xgs 19): the header point (HPT: the input's end, or a member's header and a done point at its data)
+import ./proof/gxh.bend as Gxh
 
 # The gzip law: proof/gzl's GZIP.c (the law for bs from the law for a Data
 # copy c, up(c) == bs) given the per-batch list for c, gralha-deflate's
