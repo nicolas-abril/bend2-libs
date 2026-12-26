@@ -15,6 +15,7 @@ import ../../../gzip-frame/reader.bend as Rr
 import ../../../gzip-frame/proof/gs4.bend as R4
 import ../../../proof-kit/array.bend as Arr
 import ../../../proof-kit/lists.bend as Lk
+import ../../plan.bend as Pl
 import ../chain.bend as C
 import ../run.bend as Rn
 import ../drive.bend as Dv
@@ -167,6 +168,23 @@ def PZS(zz: Rn.Pz, +Wt: List<&2, U32>, +z: List<&2, U32>, +K: R4.Km, +out: List<
                   SFW(St.onto(out, []), Wt, ew)
                 case Lrz.QD{+w, +j, +d, +I, +N, +n, +eof, +P, +v, +base, +stop, +G, +m, +son, +vds, +Jall, +B, +Tq, +ec, +er, +cri, +hB0, +nv, +xb, +tb}:
                   Ljk.SFXU(out, Wt, Jall, CRIS(Lcr2.Cz{w, j, d, I, N, n, eof, P, v, base, stop, G, m, son, vds}, K, z, e, lim, S.p2(15n), List.append(&2, U32, Lk.rev_onto(Jall, []), out), Lk.lapp(Wt, Jall), 16384n, 17n, Arr.AR.P2(16n), S.p2(16n), e32, B, Tq, cri))
+
+# Exported: the same at a decoder given by its parts (one that matches it
+# once and passes it on: ljn's STJX)
+def PZSB(-c: C.Cb, -rest: List<&1, C.Sx>, +spec: Bool, +p: U32, +p2: U32, -xs: List<&1, C.Sx>, -fd: Pl.Found, +spec2: Bool, +p3: U32, -t: C.Rt, -l: Rn.Lp, +cf: Rn.Cf, -t16: Nat,
+    +Wt: List<&2, U32>, +z: List<&2, U32>, +K: R4.Km, +out: List<&2, U32>, +e: Nat, +lim: U32, +e32: Nat,
+    +h: Lrz.PZI(Rn.Pz{c, rest, Rn.Bt{spec, p, p2, xs, fd, spec2, p3, t}, l, cf, t16}, Wt, z, K, out, e, lim, e32)) -> Ws.SFX(St.onto(out, []), Wt):
+  match h:
+    case (+gf, +rq):
+      match rq:
+        case Lrz.QA{+ec, +er, +ex, +et, +h0, +h1, +h2, +ew}:
+          SFW(St.onto(out, []), Wt, ew)
+        case Lrz.QB{+ec, +er, +ex, +h0, +h1, +tb, +ew}:
+          SFW(St.onto(out, []), Wt, ew)
+        case Lrz.QC{+ec, +er, +h0, +xb, +tb, +ew}:
+          SFW(St.onto(out, []), Wt, ew)
+        case Lrz.QD{+w, +j, +d, +I, +N, +n, +eof, +P, +v, +base, +stop, +G, +m, +son, +vds, +Jall, +B, +Tq, +ec, +er, +cri, +hB0, +nv, +xb, +tb}:
+          Ljk.SFXU(out, Wt, Jall, CRIS(Lcr2.Cz{w, j, d, I, N, n, eof, P, v, base, stop, G, m, son, vds}, K, z, e, lim, S.p2(15n), List.append(&2, U32, Lk.rev_onto(Jall, []), out), Lk.lapp(Wt, Jall), 16384n, 17n, Arr.AR.P2(16n), S.p2(16n), e32, B, Tq, cri))
 
 # Bytes
 # -----

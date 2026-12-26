@@ -1453,8 +1453,23 @@ the views' into PROOF-PAR4.bend or PROOF-PAR5.bend).
     extends the bytes written (CRI's OUP), PZS: at every PZI (QA..QC: Wt
     = []; QD: SFXU strips the junk) SFX(onto(out, []), Wt); SFB: such a
     suffix is bytes when out is; STB: a going step's xs put out after Wt
-    give its Wt2 (oc_onto(xs, Wt) == Wt2). Next: the walk over ljn's JC
-    to Dv.Right (Cut: lpre's suffix; Last: FINI), par_ends' measure.
+    give its Wt2 (oc_onto(xs, Wt) == Wt2).
+    **xpb 62: what a drive writes (lcomp; root PROOF-PAR26).** JWALK's
+    facts carry lpre's suffix (TRI4: SFX(onto(out, []), Wt) beside IX /
+    SPQ / SPI; STJX matches the step's Pz once, STJ0 on the rebuilt Pz
+    and lpre's PZSB on its parts); JCut keeps it, JLast keeps NXF's FINI
+    (the status matched relevant there: a default case does not reduce
+    NXI). lcomp: ODX (one recursion over OU: its bytes D, W = D ++ Wb,
+    and oc_onto(reverse(oc) ++ xs, acc) = oc_onto(xs, D ++ acc); a linear
+    oc cannot feed both ODL and its lemma), OCB (oc_bytes(xs) =
+    onto(D, [])), CW over JC returning RB (Dv.Right of onto(Wt, []) ++
+    got and is_bytes(Wt): a step's bytes come from the node after it),
+    CB: from the start, JC gives Dv.Right<out, got, e> given
+    is_bytes(out) (gzwd's GZB). PROOF-PAR27 dropped (PAR26 imports it
+    all). Next: par_complete from JSTART + CB: GL (ch = v itself:
+    R4.CH(KOk, True, z, out) is G.Gzip<z, out>; the constants via lev's
+    P2U / S2U / SUM / LTU; hz / hzv / hW from the law's hz) and GF; then
+    par_ends.
 11. **`lrun`**: batches: the views tile the input, `next` moves on (each batch by
     K * cs >= 64 KiB), so `dec` ends. Uses: 10.
     **xpb 35 (lbt, lbt2; root PROOF-PAR5).** lbt: `nreg` (NR.lo 0 < n,

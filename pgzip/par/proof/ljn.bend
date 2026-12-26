@@ -42,6 +42,9 @@ import ./lbe.bend as Lbe
 import ./lfc.bend as Lfc
 import ./lnd.bend as Lnd
 import ./ldrv.bend as Ldv
+import ../../../deflate/proof/stream.bend as St
+import ../../../deflate/proof/wstep.bend as Ws
+import ./lpre.bend as Lpre
 
 # The global facts
 # ----------------
@@ -389,6 +392,26 @@ def STJ(-xs: List<&1, C.Oc>, zz: Rn.Pz, +z: List<&2, U32>, +K: R4.Km, +out: List
                 case (+pb, +hzP):
                   STJ0(zz, z, K, out, e, lim, e32, S, C, gl, Wt2, P, P2, P3, pb, hzP, hzQ, hzI)
 
+# Exported: and the bytes written a suffix of the output's reverse (lpre's
+# PZSB at the decoder's parts, the decoder matched once)
+def STJX(-xs: List<&1, C.Oc>, zz: Rn.Pz, +z: List<&2, U32>, +K: R4.Km, +out: List<&2, U32>, +e: Nat, +lim: U32, +e32: Nat, +S: Nat, +C: Nat, +gl: GL<z, K, out, e, lim, e32, S, C>, +Wt2: List<&2, U32>,
+    +iv: Ldv.IV(Rn.SOut{Rn.Nx{xs, zz, Rr.RGo{}}}, S, C), +hzQ: Lrq.PZQ(zz, z), +hzI: Lrz.PZI(zz, Wt2, z, K, out, e, lim, e32))
+    -> Sigma<&2, &2, Sigma<&2, &2, Ldv.IX<Rn.next(zz), S, C>, _ => Sigma<&2, &2, Lrq.SPQ(Rn.next(zz), z), _ => Lrz.SPI(Rn.next(zz), Wt2, z, K, out, e, lim, e32)>>, _ => Ws.SFX(St.onto(out, []), Wt2)>:
+  match zz:
+    case Rn.Pz{c, rest, b, +l, +cf, +t16}:
+      match b:
+        case Rn.Bt{+spec, +bp, +bp2, xs2, +fd, +spec2, +bp3, t}:
+          match iv:
+            case (+P, +i1):
+              match i1:
+                case (+P2, +i2):
+                  match i2:
+                    case (+P3, +i3):
+                      match i3:
+                        case (+pb, +hzP):
+                          (STJ0(Rn.Pz{c, rest, Rn.Bt{spec, bp, bp2, xs2, fd, spec2, bp3, t}, l, cf, t16}, z, K, out, e, lim, e32, S, C, gl, Wt2, P, P2, P3, pb, hzP, hzQ, hzI),
+                           Lpre.PZSB(c, rest, spec, bp, bp2, xs2, fd, spec2, bp3, t, l, cf, t16, Wt2, z, K, out, e, lim, e32, hzI))
+
 # The walk
 # --------
 
@@ -412,6 +435,24 @@ def PZOF(-xs: List<&1, C.Oc>, -zz: Rn.Pz, +Wt: List<&2, U32>, +z: List<&2, U32>,
                 case (+ou, +pz):
                   pz
 
+# the end's facts (a status not RGo)
+def NXF(-xs: List<&1, C.Oc>, -zz: Rn.Pz, st: Rr.Rs, +Wt: List<&2, U32>, +z: List<&2, U32>, +K: R4.Km, +out: List<&2, U32>, +e: Nat, +lim: U32, +e32: Nat, +i: Lrz.NXI(Rn.Nx{xs, zz, st}, Wt, z, K, out, e, lim, e32), +hg: {Dv.going(st) == False{} : Bool}) -> Lrz.FINI(xs, zz, st, Wt, z, K, out, e, lim, e32):
+  match st:
+    case Rr.RGo{}:
+      Arr.C1.Bool.clash.tf(Lrz.FINI(xs, zz, Rr.RGo{}, Wt, z, K, out, e, lim, e32), hg)
+    case Rr.RFull{}:
+      i
+    case Rr.RIn{}:
+      i
+    case Rr.RDone{}:
+      i
+    case Rr.RBadCrc{}:
+      i
+    case Rr.RBadSize{}:
+      i
+    case Rr.RBadData{}:
+      i
+
 # Exported: the drive with the three facts at every node; Wt: the bytes
 # written so far (lrz's, newest first); a step keeps NXI (its pieces l, the
 # bytes after them Wt2 = W2OF(..), the decoder's PZI at Wt2)
@@ -421,39 +462,48 @@ type JC<-z: List<&2, U32>, -s: Rn.Sp, -got: List<&2, U32>, -en: Dv.End, -Wt: Lis
     i: Lrz.NXI(Rn.Nx{xs, p, Rr.RGo{}}, Wt, z, K, out, e, lim, e32), o2: List<&2, U32>, d: JC<z, Rn.next(p), o2, en, W2OF(xs, p, Wt, z, K, out, e, lim, e32, i), K, out, e, lim, e32, S, C>,
     ho: {got == List.append(&2, U32, Dv.oc_bytes(xs), o2) : List<&2, U32>}}
   JLast{xs: List<&1, C.Oc>, -p: Rn.Pz, -st: Rr.Rs, hs: {s == Rn.SOut{Rn.Nx{xs, p, st}} : Rn.Sp}, iv: Ldv.IV(Rn.SOut{Rn.Nx{xs, p, st}}, S, C), q: Lrq.PZQ(p, z),
-    i: Lrz.NXI(Rn.Nx{xs, p, st}, Wt, z, K, out, e, lim, e32), hg: {Dv.going(st) == False{} : Bool}, ho: {got == Dv.oc_bytes(xs) : List<&2, U32>}, he: {en == Dv.Stop{st} : Dv.End}}
-  JCut{ho: {got == [] : List<&2, U32>}, he: {en == Dv.Failed{} : Dv.End}}
+    i: Lrz.NXI(Rn.Nx{xs, p, st}, Wt, z, K, out, e, lim, e32), fi: Lrz.FINI(xs, p, st, Wt, z, K, out, e, lim, e32), hg: {Dv.going(st) == False{} : Bool}, ho: {got == Dv.oc_bytes(xs) : List<&2, U32>}, he: {en == Dv.Stop{st} : Dv.End}}
+  JCut{sv: Ws.SFX(St.onto(out, []), Wt), ho: {got == [] : List<&2, U32>}, he: {en == Dv.Failed{} : Dv.End}}
 
 # Exported: the walk, node by node, from the three facts at the drive's
 # first answer
-def JWALK(+z: List<&2, U32>, +K: R4.Km, +out: List<&2, U32>, +e: Nat, +lim: U32, +e32: Nat, +S: Nat, +C: Nat, +gl: GL<z, K, out, e, lim, e32, S, C>, -s: Rn.Sp, -got: List<&2, U32>, -en: Dv.End, d: Dv.Drive<z, s, got, en>, +Wt: List<&2, U32>, +tr: Sigma<&2, &2, Ldv.IX<s, S, C>, _ => Sigma<&2, &2, Lrq.SPQ(s, z), _ => Lrz.SPI(s, Wt, z, K, out, e, lim, e32)>>)
+def JWALK(+z: List<&2, U32>, +K: R4.Km, +out: List<&2, U32>, +e: Nat, +lim: U32, +e32: Nat, +S: Nat, +C: Nat, +gl: GL<z, K, out, e, lim, e32, S, C>, -s: Rn.Sp, -got: List<&2, U32>, -en: Dv.End, d: Dv.Drive<z, s, got, en>, +Wt: List<&2, U32>, +tr4: Sigma<&2, &2, Sigma<&2, &2, Ldv.IX<s, S, C>, _ => Sigma<&2, &2, Lrq.SPQ(s, z), _ => Lrz.SPI(s, Wt, z, K, out, e, lim, e32)>>, _ => Ws.SFX(St.onto(out, []), Wt)>)
     -> JC<z, s, got, en, Wt, K, out, e, lim, e32, S, C>:
   match d:
     case Dv.Read{w, +hs, d2}:
-      match tr:
-        case (+ix, +r1):
-          match r1:
-            case (+q, +i):
-              JRead{w, hs, Ldv.IXI(w, S, C, (%hs : Ldv.IX<_, S, C>; ix)), (%hs : Lrq.SPQ(_, z); q), (%hs : Lrz.SPI(_, Wt, z, K, out, e, lim, e32); i),
-                    JWALK(z, K, out, e, lim, e32, S, C, gl, Dv.ask(Rn.want(w), z), got, en, d2, Wt,
-                      RDJ(w, z, K, out, e, lim, e32, S, C, gl, Wt, Ldv.IXI(w, S, C, (%hs : Ldv.IX<_, S, C>; ix)), (%hs : Lrq.SPQ(_, z); q), (%hs : Lrz.SPI(_, Wt, z, K, out, e, lim, e32); i)))}
+      match tr4:
+        case (+tr, +sv):
+          match tr:
+            case (+ix, +r1):
+              match r1:
+                case (+q, +i):
+                  JRead{w, hs, Ldv.IXI(w, S, C, (%hs : Ldv.IX<_, S, C>; ix)), (%hs : Lrq.SPQ(_, z); q), (%hs : Lrz.SPI(_, Wt, z, K, out, e, lim, e32); i),
+                        JWALK(z, K, out, e, lim, e32, S, C, gl, Dv.ask(Rn.want(w), z), got, en, d2, Wt,
+                          (RDJ(w, z, K, out, e, lim, e32, S, C, gl, Wt, Ldv.IXI(w, S, C, (%hs : Ldv.IX<_, S, C>; ix)), (%hs : Lrq.SPQ(_, z); q), (%hs : Lrz.SPI(_, Wt, z, K, out, e, lim, e32); i)), sv))}
     case Dv.Step{xs, p, +hs, +o2, d2, +ho}:
-      match tr:
-        case (+ix, +r1):
-          match r1:
-            case (+q, +i):
-              JStep{xs, p, hs, Ldv.IXO(xs, p, Rr.RGo{}, S, C, (%hs : Ldv.IX<_, S, C>; ix)), (%hs : Lrq.SPQ(_, z); q), (%hs : Lrz.SPI(_, Wt, z, K, out, e, lim, e32); i), o2,
-                    JWALK(z, K, out, e, lim, e32, S, C, gl, Rn.next(p), o2, en, d2, W2OF(xs, p, Wt, z, K, out, e, lim, e32, (%hs : Lrz.SPI(_, Wt, z, K, out, e, lim, e32); i)),
-                      STJ(xs, p, z, K, out, e, lim, e32, S, C, gl, W2OF(xs, p, Wt, z, K, out, e, lim, e32, (%hs : Lrz.SPI(_, Wt, z, K, out, e, lim, e32); i)), Ldv.IXO(xs, p, Rr.RGo{}, S, C, (%hs : Ldv.IX<_, S, C>; ix)), (%hs : Lrq.SPQ(_, z); q),
-                        PZOF(xs, p, Wt, z, K, out, e, lim, e32, (%hs : Lrz.SPI(_, Wt, z, K, out, e, lim, e32); i)))), ho}
+      match tr4:
+        case (+tr, +sv):
+          match tr:
+            case (+ix, +r1):
+              match r1:
+                case (+q, +i):
+                  JStep{xs, p, hs, Ldv.IXO(xs, p, Rr.RGo{}, S, C, (%hs : Ldv.IX<_, S, C>; ix)), (%hs : Lrq.SPQ(_, z); q), (%hs : Lrz.SPI(_, Wt, z, K, out, e, lim, e32); i), o2,
+                        JWALK(z, K, out, e, lim, e32, S, C, gl, Rn.next(p), o2, en, d2, W2OF(xs, p, Wt, z, K, out, e, lim, e32, (%hs : Lrz.SPI(_, Wt, z, K, out, e, lim, e32); i)),
+                          STJX(xs, p, z, K, out, e, lim, e32, S, C, gl, W2OF(xs, p, Wt, z, K, out, e, lim, e32, (%hs : Lrz.SPI(_, Wt, z, K, out, e, lim, e32); i)), Ldv.IXO(xs, p, Rr.RGo{}, S, C, (%hs : Ldv.IX<_, S, C>; ix)), (%hs : Lrq.SPQ(_, z); q),
+                            PZOF(xs, p, Wt, z, K, out, e, lim, e32, (%hs : Lrz.SPI(_, Wt, z, K, out, e, lim, e32); i)))), ho}
     case Dv.Last{xs, p, st, +hs, +hg, +ho, +he}:
-      match tr:
-        case (+ix, +r1):
-          match r1:
-            case (+q, +i):
-              JLast{xs, p, st, hs, Ldv.IXO(xs, p, st, S, C, (%hs : Ldv.IX<_, S, C>; ix)), (%hs : Lrq.SPQ(_, z); q), (%hs : Lrz.SPI(_, Wt, z, K, out, e, lim, e32); i), hg, ho, he}
+      match tr4:
+        case (+tr, +sv):
+          match tr:
+            case (+ix, +r1):
+              match r1:
+                case (+q, +i):
+                  JLast{xs, p, st, hs, Ldv.IXO(xs, p, st, S, C, (%hs : Ldv.IX<_, S, C>; ix)), (%hs : Lrq.SPQ(_, z); q), (%hs : Lrz.SPI(_, Wt, z, K, out, e, lim, e32); i),
+                        NXF(xs, p, st, Wt, z, K, out, e, lim, e32, (%hs : Lrz.SPI(_, Wt, z, K, out, e, lim, e32); i), hg), hg, ho, he}
     case Dv.Cut{+ho, +he}:
-      JCut{ho, he}
+      match tr4:
+        case (+tr, +sv):
+          JCut{sv, ho, he}
 
 # Exported: from the decoder's start on z (Dv.begin; S = |z| as U32, no
 # bytes written; gf: the start's settings, lrz's GF)
@@ -461,8 +511,8 @@ def JSTART(+tout: U32, +k: U32, -got: List<&2, U32>, -en: Dv.End, +K: R4.Km, +ou
     +gl: GL<z, K, out, e, lim, e32, U32.to_nat(BL.len(z)), C>, +gf: Lrz.GF(Rn.Cf{BL.len(z), 130048, D.pick(U32.is_eq(k, 0), 1, k)}, z), d: Dv.Drive<z, Dv.begin(z, tout, k), got, en>)
     -> JC<z, Dv.begin(z, tout, k), got, en, [], K, out, e, lim, e32, U32.to_nat(BL.len(z)), C>:
   JWALK(z, K, out, e, lim, e32, U32.to_nat(BL.len(z)), C, gl, Dv.begin(z, tout, k), got, en, d, [],
-    STJ0(Rn.start(BL.len(z), tout, k), z, K, out, e, lim, e32, U32.to_nat(BL.len(z)), C, gl, [], 0n, 0n, 0n, Lb.PB0(U32.to_nat(BL.len(z)), C),
-      Lb2.START(BL.len(z), tout, k), Lrq.STARTQ(BL.len(z), tout, k, z), (gf, Lrz.QA{{==}, {==}, {==}, {==}, {==}, {==}, {==}, {==}})))
+    (STJ0(Rn.start(BL.len(z), tout, k), z, K, out, e, lim, e32, U32.to_nat(BL.len(z)), C, gl, [], 0n, 0n, 0n, Lb.PB0(U32.to_nat(BL.len(z)), C),
+      Lb2.START(BL.len(z), tout, k), Lrq.STARTQ(BL.len(z), tout, k, z), (gf, Lrz.QA{{==}, {==}, {==}, {==}, {==}, {==}, {==}, {==}})), Lpre.SNIL(St.onto(out, []))))
 
 def main() -> Unit:
   Unit{}
