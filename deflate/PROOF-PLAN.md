@@ -1975,6 +1975,35 @@ by {==}; gxd's KIS.J after the refill by s5cw's CWQ / QPS from gsf's bS
 <= P - q. MSOUND / RUNF signatures unchanged (JW gains a field). Gates:
 deflate 104 s, gzip-frame 132 s.
 
+A member's end to its trailer (xgs 18, gzip-frame/proof/gxf.bend,
+gen_gxf.py): MTK(.., m: MEnd<z, k, zn, ..>) -> MT (ss, base, acc, os, pos,
+total, hat, hO and gxe's TR<.., os, pos, total, to_nat(zn)>): F = 0 is
+refuted by gxd's PT0; at 1 + F1 mem_new's CRC is crcj's fast.ok (cong
+through mem_crc), so the done point is TRK's at ATrl, byte p = rpos -
+rcnt / 8 (Wf.USUB, q <= P by JW's hCw and s5cw's CQ), X = I + (P - q) =
+zn (wend's ENDC on MEnd's end test, as gxd's AEL), and the trailer's byte
+in the window (HPN: before the input's end P - q <= P <= N by hPw; at it
+AEL.e's |z| >= I + (P - q) with |z| = I + N, ADDLT / SUBA). Lesson: a
+JW binder `+j` in a pattern overflowed the checker; `j` (and `hZ` with
+no sign) checks. Gate: gzip-frame 133 s.
+Next (task 2, the header point; not started): from TR's done point at
+AHdr (and the drive's first at AFirst) to HNo (AHdr only: drop(z, S) ==
+[], end = eof && p == n, as gx1's ENDI) or HMem (Gx7.HM<Xh, flg>, flg <
+32, drop(z, S) == Xh ++ drop(z, I2 + Q), MEM's done point at AMem{0} q):
+an induction on the drive's fuel as gxe's TLOOP, one step: yield (n + 8),
+end (HNo / NBD for AFirst), short and not eof (gxe TRF's FDS refill;
+N < P + 4 by gsj's ULE), else gzwg's Q.magic_at (False: NBD; True: hd_ok
+of the window's bytes by gzwf's MAGF), gx6's CH / HDB, then hd_ok's test
+c = eof || (xq + 1024 <= n && p <= xq): c True: Q.hcrc_at (False: NBD;
+True: HOk gives HMem with HDC / HDY, HFar is gxa's QFAR at eof); c False:
+hd_scan (gx6 BA for FLG, H2.RD for FLG = the 4th byte, gx1 HD4.e/f) and
+gx9's SENT then XHM. GAP: HFar with c True and eof False needs xq + 1024
+< 2^32 (else q + 1024 wraps and the reader enters the data at q >= n
+without eof): gx5 bounds the fast path's walk from below only (OW); an
+upper bound (xq <= Bd(d) + 2^17 for p <= n, d < 29: skip_extra adds at
+most 2 + 65535, skip_nul stops at n or B by gx5's SKM, skip_n adds 2) is
+the missing lemma.
+
 ## Bounds (L8): why every fuel suffices
 
 - Blocks: a lazy level only checks a split once a block covers 10000 bytes
