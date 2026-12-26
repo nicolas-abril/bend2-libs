@@ -2071,6 +2071,60 @@ literal: rewrite the exponent by cong. Building a data value inside a
 constructor with many state fields overflowed (O2): build it in a helper
 taking the fields (OAK). Gate: gzip-frame 155 s. Left: source_ends
 (liveness), mutants.
+
+source_ends (xgs 20): design, and the first lemma. The draft (laws.md
+1.3) looks TRUE as written, with source_complete's fuel 4|z| + 2^20; no
+counterexample (reading below, and a fuzz run of drive_test over damaged
+files, see xstate xgs 20). Its caveat ("a broken table can decode a symbol
+from no bits") does not apply to the program: hf_at fills only lengths 1
+.. root, so every fast entry is the miss or has a length >= 1 (deflate
+proof/lvt.bend, below), and the slow walk hits only after 1 + K bits (sv1
+WHit). What the fuel has to pay for, per drive step (dstep):
+- GFill: each adds k >= 1 new bytes of z (k = clamp(size - off, room)):
+  eof False gives off < size; room >= 1 because at every RIn the reader
+  is near the window's end (W.run PIn: header budget < 1024, Huffman b <=
+  21, stored av = 0; hd_at p + 4 > n; tr_at p + 8 > n; the scanner q = n
+  or q + 1024 > n) while the window holds cin - 16 >= 4080 bytes, and
+  compact_in slides to (bp - bc/8) & ~3 (bc/8 <= 7). Mid-stream no read
+  passes n (xsd 21), so s <= n. At most |z| fills.
+- GWin with eof False (RFull): pos > lim - 258 and drop_for drops d >=
+  32768 (want >= 32768 by all_ge, n - 32768 > 2^19), so W <= O / 32768,
+  O the bytes the decoder put out. O <= 638 per symbol (fast copy: base
+  <= 511 + 7 extra bits; slow: <= 258) and >= 1 bit per symbol (lvt TNB
+  for fast hits, sv1 WHit for the walk), stored 1 byte per byte, headers
+  >= 3 bits: O <= 638 * 8 * (|z| + 80) (members' streams are disjoint;
+  past the end at eof the slice budget allows <= n + 8 + 64 bytes). So
+  W < |z| / 6 + 6.
+- GYield: go's fuel n + 8 is never spent with RGo: a member takes <= 4
+  go steps (AHdr, [AScan], AMem, ATrl) and >= 18 bytes (header 10,
+  trailer 8); AHdr -> AScan is the one step that takes no byte; past the
+  end at eof a phantom header (wrapped Array.get past Bd(d) may see the
+  file's own 31 139) reaches AMem at q > n + 8, where avail's budget is
+  0: PIn, rin(eof) = RBadData. (Or count yields in the measure.)
+- GBad / DEnd: the last step.
+So steps <= |z| + |z| / 6 + 10 < 4|z| + 2^20. Measure for the drive
+induction (lexicographic, as lpe2's par_ends): (|z| - filled bytes,
+638 * (8 (|z| + 80) - bits taken) / 32768 + pos / 32768, go phase); a
+GFill drops the first, a GWin the second (pos falls by d >= 32768, bits
+paid for every byte put out), go's steps the third within one `more`.
+Lemmas, in order (each a round or so; the decoder ones are "lengths
+only", any view, as ffz / ffl / ffr / fwalk, so no near / far split):
+1. lvt.bend (done, xgs 20): TNB, every entry of FTt(kd, ..) for a block
+   kind is ok (the miss 2^31, or low 4 bits != 0), by induction over
+   flF / stF / ffill (hft's FR, Ct.at); TGO, ffz's TG with ok(e).
+2. gen_ffz.py twin: FZ1 with TGO: Z0 / Z1 / Z3 take c >= 1 bits, Z0's pos
+   grows by <= 638 (1 for a literal); Z2 (slow) c = 0.
+3. ffs's CP / DP with >= 1 bit on a symbol (sv3 RDH's RSym: hbits of
+   length >= 1) and the copy's length <= 258.
+4. ffl / ffr twins: FLW2 with s symbols, c >= s, pos + 638 s bound.
+5. A forward slice / W.run walk (fwalk's SR in any context, not only far:
+   sl_head by S3Hg >= 3 bits, sl_sto m bytes, sl_huf by 4, avail's
+   budget with E = Bd(d) + 2^17 at eof, E = N mid-stream): W.run ends
+   PEnd / PFull / PIn / bad with 638 * bits >= out.
+6. gzip-frame: go's steps (header fast path q >= p + 10, scanner, trailer
+   p + 8, mem_end e >= start), RIn near the window's end (room >= 1),
+   go never yields, the drive induction on the measure, then
+   source_ends (dr_end) with |z| < 2^63 as source_sound.
 ## Bounds (L8): why every fuel suffices
 
 - Blocks: a lazy level only checks a split once a block covers 10000 bytes
