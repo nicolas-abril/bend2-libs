@@ -484,3 +484,17 @@ law par_complete:
   for e: Dv.End
   for d: Dv.Drive<z, Dv.begin(z, tout, k), got, e>
   Dv.Right<out, got, e>
+
+# On a valid gzip file, the decoder ends: some drive from its start ends
+# without a failure (a driver that answers its reads cannot make it stop).
+law par_ends:
+  for z: List<&2, U32>
+  for out: List<&2, U32>
+  for v: G.Gzip<z, out>
+  for isb: {S.is_bytes(z) == True{} : Bool}
+  for okz: {BL.large(z) == True{} : Bool}
+  for ok: {BL.large(out) == True{} : Bool}
+  for hz: {Nat.is_lt(Nat.mul(8n, Pk.lenn(z)), Arr.AR.P2(32n)) == True{} : Bool}
+  for tout: U32
+  for k: U32
+  Dv.Ends<z, Dv.begin(z, tout, k)>

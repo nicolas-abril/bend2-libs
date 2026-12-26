@@ -3,6 +3,7 @@
 # PAR-PLAN.md.
 import Base
 import ./par/proof/lparc.bend as Lparc
+import ./par/proof/lpe2.bend as Lpe2
 import ./LAWS.bend as Laws
 import ./specx.bend as X
 import ../deflate/SPEC.bend as S
@@ -210,3 +211,6 @@ def Laws.resolve_lanes(ys, tw, ty, wl, hl, hwk, out, j, h):
 
 def Laws.par_complete(z, out, v, isb, okz, ok, hz, tout, k, got, e, d):
   Lparc.PCOMP(z, out, v, isb, okz, ok, hz, tout, k, got, e, d)
+
+def Laws.par_ends(z, out, v, isb, okz, ok, hz, tout, k):
+  Lpe2.PENDS(z, out, v, isb, okz, ok, hz, tout, k)
