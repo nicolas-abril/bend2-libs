@@ -2004,6 +2004,20 @@ upper bound (xq <= Bd(d) + 2^17 for p <= n, d < 29: skip_extra adds at
 most 2 + 65535, skip_nul stops at n or B by gx5's SKM, skip_n adds 2) is
 the missing lemma.
 
+The fast path's end from above (xgs 19, gzip-frame/proof/gxg.bend,
+hand-written): SKU: head.bend's NUL walk ends at or before any bound B <
+2^32 of its start and n (it steps only while pos < n, so pos + 1 <= n
+without wrap; the array is generic, read through gx6's BA). XQB: for p <=
+n = |zw| (gch2's window, d < 29) gz_body_at's end xq (gx6's CH) is at most
+(Bd(d) + 65540) + 2: from p + 10 (<= Bd + 2: |zw| + 8 < Bd), FEXTRA adds 2
++ (XLEN & 65535) (gx6's XV), each NUL walk stays at or below max(start,
+n) (SKU), FHCRC adds 2. XQK: xq + 1024 < 2^32 (PBY: Bd(d) + 66566 <= Bd(d)
++ 2^17, gds's BK); XQN: the U32 sum xq + 1024 is the Nat one, so hd_ok's
+test with eof False and its first conjunct true gives xq + 1024 <= n, i.e.
+xq < n, refuting gx6's HFar there (the GAP of xgs 18). Lesson: a let whose
+value holds an Array (here le32_at's pair) can't be `+`: inline it.
+Gate: gzip-frame 132 s.
+
 ## Bounds (L8): why every fuel suffices
 
 - Blocks: a lazy level only checks a split once a block covers 10000 bytes
