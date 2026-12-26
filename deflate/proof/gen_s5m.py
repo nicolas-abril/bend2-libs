@@ -608,6 +608,131 @@ def params_of(t, i):
       cur = j + 1
     j += 1
 
+# The stream's end, exported (xgs 15): every member-twin def takes the
+# caller's post type TE and, next to rec, its end hook hend; the result J.RTS
+# is s5rm's RX of RT and TE: at the stream's end (DAFL) hend gives the TE from
+# the end state (in Ws.wz form, with its JW and the caller's test passed),
+# and the backward steps carry it unchanged (their x twins).
+
+RX_DEF = """
+# RT with the caller's post T (the member twin's result, xgs 15): RT at the
+# run's first state, T from the stream's end (gen_s5m.py's hend)
+type RX<-A: Type, -T: Type> is Type:
+  RX{a: A, x: T}
+"""
+
+def xwrap(t, name, rx):
+  # NAMEx: NAME over RX, its last (RT) argument and result paired with a TE
+  i = t.index("\ndef " + name + "(") + 1
+  j = i + len("def " + name + "(")
+  ps = params_of(t, j)
+  # find the matching close of the param list
+  depth, q = 0, j
+  while True:
+    c = t[q]
+    if c in "([{" or c == "<":
+      depth += 1
+    elif c in ")]}" or (c == ">" and t[q - 1] not in "-="):
+      if depth == 0:
+        break
+      depth -= 1
+    q += 1
+  e = t.index(":\n", q)
+  ret = t[q + len(") -> "):e]
+  last = ps[-1]
+  lnm, lty = last.split(":", 1)
+  lnm = lnm.strip()
+  assert lty.strip().startswith("S5r.RT<") or lty.strip().startswith("RT<"), (name, lty)
+  args = [p.lstrip("+-@").split(":")[0].strip() for p in ps[:-1]]
+  d = ("def " + name + "x(-TE: Type, " + ", ".join(ps[:-1]) + ", " + lnm + ": " + rx + "<" + lty.strip() + ", TE>) -> " + rx + "<" + ret.strip() + ", TE>:\n"
+       + "  match " + lnm + ":\n    case " + rx + "{a, x}:\n      " + rx + "{" + name + "(" + ", ".join(args + ["a"]) + "), x}\n")
+  # right after NAME's def (before the next def)
+  n = t.find("\ndef ", e)
+  n = len(t) if n < 0 else n + 1
+  # before the next def's comment
+  while n < len(t) and t.rfind("\n", 0, n - 1) >= 0 and t[t.rfind("\n", 0, n - 1) + 1:].startswith("#"):
+    n = t.rfind("\n", 0, n - 1) + 1
+  return t[:n] + d + "\n" + t[n:]
+
+def endx(t, J):
+  # TE next to Kx
+  t = t.replace("-Kx: W.Wz -> Bool, +mb: U32, +osf: Nat", "-Kx: W.Wz -> Bool, -TE: Type, +mb: U32, +osf: Nat")
+  t = t.replace("Kx, mb, osf", "Kx, TE, mb, osf")
+  # RTS takes TE
+  t = rw_calls(t, J + "RTS", lambda a: J + "RTS(" + ", ".join(a + (["TE"] if len(a) == 7 else [])) + ")")
+  return t
+
+def fint(J):
+  S2 = "Ws.SE{r2, o2, ps2}"
+  return ("@os2: List<&2, U32> -> @pos2: U32 -> @r2: Hb.RS -> @o2: Nat -> @ps2: List<&2, List<&2, Bool>> -> " + J + "JW<z, k, d, cin, lim, w, Q, I, N, n, inb, eof, os2, pos2, " + S2 + ", Ws.KL{}> -> "
+    + "{" + J + "dd(" + J + "mdrive(p, " + J + "mafter(Ws.wz(d, Wp.win(z, I, N), n, e, os2, pos2, " + S2 + ", Ws.KL{}), inb, eof, z, zn, cin, ss, base, acc), z, zn, cin, lim, Kx)) == True{} : Bool} -> TE")
+
+def fin_tx(t, J="J."):
+  # fin rides along rec and hfw (as far_tx's hfw)
+  i = t.index(" rec: @os2: ") + len(" rec: ")
+  R = t[i:t.index(", hfw: ", i)]
+  HF = J + "FAR(d, Wp.win(z, I, N), n, Nat.add(N, k), Q, eof, Kx)"
+  FT = fint(J)
+  t = must(t, "rec: " + R + ", hfw: " + HF + ", ih: ", "rec: " + R + ", hfw: " + HF + ", hend: " + FT + ", ih: ")
+  t = must(t, "(" + R + ") -> " + HF + " -> J.RTS(z, k, zn, Q, I, L2, s2, TE)", "(" + R + ") -> " + HF + " -> (" + FT + ") -> J.RTS(z, k, zn, Q, I, L2, s2, TE)")
+  t = must(t, ", rec, hfw, ih", ", rec, hfw, hend, ih")
+  t = rw_calls(t, "ih", lambda a: "ih(" + ", ".join(a + ["hend"]) + ")")
+  t = rw_calls(t, "J.DAF", lambda a: "J.DAF(" + ", ".join(a + ["hend"]) + ")")
+  if "def RUNF(" in t:
+    i, j = line_at(t, "def RUNF(")
+    t = t[:i] + must(t[i:j], "rec: " + R + ", hfw: " + HF + ")", "rec: " + R + ", hfw: " + HF + ", hend: " + FT + ")") + t[j:]
+    t = must(t, "hv, rec, hfw, os2 => pos2 => s2 => kk2 => L2 => j2 => hL2 => hv2 => rec2 => hfw2 => RUNF(", "hv, rec, hfw, hend, os2 => pos2 => s2 => kk2 => L2 => j2 => hL2 => hv2 => rec2 => hfw2 => hend2 => RUNF(")
+    t = must(t, "hL2, hv2, rec2, hfw2))", "hL2, hv2, rec2, hfw2, hend2))")
+  return t
+
+def xcalls(t, names):
+  # backward steps on an RX (their last argument the IH's result)
+  for nm in names:
+    def f(a, nm=nm):
+      if a[-1] in ("t", "t2") or a[-1].startswith("ih("):
+        return nm + "x(" + ", ".join(["TE"] + a) + ")"
+      return nm + "(" + ", ".join(a) + ")"
+    t = rw_calls(t, nm, f)
+  return t
+
+# s5rm: RX
+_t = open("s5rm.bend").read()
+open("s5rm.bend", "w").write(_t.rstrip("\n") + "\n" + RX_DEF)
+# s5bkm: x twins of the steps the slices apply to an IH
+_t = open("s5bkm.bend").read()
+for _n in ["BL", "BF", "BD", "BSH", "BSZ", "BC", "BCZ"]:
+  _t = xwrap(_t, _n, "S5r.RX")
+open("s5bkm.bend", "w").write(_t)
+# s5jm: RTS, TR* twins, DAFL's post, DAF's fin
+_t = open("s5jm.bend").read()
+_t = must(_t, "def RTS(+z: List<&2, U32>, +k: Nat, +zn: U64.U64, +Q: Nat, +I: Nat, +L: Nat, +s: Ws.Sp) -> Type:\n  S5r.RT<z, k, zn, Q, Nat.add(I, Hb.rP(Ws.srd(s))), Hb.rC(Ws.srd(s)), Hb.rbuf(Ws.srd(s)), L, sdo(s)>",
+  "def RTS(+z: List<&2, U32>, +k: Nat, +zn: U64.U64, +Q: Nat, +I: Nat, +L: Nat, +s: Ws.Sp, -TE: Type) -> Type:\n  S5r.RX<S5r.RT<z, k, zn, Q, Nat.add(I, Hb.rP(Ws.srd(s))), Hb.rC(Ws.srd(s)), Hb.rbuf(Ws.srd(s)), L, sdo(s)>, TE>")
+_t = endx(_t, "")
+for _n in ["TRR", "TRP", "TRD"]:
+  _t = xwrap(_t, _n, "S5r.RX")
+_FT = fint("")
+_i = _t.index("def DAFL(")
+_j = _t.index(") -> RTS(", _i)
+_t = _t[:_j] + ", hend: " + _FT + _t[_j:]
+_t = must(_t, "          S5r.DONE(z, k, zn, Q, L, inb, I, hi, r, hr, hwr, hdone, hPE, hC8)",
+  "          S5r.RX{S5r.DONE(z, k, zn, Q, L, inb, I, hi, r, hr, hwr, hdone, hPE, hC8), hend(os, pos, r, o, ps, JW{hn, hi, hzI, hE, hNB, mf, hr, hat, hO, hC8, hPw, hx, hk}, hv)}")
+_i = _t.index("def DAF(")
+_j = _t.index(") -> RTS(", _i)
+_t = _t[:_j] + ", hend: " + _FT + _t[_j:]
+_t = rw_calls(_t, "DAFL", lambda a: "DAFL(" + ", ".join(a + ["hend"]) + ")")
+open("s5jm.bend", "w").write(_t)
+# the slices and the run
+for _f in ["s5shm", "s5hdm", "s5sdm", "s5hum", "s5drm"]:
+  _t = open(_f + ".bend").read()
+  _t = endx(_t, "J.")
+  _t = fin_tx(_t)
+  if _f == "s5hum":
+    _t = xwrap(_t, "XBU", "S5r.RX")
+    _t = xwrap(_t, "XBE", "S5r.RX")
+    _t = xcalls(_t, ["XBU", "XBE"])
+  _t = xcalls(_t, ["Bk.BL", "Bk.BF", "Bk.BD", "Bk.BSH", "Bk.BSZ", "Bk.BC", "Bk.BCZ", "J.TRD"])
+  open(_f + ".bend", "w").write(_t)
+
 def gen_mtop():
   dr = open("s5drm.bend").read()
   i = dr.index("def RUNF(") + len("def RUNF(")
@@ -639,8 +764,11 @@ def gen_mtop():
 # the continuation Kx accepts the final block's end at exactly zn: the
 # bytes from I + P inflate to some out with the rest of z from zn on.
 """
-  body = ("# Exported\ndef MSOUND(" + ", ".join(out) + ") -> Sigma<&2, &2, List<&2, U32>, out => Sp.Inflate<List.drop(&2, U32, z, Nat.add(I, P)), out, List.drop(&2, U32, z, U64.to_nat(zn))>>:\n"
-    + "  Ms.MSTART(z, isb, k, zn, hzn, Q, hQ, Nat.add(I, P), hA, Dm.RUNF(" + ", ".join(args) + "))\n")
+  INF = "Sigma<&2, &2, List<&2, U32>, out => Sp.Inflate<List.drop(&2, U32, z, A), out, List.drop(&2, U32, z, U64.to_nat(zn))>>"
+  msx = ("# MSTART on RUNF's RT, the caller's post carried (xgs 15)\ndef MSX(+z: List<&2, U32>, +isb: {Sp.is_bytes(z) == True{} : Bool}, +k: Nat, +zn: U64.U64, +hzn: {Nat.is_lt(Pk.lenn(z), U64.to_nat(zn)) == False{} : Bool}, +Q: Nat, +hQ: {S.p2(15n) == Q : Nat}, +A: Nat, +hA: {Nat.is_lt(Pk.lenn(z), A) == False{} : Bool}, -TE: Type, t: S5r.RX<S5r.RT<z, k, zn, Q, A, 0n, 0, 0n, S5r.DH{False{}}>, TE>) -> S5r.RX<" + INF + ", TE>:\n"
+    + "  match t:\n    case S5r.RX{a, x}:\n      S5r.RX{Ms.MSTART(z, isb, k, zn, hzn, Q, hQ, A, hA, a), x}\n\n")
+  body = (msx + "# Exported\ndef MSOUND(" + ", ".join(out) + ") -> S5r.RX<" + INF.replace("z, A)", "z, Nat.add(I, P))") + ", TE>:\n"
+    + "  MSX(z, isb, k, zn, hzn, Q, hQ, Nat.add(I, P), hA, TE, Dm.RUNF(" + ", ".join(args) + "))\n")
   return head + "\n".join(imps_) + "\n\n" + body
 
 open("s5mtop.bend", "w").write(gen_mtop())

@@ -135,3 +135,8 @@ def sdl(+sd: SD) -> Bool:
 
 def NDH(-A: Type, +sd: SD, +b: Bool, +he: {DH{b} == sd : SD}, +hn: {sdh(sd) == False{} : Bool}) -> A:
   Nt.clash.ft(A, Equal.trans(Bool, False{}, sdh(sd), True{}, Equal.sym(Bool, sdh(sd), False{}, hn), Equal.cong(SD, Bool, x => sdh(x), sd, DH{b}, Equal.sym(SD, DH{b}, sd, he))))
+
+# RT with the caller's post T (the member twin's result, xgs 15): RT at the
+# run's first state, T from the stream's end (gen_s5m.py's hend)
+type RX<-A: Type, -T: Type> is Type:
+  RX{a: A, x: T}

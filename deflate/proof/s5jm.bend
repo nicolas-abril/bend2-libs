@@ -70,8 +70,8 @@ def kx(+kk: Ws.Sk, +eof: Bool, +N: Nat, +P: Nat) -> Bool:
       We.kin(eof, N, P)
 
 # RT at a snapshot over the window from input byte I, output length L
-def RTS(+z: List<&2, U32>, +k: Nat, +zn: U64.U64, +Q: Nat, +I: Nat, +L: Nat, +s: Ws.Sp) -> Type:
-  S5r.RT<z, k, zn, Q, Nat.add(I, Hb.rP(Ws.srd(s))), Hb.rC(Ws.srd(s)), Hb.rbuf(Ws.srd(s)), L, sdo(s)>
+def RTS(+z: List<&2, U32>, +k: Nat, +zn: U64.U64, +Q: Nat, +I: Nat, +L: Nat, +s: Ws.Sp, -TE: Type) -> Type:
+  S5r.RX<S5r.RT<z, k, zn, Q, Nat.add(I, Hb.rP(Ws.srd(s))), Hb.rC(Ws.srd(s)), Hb.rbuf(Ws.srd(s)), L, sdo(s)>, TE>
 
 # Exported: the facts of a state Ws.wz(d, win(z, I, N), n, 18, os, pos, s,
 # kk) of the drive at input byte inb (eof: the window reaches z's end), in
@@ -218,13 +218,28 @@ def TRR(+z: List<&2, U32>, +k: Nat, +zn: U64.U64, +Q: Nat, +I: Nat, +L: Nat, +sd
   %e : S5r.RT<z, k, zn, Q, Nat.add(I, Hb.rP(_)), Hb.rC(_), Hb.rbuf(_), L, sd>
   t
 
+def TRRx(-TE: Type, +z: List<&2, U32>, +k: Nat, +zn: U64.U64, +Q: Nat, +I: Nat, +L: Nat, +sd: S5r.SD, +X: Hb.RS, +Y: Hb.RS, +e: {X == Y : Hb.RS}, t: S5r.RX<S5r.RT<z, k, zn, Q, Nat.add(I, Hb.rP(X)), Hb.rC(X), Hb.rbuf(X), L, sd>, TE>) -> S5r.RX<S5r.RT<z, k, zn, Q, Nat.add(I, Hb.rP(Y)), Hb.rC(Y), Hb.rbuf(Y), L, sd>, TE>:
+  match t:
+    case S5r.RX{a, x}:
+      S5r.RX{TRR(z, k, zn, Q, I, L, sd, X, Y, e, a), x}
+
 def TRP(+z: List<&2, U32>, +k: Nat, +zn: U64.U64, +Q: Nat, +Pa: Nat, +Pb: Nat, +e: {Pa == Pb : Nat}, +C: Nat, +buf: U32, +L: Nat, +sd: S5r.SD, t: S5r.RT<z, k, zn, Q, Pa, C, buf, L, sd>) -> S5r.RT<z, k, zn, Q, Pb, C, buf, L, sd>:
   %e : S5r.RT<z, k, zn, Q, _, C, buf, L, sd>
   t
 
+def TRPx(-TE: Type, +z: List<&2, U32>, +k: Nat, +zn: U64.U64, +Q: Nat, +Pa: Nat, +Pb: Nat, +e: {Pa == Pb : Nat}, +C: Nat, +buf: U32, +L: Nat, +sd: S5r.SD, t: S5r.RX<S5r.RT<z, k, zn, Q, Pa, C, buf, L, sd>, TE>) -> S5r.RX<S5r.RT<z, k, zn, Q, Pb, C, buf, L, sd>, TE>:
+  match t:
+    case S5r.RX{a, x}:
+      S5r.RX{TRP(z, k, zn, Q, Pa, Pb, e, C, buf, L, sd, a), x}
+
 def TRD(+z: List<&2, U32>, +k: Nat, +zn: U64.U64, +Q: Nat, +Pa: Nat, +C: Nat, +buf: U32, +L: Nat, +sa: S5r.SD, +sb: S5r.SD, +e: {sa == sb : S5r.SD}, t: S5r.RT<z, k, zn, Q, Pa, C, buf, L, sa>) -> S5r.RT<z, k, zn, Q, Pa, C, buf, L, sb>:
   %e : S5r.RT<z, k, zn, Q, Pa, C, buf, L, _>
   t
+
+def TRDx(-TE: Type, +z: List<&2, U32>, +k: Nat, +zn: U64.U64, +Q: Nat, +Pa: Nat, +C: Nat, +buf: U32, +L: Nat, +sa: S5r.SD, +sb: S5r.SD, +e: {sa == sb : S5r.SD}, t: S5r.RX<S5r.RT<z, k, zn, Q, Pa, C, buf, L, sa>, TE>) -> S5r.RX<S5r.RT<z, k, zn, Q, Pa, C, buf, L, sb>, TE>:
+  match t:
+    case S5r.RX{a, x}:
+      S5r.RX{TRD(z, k, zn, Q, Pa, C, buf, L, sa, sb, e, a), x}
 
 # a fill's snapshot keeps the description and the phase's facts
 def SDOS(+s: Ws.Sp, +sw: U32, +Sx: Nat) -> {sdo(Wf.ssh(s, sw, Sx)) == sdo(s) : S5r.SD}:
@@ -263,14 +278,14 @@ def EWGE(eof: Bool, +k: Nat, +N: Nat, +X: Nat, +h: {Nat.is_lt(N, X) == False{} :
 
 # the stream ended (a snapshot past the final block) exactly at zn: s5rm's
 # DONE; any other live phase is refuted
-def DAFL(+p: Nat, +z: List<&2, U32>, +k: Nat, +zn: U64.U64, +hzn: {Nat.is_lt(Pk.lenn(z), U64.to_nat(zn)) == False{} : Bool}, +hzk: {Nat.is_lt(Nat.add(Pk.lenn(z), k), U64.up(64n, 1n)) == True{} : Bool}, +Q: Nat, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +e: Nat, +he: {Nat.is_lt(e, 32n) == True{} : Bool}, +h2e: {Nat.is_lt(2n+e, 32n) == True{} : Bool}, +cin: U32, +lim: U32, +hlim: {Nat.is_lt(Nat.add(U32.to_nat(lim), 15n), Lk.Bd(e)) == True{} : Bool}, +w: Bool, -Kx: W.Wz -> Bool, +mb: U32, +osf: Nat, +I: Nat, +N: Nat, +n: U32, +inb: U64.U64, +eof: Bool, +ss: List<&2, U32>, +base: U64.U64, +acc: List<&2, Wd.Wv>, +os: List<&2, U32>, +pos: U32, +s: Ws.Sp, +L: Nat, j: JW<z, k, d, cin, lim, w, Q, I, N, n, inb, eof, os, pos, s, Ws.KL{}>, +hL: HL(os, L, mb, osf), +hv: {dd(mdrive(p, mafter(Ws.wz(d, Wp.win(z, I, N), n, e, os, pos, s, Ws.KL{}), inb, eof, z, zn, cin, ss, base, acc), z, zn, cin, lim, Kx)) == True{} : Bool}) -> RTS(z, k, zn, Q, I, L, s):
+def DAFL(+p: Nat, +z: List<&2, U32>, +k: Nat, +zn: U64.U64, +hzn: {Nat.is_lt(Pk.lenn(z), U64.to_nat(zn)) == False{} : Bool}, +hzk: {Nat.is_lt(Nat.add(Pk.lenn(z), k), U64.up(64n, 1n)) == True{} : Bool}, +Q: Nat, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +e: Nat, +he: {Nat.is_lt(e, 32n) == True{} : Bool}, +h2e: {Nat.is_lt(2n+e, 32n) == True{} : Bool}, +cin: U32, +lim: U32, +hlim: {Nat.is_lt(Nat.add(U32.to_nat(lim), 15n), Lk.Bd(e)) == True{} : Bool}, +w: Bool, -Kx: W.Wz -> Bool, -TE: Type, +mb: U32, +osf: Nat, +I: Nat, +N: Nat, +n: U32, +inb: U64.U64, +eof: Bool, +ss: List<&2, U32>, +base: U64.U64, +acc: List<&2, Wd.Wv>, +os: List<&2, U32>, +pos: U32, +s: Ws.Sp, +L: Nat, j: JW<z, k, d, cin, lim, w, Q, I, N, n, inb, eof, os, pos, s, Ws.KL{}>, +hL: HL(os, L, mb, osf), +hv: {dd(mdrive(p, mafter(Ws.wz(d, Wp.win(z, I, N), n, e, os, pos, s, Ws.KL{}), inb, eof, z, zn, cin, ss, base, acc), z, zn, cin, lim, Kx)) == True{} : Bool}, hend: @os2: List<&2, U32> -> @pos2: U32 -> @r2: Hb.RS -> @o2: Nat -> @ps2: List<&2, List<&2, Bool>> -> JW<z, k, d, cin, lim, w, Q, I, N, n, inb, eof, os2, pos2, Ws.SE{r2, o2, ps2}, Ws.KL{}> -> {dd(mdrive(p, mafter(Ws.wz(d, Wp.win(z, I, N), n, e, os2, pos2, Ws.SE{r2, o2, ps2}, Ws.KL{}), inb, eof, z, zn, cin, ss, base, acc), z, zn, cin, lim, Kx)) == True{} : Bool} -> TE) -> RTS(z, k, zn, Q, I, L, s, TE):
   match s:
     case Ws.SH{+r, +o, +fs, +ps, +last}:
-      DNO(RTS(z, k, zn, Q, I, L, Ws.SH{r, o, fs, ps, last}), p, acc, U64.zero(), z, zn, cin, lim, Kx, hv)
+      DNO(RTS(z, k, zn, Q, I, L, Ws.SH{r, o, fs, ps, last}, TE), p, acc, U64.zero(), z, zn, cin, lim, Kx, hv)
     case Ws.SU{+r, +l1, +l2, +ts, +fin, +o, +fs, +ps, +dl1, +Lt1, +nU1, +dl2, +Lt2, +nU2}:
-      DNO(RTS(z, k, zn, Q, I, L, Ws.SU{r, l1, l2, ts, fin, o, fs, ps, dl1, Lt1, nU1, dl2, Lt2, nU2}), p, acc, U64.zero(), z, zn, cin, lim, Kx, hv)
+      DNO(RTS(z, k, zn, Q, I, L, Ws.SU{r, l1, l2, ts, fin, o, fs, ps, dl1, Lt1, nU1, dl2, Lt2, nU2}, TE), p, acc, U64.zero(), z, zn, cin, lim, Kx, hv)
     case Ws.SS{+p0, +P0, +bs, +fin, +o, +fs, +ps, +left}:
-      DNO(RTS(z, k, zn, Q, I, L, Ws.SS{p0, P0, bs, fin, o, fs, ps, left}), p, acc, U64.zero(), z, zn, cin, lim, Kx, hv)
+      DNO(RTS(z, k, zn, Q, I, L, Ws.SS{p0, P0, bs, fin, o, fs, ps, left}, TE), p, acc, U64.zero(), z, zn, cin, lim, Kx, hv)
     case Ws.SE{+r, +o, +ps}:
       match j:
         case JW{+hn, +hi, +hzI, +hE, +hNB, +mf, +hr, +hat, +hO, +hC8, +hPw, +hx, +hk}:
@@ -279,23 +294,23 @@ def DAFL(+p: Nat, +z: List<&2, U32>, +k: Nat, +zn: U64.U64, +hzn: {Nat.is_lt(Pk.
           +hz = PZK(eof, z, k, I, N, P, hzI, hE, hPw)
           +hwr = Nt.lelt(Nat.add(I, P), Nat.add(Pk.lenn(z), k), U64.up(64n, 1n), hz, hzk)
           +hPE = Equal.trans(Bool, Nat.is_lt(Nat.add(Pk.lenn(Lk.rev_onto(z, [])), k), Nat.add(I, P)), Nat.is_lt(Nat.add(Pk.lenn(z), k), Nat.add(I, P)), False{}, Equal.cong(Nat, Bool, x => Nat.is_lt(Nat.add(x, k), Nat.add(I, P)), Pk.lenn(Lk.rev_onto(z, [])), Pk.lenn(z), Lk.ro.len0(z)), Nt.le.nlt(Nat.add(I, P), Nat.add(Pk.lenn(z), k), hz))
-          S5r.DONE(z, k, zn, Q, L, inb, I, hi, r, hr, hwr, hdone, hPE, hC8)
+          S5r.RX{S5r.DONE(z, k, zn, Q, L, inb, I, hi, r, hr, hwr, hdone, hPE, hC8), hend(os, pos, r, o, ps, JW{hn, hi, hzI, hE, hNB, mf, hr, hat, hO, hC8, hPw, hx, hk}, hv)}
 
 # the input short: at the input's end refuted, before it the caller's post
-def DAFI(eof: Bool, +p: Nat, +z: List<&2, U32>, +k: Nat, +zn: U64.U64, +hzn: {Nat.is_lt(Pk.lenn(z), U64.to_nat(zn)) == False{} : Bool}, +hzk: {Nat.is_lt(Nat.add(Pk.lenn(z), k), U64.up(64n, 1n)) == True{} : Bool}, +Q: Nat, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +e: Nat, +he: {Nat.is_lt(e, 32n) == True{} : Bool}, +h2e: {Nat.is_lt(2n+e, 32n) == True{} : Bool}, +cin: U32, +lim: U32, +hlim: {Nat.is_lt(Nat.add(U32.to_nat(lim), 15n), Lk.Bd(e)) == True{} : Bool}, +w: Bool, -Kx: W.Wz -> Bool, +mb: U32, +osf: Nat, +I: Nat, +N: Nat, +n: U32, +inb: U64.U64, +ss: List<&2, U32>, +base: U64.U64, +acc: List<&2, Wd.Wv>, +os: List<&2, U32>, +pos: U32, +s: Ws.Sp, +L: Nat, j: JW<z, k, d, cin, lim, w, Q, I, N, n, inb, eof, os, pos, s, Ws.KI{}>, +hL: HL(os, L, mb, osf), +hv: {dd(mdrive(p, mafter(Ws.wz(d, Wp.win(z, I, N), n, e, os, pos, s, Ws.KI{}), inb, eof, z, zn, cin, ss, base, acc), z, zn, cin, lim, Kx)) == True{} : Bool}, rec: @os2: List<&2, U32> -> @pos2: U32 -> @s2: Ws.Sp -> @kk2: Ws.Sk -> @L2: Nat -> JW<z, k, d, cin, lim, w, Q, I, N, n, inb, eof, os2, pos2, s2, kk2> -> HL(os2, L2, mb, osf) -> {kst(kk2) == True{} : Bool} -> {dd(mdrive(p, mafter(Ws.wz(d, Wp.win(z, I, N), n, e, os2, pos2, s2, kk2), inb, eof, z, zn, cin, ss, base, acc), z, zn, cin, lim, Kx)) == True{} : Bool} -> RTS(z, k, zn, Q, I, L2, s2)) -> RTS(z, k, zn, Q, I, L, s):
+def DAFI(eof: Bool, +p: Nat, +z: List<&2, U32>, +k: Nat, +zn: U64.U64, +hzn: {Nat.is_lt(Pk.lenn(z), U64.to_nat(zn)) == False{} : Bool}, +hzk: {Nat.is_lt(Nat.add(Pk.lenn(z), k), U64.up(64n, 1n)) == True{} : Bool}, +Q: Nat, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +e: Nat, +he: {Nat.is_lt(e, 32n) == True{} : Bool}, +h2e: {Nat.is_lt(2n+e, 32n) == True{} : Bool}, +cin: U32, +lim: U32, +hlim: {Nat.is_lt(Nat.add(U32.to_nat(lim), 15n), Lk.Bd(e)) == True{} : Bool}, +w: Bool, -Kx: W.Wz -> Bool, -TE: Type, +mb: U32, +osf: Nat, +I: Nat, +N: Nat, +n: U32, +inb: U64.U64, +ss: List<&2, U32>, +base: U64.U64, +acc: List<&2, Wd.Wv>, +os: List<&2, U32>, +pos: U32, +s: Ws.Sp, +L: Nat, j: JW<z, k, d, cin, lim, w, Q, I, N, n, inb, eof, os, pos, s, Ws.KI{}>, +hL: HL(os, L, mb, osf), +hv: {dd(mdrive(p, mafter(Ws.wz(d, Wp.win(z, I, N), n, e, os, pos, s, Ws.KI{}), inb, eof, z, zn, cin, ss, base, acc), z, zn, cin, lim, Kx)) == True{} : Bool}, rec: @os2: List<&2, U32> -> @pos2: U32 -> @s2: Ws.Sp -> @kk2: Ws.Sk -> @L2: Nat -> JW<z, k, d, cin, lim, w, Q, I, N, n, inb, eof, os2, pos2, s2, kk2> -> HL(os2, L2, mb, osf) -> {kst(kk2) == True{} : Bool} -> {dd(mdrive(p, mafter(Ws.wz(d, Wp.win(z, I, N), n, e, os2, pos2, s2, kk2), inb, eof, z, zn, cin, ss, base, acc), z, zn, cin, lim, Kx)) == True{} : Bool} -> RTS(z, k, zn, Q, I, L2, s2, TE)) -> RTS(z, k, zn, Q, I, L, s, TE):
   match eof:
     case True{}:
-      DNO(RTS(z, k, zn, Q, I, L, s), p, acc, U64.zero(), z, zn, cin, lim, Kx, hv)
+      DNO(RTS(z, k, zn, Q, I, L, s, TE), p, acc, U64.zero(), z, zn, cin, lim, Kx, hv)
     case False{}:
       rec(os, pos, s, Ws.KI{}, L, j, hL, {==}, hv)
 
 # Exported: after a run, from any state with JW: RT there (rec: the
 # caller's post at a stop)
-def DAF(+p: Nat, +z: List<&2, U32>, +k: Nat, +zn: U64.U64, +hzn: {Nat.is_lt(Pk.lenn(z), U64.to_nat(zn)) == False{} : Bool}, +hzk: {Nat.is_lt(Nat.add(Pk.lenn(z), k), U64.up(64n, 1n)) == True{} : Bool}, +Q: Nat, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +e: Nat, +he: {Nat.is_lt(e, 32n) == True{} : Bool}, +h2e: {Nat.is_lt(2n+e, 32n) == True{} : Bool}, +cin: U32, +lim: U32, +hlim: {Nat.is_lt(Nat.add(U32.to_nat(lim), 15n), Lk.Bd(e)) == True{} : Bool}, +w: Bool, -Kx: W.Wz -> Bool, +mb: U32, +osf: Nat, +I: Nat, +N: Nat, +n: U32, +inb: U64.U64, +eof: Bool, +ss: List<&2, U32>, +base: U64.U64, +acc: List<&2, Wd.Wv>, +os: List<&2, U32>, +pos: U32, +s: Ws.Sp, +kk: Ws.Sk, +L: Nat, j: JW<z, k, d, cin, lim, w, Q, I, N, n, inb, eof, os, pos, s, kk>, +hL: HL(os, L, mb, osf), +hv: {dd(mdrive(p, mafter(Ws.wz(d, Wp.win(z, I, N), n, e, os, pos, s, kk), inb, eof, z, zn, cin, ss, base, acc), z, zn, cin, lim, Kx)) == True{} : Bool}, rec: @os2: List<&2, U32> -> @pos2: U32 -> @s2: Ws.Sp -> @kk2: Ws.Sk -> @L2: Nat -> JW<z, k, d, cin, lim, w, Q, I, N, n, inb, eof, os2, pos2, s2, kk2> -> HL(os2, L2, mb, osf) -> {kst(kk2) == True{} : Bool} -> {dd(mdrive(p, mafter(Ws.wz(d, Wp.win(z, I, N), n, e, os2, pos2, s2, kk2), inb, eof, z, zn, cin, ss, base, acc), z, zn, cin, lim, Kx)) == True{} : Bool} -> RTS(z, k, zn, Q, I, L2, s2)) -> RTS(z, k, zn, Q, I, L, s):
+def DAF(+p: Nat, +z: List<&2, U32>, +k: Nat, +zn: U64.U64, +hzn: {Nat.is_lt(Pk.lenn(z), U64.to_nat(zn)) == False{} : Bool}, +hzk: {Nat.is_lt(Nat.add(Pk.lenn(z), k), U64.up(64n, 1n)) == True{} : Bool}, +Q: Nat, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +e: Nat, +he: {Nat.is_lt(e, 32n) == True{} : Bool}, +h2e: {Nat.is_lt(2n+e, 32n) == True{} : Bool}, +cin: U32, +lim: U32, +hlim: {Nat.is_lt(Nat.add(U32.to_nat(lim), 15n), Lk.Bd(e)) == True{} : Bool}, +w: Bool, -Kx: W.Wz -> Bool, -TE: Type, +mb: U32, +osf: Nat, +I: Nat, +N: Nat, +n: U32, +inb: U64.U64, +eof: Bool, +ss: List<&2, U32>, +base: U64.U64, +acc: List<&2, Wd.Wv>, +os: List<&2, U32>, +pos: U32, +s: Ws.Sp, +kk: Ws.Sk, +L: Nat, j: JW<z, k, d, cin, lim, w, Q, I, N, n, inb, eof, os, pos, s, kk>, +hL: HL(os, L, mb, osf), +hv: {dd(mdrive(p, mafter(Ws.wz(d, Wp.win(z, I, N), n, e, os, pos, s, kk), inb, eof, z, zn, cin, ss, base, acc), z, zn, cin, lim, Kx)) == True{} : Bool}, rec: @os2: List<&2, U32> -> @pos2: U32 -> @s2: Ws.Sp -> @kk2: Ws.Sk -> @L2: Nat -> JW<z, k, d, cin, lim, w, Q, I, N, n, inb, eof, os2, pos2, s2, kk2> -> HL(os2, L2, mb, osf) -> {kst(kk2) == True{} : Bool} -> {dd(mdrive(p, mafter(Ws.wz(d, Wp.win(z, I, N), n, e, os2, pos2, s2, kk2), inb, eof, z, zn, cin, ss, base, acc), z, zn, cin, lim, Kx)) == True{} : Bool} -> RTS(z, k, zn, Q, I, L2, s2, TE), hend: @os2: List<&2, U32> -> @pos2: U32 -> @r2: Hb.RS -> @o2: Nat -> @ps2: List<&2, List<&2, Bool>> -> JW<z, k, d, cin, lim, w, Q, I, N, n, inb, eof, os2, pos2, Ws.SE{r2, o2, ps2}, Ws.KL{}> -> {dd(mdrive(p, mafter(Ws.wz(d, Wp.win(z, I, N), n, e, os2, pos2, Ws.SE{r2, o2, ps2}, Ws.KL{}), inb, eof, z, zn, cin, ss, base, acc), z, zn, cin, lim, Kx)) == True{} : Bool} -> TE) -> RTS(z, k, zn, Q, I, L, s, TE):
   match kk:
     case Ws.KL{}:
-      DAFL(p, z, k, zn, hzn, hzk, Q, d, hd, h2, e, he, h2e, cin, lim, hlim, w, Kx, mb, osf, I, N, n, inb, eof, ss, base, acc, os, pos, s, L, j, hL, hv)
+      DAFL(p, z, k, zn, hzn, hzk, Q, d, hd, h2, e, he, h2e, cin, lim, hlim, w, Kx, TE, mb, osf, I, N, n, inb, eof, ss, base, acc, os, pos, s, L, j, hL, hv, hend)
     case Ws.KF{}:
       rec(os, pos, s, Ws.KF{}, L, j, hL, {==}, hv)
     case Ws.KI{}:
-      DAFI(eof, p, z, k, zn, hzn, hzk, Q, d, hd, h2, e, he, h2e, cin, lim, hlim, w, Kx, mb, osf, I, N, n, inb, ss, base, acc, os, pos, s, L, j, hL, hv, rec)
+      DAFI(eof, p, z, k, zn, hzn, hzk, Q, d, hd, h2, e, he, h2e, cin, lim, hlim, w, Kx, TE, mb, osf, I, N, n, inb, ss, base, acc, os, pos, s, L, j, hL, hv, rec)

@@ -303,6 +303,11 @@ def BL(+z: List<&2, U32>, +k: Nat, +zn: U64.U64, +Q: Nat, +Pa: Nat, +C: Nat, +bu
 # Headers
 # -------
 
+def BLx(-TE: Type, +z: List<&2, U32>, +k: Nat, +zn: U64.U64, +Q: Nat, +Pa: Nat, +C: Nat, +buf: U32, +L: Nat, t: S5r.RX<S5r.RT<z, k, zn, Q, Pa, C, buf, L, S5r.DE{}>, TE>) -> S5r.RX<S5r.RT<z, k, zn, Q, Pa, C, buf, L, S5r.DH{True{}}>, TE>:
+  match t:
+    case S5r.RX{a, x}:
+      S5r.RX{BL(z, k, zn, Q, Pa, C, buf, L, a), x}
+
 # reassociating a header's bits
 def AS2(+a1: List<&2, Bool>, +a2: List<&2, Bool>, +Y: List<&2, Bool>) -> {S.app(a1, S.app(a2, Y)) == S.app(S.app(a1, a2), Y) : List<&2, Bool>}:
   Equal.sym(List<&2, Bool>, S.app(S.app(a1, a2), Y), S.app(a1, S.app(a2, Y)), RB.app.assoc(a1, a2, Y))
@@ -422,6 +427,11 @@ def BF(+z: List<&2, U32>, +k: Nat, +zn: U64.U64, +Q: Nat, +Pa: Nat, +C: Nat, +bu
         case S5r.PE{+o, +ps, +he, +hm}:
           NSD(S5r.RT<z, k, zn, Q, Pa, C, buf, L, S5r.DH{False{}}>, S5r.DU{dl1, Lt1, St.fixlit(), nU1, dl2, Lt2, St.fixdst(), nU2, fin}, S5r.DE{}, he, {==})
 
+def BFx(-TE: Type, +z: List<&2, U32>, +k: Nat, +zn: U64.U64, +Q: Nat, +Pa: Nat, +C: Nat, +buf: U32, +Pa2: Nat, +C2: Nat, +buf2: U32, +L: Nat, +dl1: Nat, +Lt1: Arr.D.BT, +nU1: U32, +dl2: Nat, +Lt2: Arr.D.BT, +nU2: U32, +fin: Bool, +hv0: {S5r.zv(z, k, Pa, C, buf) == S.app([fin, True{}, False{}], S5r.zv(z, k, Pa2, C2, buf2)) : List<&2, Bool>}, +hC: {Nat.is_lt(C, 1n+Ta.d8(Pa)) == True{} : Bool}, +hPE0: {Nat.is_lt(Nat.add(Pk.lenn(Lk.rev_onto(z, [])), k), Pa) == False{} : Bool}, t: S5r.RX<S5r.RT<z, k, zn, Q, Pa2, C2, buf2, L, S5r.DU{dl1, Lt1, St.fixlit(), nU1, dl2, Lt2, St.fixdst(), nU2, fin}>, TE>) -> S5r.RX<S5r.RT<z, k, zn, Q, Pa, C, buf, L, S5r.DH{False{}}>, TE>:
+  match t:
+    case S5r.RX{a, x}:
+      S5r.RX{BF(z, k, zn, Q, Pa, C, buf, Pa2, C2, buf2, L, dl1, Lt1, nU1, dl2, Lt2, nU2, fin, hv0, hC, hPE0, a), x}
+
 # Exported: a dynamic block's header (tables lit / dst): RT in the block
 # after it gives RT at the header
 def BD(+z: List<&2, U32>, +k: Nat, +zn: U64.U64, +Q: Nat, +Pa: Nat, +C: Nat, +buf: U32, +Pa2: Nat, +C2: Nat, +buf2: U32, +L: Nat, +dl1: Nat, +Lt1: Arr.D.BT, +nU1: U32, +dl2: Nat, +Lt2: Arr.D.BT, +nU2: U32, +fin: Bool, +nl: Nat, +nd: Nat, +nc: Nat, +cl: List<&2, Nat>, +rle: List<&2, St.Rt>, +lit: List<&2, Nat>, +dst: List<&2, Nat>,
@@ -454,6 +464,11 @@ def BD(+z: List<&2, U32>, +k: Nat, +zn: U64.U64, +Q: Nat, +Pa: Nat, +C: Nat, +bu
 
 # Stored blocks
 # -------------
+
+def BDx(-TE: Type, +z: List<&2, U32>, +k: Nat, +zn: U64.U64, +Q: Nat, +Pa: Nat, +C: Nat, +buf: U32, +Pa2: Nat, +C2: Nat, +buf2: U32, +L: Nat, +dl1: Nat, +Lt1: Arr.D.BT, +nU1: U32, +dl2: Nat, +Lt2: Arr.D.BT, +nU2: U32, +fin: Bool, +nl: Nat, +nd: Nat, +nc: Nat, +cl: List<&2, Nat>, +rle: List<&2, St.Rt>, +lit: List<&2, Nat>, +dst: List<&2, Nat>, +hv0: {S5r.zv(z, k, Pa, C, buf) == S.app([fin, False{}, True{}], S.app(S.bitsn(5n, U32.from_nat(Nat.sub(nl, 257n))), S.app(S.bitsn(5n, U32.from_nat(Nat.sub(nd, 1n))), S.app(S.bitsn(4n, U32.from_nat(Nat.sub(nc, 4n))), S.app(St.enccl(nc, 0n, cl), S.app(St.encr(cl, rle), S5r.zv(z, k, Pa2, C2, buf2))))))) : List<&2, Bool>}, +hwd: {Hd.dbw(nl, nd, nc, cl, rle, lit, dst, Q) == True{} : Bool}, +h287: {Nat.is_lt(nl, 287n) == True{} : Bool}, +hr16: {St.r16(rle) == True{} : Bool}, +hC: {Nat.is_lt(C, 1n+Ta.d8(Pa)) == True{} : Bool}, +hPE0: {Nat.is_lt(Nat.add(Pk.lenn(Lk.rev_onto(z, [])), k), Pa) == False{} : Bool}, t: S5r.RX<S5r.RT<z, k, zn, Q, Pa2, C2, buf2, L, S5r.DU{dl1, Lt1, lit, nU1, dl2, Lt2, dst, nU2, fin}>, TE>) -> S5r.RX<S5r.RT<z, k, zn, Q, Pa, C, buf, L, S5r.DH{False{}}>, TE>:
+  match t:
+    case S5r.RX{a, x}:
+      S5r.RX{BD(z, k, zn, Q, Pa, C, buf, Pa2, C2, buf2, L, dl1, Lt1, nU1, dl2, Lt2, nU2, fin, nl, nd, nc, cl, rle, lit, dst, hv0, hwd, h287, hr16, hC, hPE0, a), x}
 
 def sds(+sd: S5r.SD) -> U32:
   match sd:
@@ -643,6 +658,11 @@ def BSH(+z: List<&2, U32>, +k: Nat, +zn: U64.U64, +Q: Nat, +Pa: Nat, +C: Nat, +b
         case S5r.PE{+o, +ps, +he, +hm}:
           NSD(S5r.RT<z, k, zn, Q, Pa, C, buf, L, S5r.DH{False{}}>, S5r.DS{slen, fin}, S5r.DE{}, he, {==})
 
+def BSHx(-TE: Type, +z: List<&2, U32>, +k: Nat, +zn: U64.U64, +Q: Nat, +Pa: Nat, +C: Nat, +buf: U32, +Pa2: Nat, +L: Nat, +fin: Bool, +slen: U32, +nl: U32, +Pb: List<&2, Bool>, +hval: {S.val(S.bitsn(16n, slen)) == U32.to_nat(slen) : Nat}, +hN: {nl == U32.xor(slen, 65535) : U32}, +hPb: {Nat.is_lt(S.blen(Pb), 8n) == True{} : Bool}, +hv0: {S5r.zv(z, k, Pa, C, buf) == S.app([fin, False{}, False{}], S.app(Pb, S.app(S.bitsn(16n, slen), S.app(S.bitsn(16n, nl), S5r.zv(z, k, Pa2, 0n, 0))))) : List<&2, Bool>}, +hC: {Nat.is_lt(C, 1n+Ta.d8(Pa)) == True{} : Bool}, +hPE0: {Nat.is_lt(Nat.add(Pk.lenn(Lk.rev_onto(z, [])), k), Pa) == False{} : Bool}, +hP2: {Nat.is_lt(Nat.add(Pk.lenn(Lk.rev_onto(z, [])), k), Pa2) == False{} : Bool}, t: S5r.RX<S5r.RT<z, k, zn, Q, Pa2, 0n, 0, L, S5r.DS{slen, fin}>, TE>) -> S5r.RX<S5r.RT<z, k, zn, Q, Pa, C, buf, L, S5r.DH{False{}}>, TE>:
+  match t:
+    case S5r.RX{a, x}:
+      S5r.RX{BSH(z, k, zn, Q, Pa, C, buf, Pa2, L, fin, slen, nl, Pb, hval, hN, hPb, hv0, hC, hPE0, hP2, a), x}
+
 # Exported: a stored block's header, LEN 0: RT at the header after it
 # gives RT at this one
 def BSZ(+z: List<&2, U32>, +k: Nat, +zn: U64.U64, +Q: Nat, +Pa: Nat, +C: Nat, +buf: U32, +Pa2: Nat, +L: Nat, +fin: Bool, +slen: U32, +nl: U32, +Pb: List<&2, Bool>, +hs0: {slen == 0 : U32},
@@ -673,6 +693,11 @@ def BSZ(+z: List<&2, U32>, +k: Nat, +zn: U64.U64, +Q: Nat, +Pa: Nat, +C: Nat, +b
           NSD(S5r.RT<z, k, zn, Q, Pa, C, buf, L, S5r.DH{False{}}>, S5r.DH{fin}, S5r.DS{left, finb}, he, {==})
         case S5r.PE{+o, +ps, +he, +hm}:
           NSD(S5r.RT<z, k, zn, Q, Pa, C, buf, L, S5r.DH{False{}}>, S5r.DH{fin}, S5r.DE{}, he, {==})
+
+def BSZx(-TE: Type, +z: List<&2, U32>, +k: Nat, +zn: U64.U64, +Q: Nat, +Pa: Nat, +C: Nat, +buf: U32, +Pa2: Nat, +L: Nat, +fin: Bool, +slen: U32, +nl: U32, +Pb: List<&2, Bool>, +hs0: {slen == 0 : U32}, +hval: {S.val(S.bitsn(16n, slen)) == U32.to_nat(slen) : Nat}, +hN: {nl == U32.xor(slen, 65535) : U32}, +hPb: {Nat.is_lt(S.blen(Pb), 8n) == True{} : Bool}, +hv0: {S5r.zv(z, k, Pa, C, buf) == S.app([fin, False{}, False{}], S.app(Pb, S.app(S.bitsn(16n, slen), S.app(S.bitsn(16n, nl), S5r.zv(z, k, Pa2, 0n, 0))))) : List<&2, Bool>}, +hC: {Nat.is_lt(C, 1n+Ta.d8(Pa)) == True{} : Bool}, +hPE0: {Nat.is_lt(Nat.add(Pk.lenn(Lk.rev_onto(z, [])), k), Pa) == False{} : Bool}, +hP2: {Nat.is_lt(Nat.add(Pk.lenn(Lk.rev_onto(z, [])), k), Pa2) == False{} : Bool}, t: S5r.RX<S5r.RT<z, k, zn, Q, Pa2, 0n, 0, L, S5r.DH{fin}>, TE>) -> S5r.RX<S5r.RT<z, k, zn, Q, Pa, C, buf, L, S5r.DH{False{}}>, TE>:
+  match t:
+    case S5r.RX{a, x}:
+      S5r.RX{BSZ(z, k, zn, Q, Pa, C, buf, Pa2, L, fin, slen, nl, Pb, hs0, hval, hN, hPb, hv0, hC, hPE0, hP2, a), x}
 
 # a stored block's bytes cp (as many as the slice copied) in front of the
 # view from Pa2: RT after them gives RT before them
@@ -742,6 +767,11 @@ def BC(+z: List<&2, U32>, +k: Nat, +zn: U64.U64, +Q: Nat, +Pa: Nat, +Pa2: Nat, +
         case S5r.PE{+o, +ps, +he, +hm}:
           NSD(S5r.RT<z, k, zn, Q, Pa, 0n, 0, L, S5r.DS{left, fin}>, S5r.DS{left2, fin}, S5r.DE{}, he, {==})
 
+def BCx(-TE: Type, +z: List<&2, U32>, +k: Nat, +zn: U64.U64, +Q: Nat, +Pa: Nat, +Pa2: Nat, +L: Nat, +fin: Bool, +left: U32, +left2: U32, +cp: List<&2, U32>, +hv0: {S5r.zv(z, k, Pa, 0n, 0) == S.app(S.bbits(cp), S5r.zv(z, k, Pa2, 0n, 0)) : List<&2, Bool>}, +hbk: {Dc.bok(cp) == True{} : Bool}, +hlc: {U32.to_nat(left) == Nat.add(St.lenb(cp), U32.to_nat(left2)) : Nat}, +hz0: {U32.is_eq(left, 0) == False{} : Bool}, t: S5r.RX<S5r.RT<z, k, zn, Q, Pa2, 0n, 0, Pk.lenn(St.onto(cp, S5r.Hc(L))), S5r.DS{left2, fin}>, TE>) -> S5r.RX<S5r.RT<z, k, zn, Q, Pa, 0n, 0, L, S5r.DS{left, fin}>, TE>:
+  match t:
+    case S5r.RX{a, x}:
+      S5r.RX{BC(z, k, zn, Q, Pa, Pa2, L, fin, left, left2, cp, hv0, hbk, hlc, hz0, a), x}
+
 # Exported: a stored block's last bytes cp (left = |cp|): RT at the header
 # after gives RT before them
 def BCZ(+z: List<&2, U32>, +k: Nat, +zn: U64.U64, +Q: Nat, +Pa: Nat, +Pa2: Nat, +L: Nat, +fin: Bool, +left: U32, +cp: List<&2, U32>,
@@ -771,3 +801,8 @@ def BCZ(+z: List<&2, U32>, +k: Nat, +zn: U64.U64, +Q: Nat, +Pa: Nat, +Pa2: Nat, 
           NSD(S5r.RT<z, k, zn, Q, Pa, 0n, 0, L, S5r.DS{left, fin}>, S5r.DH{fin}, S5r.DS{leftb, finb}, he, {==})
         case S5r.PE{+o, +ps, +he, +hm}:
           NSD(S5r.RT<z, k, zn, Q, Pa, 0n, 0, L, S5r.DS{left, fin}>, S5r.DH{fin}, S5r.DE{}, he, {==})
+def BCZx(-TE: Type, +z: List<&2, U32>, +k: Nat, +zn: U64.U64, +Q: Nat, +Pa: Nat, +Pa2: Nat, +L: Nat, +fin: Bool, +left: U32, +cp: List<&2, U32>, +hv0: {S5r.zv(z, k, Pa, 0n, 0) == S.app(S.bbits(cp), S5r.zv(z, k, Pa2, 0n, 0)) : List<&2, Bool>}, +hbk: {Dc.bok(cp) == True{} : Bool}, +hlc: {U32.to_nat(left) == St.lenb(cp) : Nat}, +hz0: {U32.is_eq(left, 0) == False{} : Bool}, t: S5r.RX<S5r.RT<z, k, zn, Q, Pa2, 0n, 0, Pk.lenn(St.onto(cp, S5r.Hc(L))), S5r.DH{fin}>, TE>) -> S5r.RX<S5r.RT<z, k, zn, Q, Pa, 0n, 0, L, S5r.DS{left, fin}>, TE>:
+  match t:
+    case S5r.RX{a, x}:
+      S5r.RX{BCZ(z, k, zn, Q, Pa, Pa2, L, fin, left, cp, hv0, hbk, hlc, hz0, a), x}
+
