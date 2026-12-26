@@ -22,3 +22,8 @@ import ../deflate/proof/ffn.bend as Ffn
 # xgs 23)
 import ../deflate/proof/lwa.bend as Lwa
 import ../deflate/proof/lwr.bend as Lwr
+# step 6 (xgs 24): the drive's lengths-only invariant and measure (gl1's ST,
+# LS, NX, mu), and one drive step from a full output window or a short
+# input lowering the measure by Q = 2^15 (gl2's NXF, NXB, NXM)
+import ./proof/gl1.bend as Gl1
+import ./proof/gl2.bend as Gl2

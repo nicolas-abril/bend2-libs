@@ -2254,6 +2254,30 @@ AMem -> stop; Phi needs far ranks below the near ones there, and the one
 open case is a member's data starting in (N, N + 8] (budget 64; zeros past
 N unless the reader wraps past Bd(d)).
 
+source_ends (xgs 24): step 6, first half (gzip-frame/proof/gl1.bend, gl2.bend
+from gen_gl2.py; imported only by gzip-frame/PROOF-ENDS.bend):
+- gl1: dr_end (xsd 1's SDEFS), the measure mu = FQ(Q, |z| - (I + N)) + 766
+  (8 (|z| + 1100) - X) + pos (FQ(Q, k) = Q k, Q = 2^15, X = 8 (I + P) - C),
+  the drive goes on while mu < FQ(Q, fuel). ST: where go stops (done, bad,
+  SFull: AMem with lwr's facts and room / 258 = 0, SInB / SInM: short of
+  input before eof within 1024 bytes of N; SInM also C < 8 (1 + P)). LS:
+  what more() takes (a byte reader in the window going on or fed, AMem
+  resumable from PFull / PIn with rinv, P <= N + GV, PQ). NX: one drive step
+  leaves the next window (gx9's WI), M1 + Q <= M and LS for the next more().
+  DRP: s = drop_for(pos, want) & ~3 >= Q (wacc's DB, all_ge). DDQ / DBQ: done
+  and bad stops end the drive (dr_end).
+- gl2: NXF (full window: bytes shown, the next request, slide; pos - s),
+  NXB / NXM (short input: gsf's FEED.n, K >= 1 by G.K1, gx9's WIF / WIG
+  here for any reader; the measure falls by Q K: MUF).
+Left: MORE (task 3): from LS, more(r, lim) = go(n + 8, ..) stops in ST with
+mu not raised (go never yields: Phi = (N - p) + rank + 4 near, far ranks at
+eof: AMem live 3, ATrl 2, AHdr 1, a doomed AMem (q > N + 8 at eof, budget 0:
+PIn, rin) 0; lwr's RUNQ with L0 = 8 E - X0 makes c = X - X0 so KK <= 766 c
+gives pos - pos0 <= 766 (X - X0)); then the drive induction (DQ: ST + mu <
+FQ(Q, f); a + function hypothesis is not allowed (+ needs Data), so the
+induction calls MORE directly) and source_ends with the start (gds's EA,
+mu0 < FQ(Q, 4 |z| + 2^20)).
+
 ## Bounds (L8): why every fuel suffices
 
 - Blocks: a lazy level only checks a split once a block covers 10000 bytes
