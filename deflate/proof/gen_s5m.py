@@ -100,6 +100,7 @@ def POST(p):
 GPW = "+hlim: {Nat.is_lt(Nat.add(U32.to_nat(lim), 15n), Lk.Bd(e)) == True{} : Bool}, +w: Bool"
 HZN0 = "+hzn: {U64.to_nat(zn) == Pk.lenn(z) : Nat}"
 HZNM = "+hzn: {Nat.is_lt(Pk.lenn(z), U64.to_nat(zn)) == False{} : Bool}"
+HZR = "{Nat.is_lt(Pk.lenn(z), U64.to_nat(zn)) == False{} : Bool}"
 
 def mem_tx(t, J="J."):
   t = t.replace(G.DCT("p"), POST("p")).replace(G.qj(G.DCT("p")), G.qj(POST("p")).replace("{kst(", "{J.kst("))
@@ -197,8 +198,17 @@ def kfull(Kx: W.Wz -> Bool, br: D.Br, out: Array<U32>, +pos: U32, q: W.Ph, last:
 # E) whose view is at most K bits, K below 8 (E - |rs| - 4) (so the reader
 # is more than 4 bytes past the window, fwalk's FARP), in a full output
 # window (fhd's SFu): Kx refuses it; before the input's end, nothing
-def FAR(+d: Nat, +rs: List<&2, U32>, +n: U32, +E: Nat, +Q: Nat, +eof: Bool, -Kx: W.Wz -> Bool) -> Type:
+def FARU(+d: Nat, +rs: List<&2, U32>, +n: U32, +E: Nat, +Q: Nat, +eof: Bool, -Kx: W.Wz -> Bool) -> Type:
   @K: Nat -> @hK: {Nat.is_lt(K, Nat.mul(Nat.sub(E, Nat.add(Pk.lenn(rs), 4n)), 8n)) == True{} : Bool} -> @r: Hb.RS -> @out: Array<U32> -> @pos: U32 -> @last: Bool -> @hi: {Hb.rinv(r) == True{} : Bool} -> @hle: {Nat.is_lt(S.blen(Hb.rview(rs, E, r)), 1n+K) == True{} : Bool} -> @h33: {Nat.is_lt(S.blen(Hb.rview(rs, E, r)), 33n) == False{} : Bool} -> @-p: W.Ph -> @k: Fh.PK<Q, p> -> {Bool.and(eof, Kx(W.Wz{Hb.BR(d, rs, n, r), out, pos, W.PFull{p}, last})) == False{} : Bool}
+
+# the same for the stream's end on such a reader (fhd's SEd, last; xgs 16):
+# the member's end is past the window, which the caller refuses (zn is not
+# known to be inside z before the end: the caller shows it there, hend)
+def FARE(+d: Nat, +rs: List<&2, U32>, +n: U32, +E: Nat, +eof: Bool, -Kx: W.Wz -> Bool) -> Type:
+  @K: Nat -> @hK: {Nat.is_lt(K, Nat.mul(Nat.sub(E, Nat.add(Pk.lenn(rs), 4n)), 8n)) == True{} : Bool} -> @r: Hb.RS -> @out: Array<U32> -> @pos: U32 -> @hi: {Hb.rinv(r) == True{} : Bool} -> @hle: {Nat.is_lt(S.blen(Hb.rview(rs, E, r)), 1n+K) == True{} : Bool} -> @h33: {Nat.is_lt(S.blen(Hb.rview(rs, E, r)), 33n) == False{} : Bool} -> {Bool.and(eof, Kx(W.Wz{Hb.BR(d, rs, n, r), out, pos, W.PEnd{}, True{}})) == False{} : Bool}
+
+def FAR(+d: Nat, +rs: List<&2, U32>, +n: U32, +E: Nat, +Q: Nat, +eof: Bool, -Kx: W.Wz -> Bool) -> Type:
+  S5r.RX<FARU(d, rs, n, E, Q, eof, Kx), FARE(d, rs, n, E, eof, Kx)>
 
 def kph(Kx: W.Wz -> Bool, ph: W.Ph, last: Bool, br: D.Br, out: Array<U32>, +pos: U32, +inb: U64.U64, +eof: Bool, +ze: U64.U64) -> Bool:
   match ph:
@@ -461,44 +471,30 @@ def NEQG(a: Nat, b: Nat, +h: {Nat.is_lt(a, b) == True{} : Bool}) -> {Nat.is_eq(b
 def KVT(-Kx: W.Wz -> Bool, -a: W.Wz, -b: W.Wz, +e: {a == b : W.Wz}, +inb: U64.U64, +zn: U64.U64, +h: {J.kv(Kx, b, inb, True{}, zn) == False{} : Bool}) -> {J.kv(Kx, a, inb, True{}, zn) == False{} : Bool}:
   Equal.trans(Bool, J.kv(Kx, a, inb, True{}, zn), J.kv(Kx, b, inb, True{}, zn), False{}, Equal.cong(W.Wz, Bool, x => J.kv(Kx, x, inb, True{}, zn), a, b, e), h)
 
+# x and False is False
+def FKAF(c: Bool) -> {Bool.and(c, False{}) == False{} : Bool}:
+  match c:
+    case True{}:
+      {==}
+    case False{}:
+      {==}
+
+# the stream's end on a far reader: the caller refuses it (J.FARE)
 def FKE(last: Bool, +d: Nat, +rs: List<&2, U32>, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(rs) : Nat}, +E: Nat, +K: Nat, +hK: {Nat.is_lt(K, Nat.mul(Nat.sub(E, Nat.add(Pk.lenn(rs), 4n)), 8n)) == True{} : Bool},
-    +I: Nat, +inb: U64.U64, +hI: {U64.to_nat(inb) == I : Nat}, +Wn: Nat, +hW: {U64.up(64n, 1n) == Wn : Nat}, +zn: U64.U64, +hz: {Nat.is_lt(Nat.add(I, Pk.lenn(rs)), U64.to_nat(zn)) == False{} : Bool}, +hIE: {Nat.is_lt(Nat.add(I, E), Wn) == True{} : Bool},
-    -Kx: W.Wz -> Bool, +r: Hb.RS, out: Array<U32>, +pos: U32, +hi: {Hb.rinv(r) == True{} : Bool}, +hle: {Nat.is_lt(S.blen(Hb.rview(rs, E, r)), 1n+K) == True{} : Bool}, +h33: {Nat.is_lt(S.blen(Hb.rview(rs, E, r)), 33n) == False{} : Bool})
+    +inb: U64.U64, +zn: U64.U64,
+    -Kx: W.Wz -> Bool, fe: J.FARE(d, rs, n, E, True{}, Kx), +r: Hb.RS, out: Array<U32>, +pos: U32, +hi: {Hb.rinv(r) == True{} : Bool}, +hle: {Nat.is_lt(S.blen(Hb.rview(rs, E, r)), 1n+K) == True{} : Bool}, +h33: {Nat.is_lt(S.blen(Hb.rview(rs, E, r)), 33n) == False{} : Bool})
     -> {J.kv(Kx, W.Wz{Hb.BR(d, rs, n, r), out, pos, W.PEnd{}, last}, inb, True{}, zn) == False{} : Bool}:
   match last:
     case False{}:
       {==}
     case True{}:
-      +hC = Hb.ri.c33(r, hi)
-      +hPf = Fwk.FARP(rs, E, r, Pk.lenn(rs), K, hK, hle)
-      +hfar = Nt.lelt(Nat.add(Pk.lenn(rs), C2.halfk(3n, Hb.rC(r))), Nat.add(Pk.lenn(rs), 4n), Hb.rP(r), Nt.add.le.r(Pk.lenn(rs), C2.halfk(3n, Hb.rC(r)), 4n, Fwk.HK4(Hb.rC(r), hC)), hPf)
-      +hPE = Fwk.PE(E, Hb.rP(r), Hb.rC(r), hC, Equal.trans(Bool, Nat.is_lt(Nat.add(Hb.rC(r), Nat.mul(Nat.sub(E, Hb.rP(r)), 8n)), 33n), Nat.is_lt(S.blen(Hb.rview(rs, E, r)), 33n), False{}, Equal.cong(Nat, Bool, x => Nat.is_lt(x, 33n), Nat.add(Hb.rC(r), Nat.mul(Nat.sub(E, Hb.rP(r)), 8n)), S.blen(Hb.rview(rs, E, r)), Equal.sym(Nat, S.blen(Hb.rview(rs, E, r)), Nat.add(Hb.rC(r), Nat.mul(Nat.sub(E, Hb.rP(r)), 8n)), Fwk.VLR(rs, E, r))), h33))
-      +hw = Arr.BP.lt.trans(Nat.add(I, Hb.rP(r)), Nat.add(I, E), Wn, Nt.lt.addl(I, Hb.rP(r), E, hPE), hIE)
-      +P = Hb.rP(r)
-      +q = C2.halfk(3n, Hb.rC(r))
-      +qu = U32.shrn(Hb.rcnt(r), 3n)
-      +e8 = Equal.trans(Nat, U32.to_nat(qu), C2.halfk(3n, U32.to_nat(Hb.rcnt(r))), q, C2.shrn.nat(Hb.rcnt(r), 3n), Equal.cong(Nat, Nat, x => C2.halfk(3n, x), U32.to_nat(Hb.rcnt(r)), Hb.rC(r), Hb.ri.C(r, hi)))
-      +hP = Hb.ri.P(r, hi)
-      +hc = Equal.trans(Bool, Nat.is_lt(P, q), Nat.is_lt(U32.to_nat(Hb.rpos(r)), U32.to_nat(qu)), U32.is_lt(Hb.rpos(r), qu),
-        Equal.trans(Bool, Nat.is_lt(P, q), Nat.is_lt(U32.to_nat(Hb.rpos(r)), q), Nat.is_lt(U32.to_nat(Hb.rpos(r)), U32.to_nat(qu)), Equal.cong(Nat, Bool, x => Nat.is_lt(x, q), P, U32.to_nat(Hb.rpos(r)), Equal.sym(Nat, U32.to_nat(Hb.rpos(r)), P, hP)),
-          Equal.cong(Nat, Bool, x => Nat.is_lt(U32.to_nat(Hb.rpos(r)), x), q, U32.to_nat(qu), Equal.sym(Nat, U32.to_nat(qu), q, e8))),
-        Equal.sym(Bool, U32.is_lt(Hb.rpos(r), qu), Nat.is_lt(U32.to_nat(Hb.rpos(r)), U32.to_nat(qu)), Arr.AR.u32.lt(Hb.rpos(r), qu)))
-      +hq = Nt.lt.succ(q, P, Nt.lt.addr(Pk.lenn(rs), q, P, hfar))
-      +B = Nat.add(I, Nat.sub(P, q))
-      +eB = Equal.trans(Nat, Nat.add(B, q), Nat.add(I, Nat.add(Nat.sub(P, q), q)), Nat.add(I, P), Fv.aas(I, Nat.sub(P, q), q), Equal.cong(Nat, Nat, x => Nat.add(I, x), Nat.add(Nat.sub(P, q), q), P, Equal.trans(Nat, Nat.add(Nat.sub(P, q), q), Nat.add(q, Nat.sub(P, q)), P, Nt.add.comm(Nat.sub(P, q), q), Rd.add.sub(q, P, hq))))
-      +hBI = Nt.add.le.r(I, Nat.sub(P, q), P, Rd.sub.lt(P, q, 1n+P, Nt.lt.self(P)))
-      +hBW = Nt.lelt(B, Nat.add(I, P), Wn, hBI, hw)
-      +AT = Wd.end_at(U32.is_lt(Hb.rpos(r), qu), inb, Hb.rpos(r), qu)
-      +eA = Wen.ENDC(inb, I, hI, Wn, hW, Hb.rpos(r), qu, P, q, hP, e8, B, eB, hBW, U32.is_lt(Hb.rpos(r), qu), hc)
-      +hgt = Nt.lt.addl(I, Pk.lenn(rs), Nat.sub(P, q), Wfar.SUBQ(Pk.lenn(rs), q, P, hfar))
-      +hlt = Nt.lelt(U64.to_nat(zn), Nat.add(I, Pk.lenn(rs)), B, Nt.nlt.le(U64.to_nat(zn), Nat.add(I, Pk.lenn(rs)), hz), hgt)
-      +hne = Equal.trans(Bool, U64.eq(AT, zn), Nat.is_eq(U64.to_nat(AT), U64.to_nat(zn)), False{}, UP.EQ(AT, zn),
-        Equal.trans(Bool, Nat.is_eq(U64.to_nat(AT), U64.to_nat(zn)), Nat.is_eq(B, U64.to_nat(zn)), False{}, Equal.cong(Nat, Bool, x => Nat.is_eq(x, U64.to_nat(zn)), U64.to_nat(AT), B, eA), NEQG(U64.to_nat(zn), B, hlt)))
-      Equal.cong(Bool, Bool, c => Bool.and(c, Kx(W.Wz{Hb.BR(d, rs, n, r), out, pos, W.PEnd{}, True{}})), U64.eq(AT, zn), False{}, hne)
+      +AT = Wd.end_at(U32.is_lt(Hb.rpos(r), U32.shrn(Hb.rcnt(r), 3n)), inb, Hb.rpos(r), U32.shrn(Hb.rcnt(r), 3n))
+      Equal.trans(Bool, Bool.and(U64.eq(AT, zn), Kx(W.Wz{Hb.BR(d, rs, n, r), out, pos, W.PEnd{}, True{}})), Bool.and(U64.eq(AT, zn), False{}), False{},
+        Equal.cong(Bool, Bool, c => Bool.and(U64.eq(AT, zn), c), Kx(W.Wz{Hb.BR(d, rs, n, r), out, pos, W.PEnd{}, True{}}), False{}, fe(K, hK, r, out, pos, hi, hle, h33)), FKAF(U64.eq(AT, zn)))
 
-def FKV(+d: Nat, +rs: List<&2, U32>, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(rs) : Nat}, +hN8: {Nat.is_lt(Nat.add(Pk.lenn(rs), 8n), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}, +E: Nat, +Q: Nat, +K: Nat, +hK: {Nat.is_lt(K, Nat.mul(Nat.sub(E, Nat.add(Pk.lenn(rs), 4n)), 8n)) == True{} : Bool},
-    +I: Nat, +inb: U64.U64, +hI: {U64.to_nat(inb) == I : Nat}, +Wn: Nat, +hW: {U64.up(64n, 1n) == Wn : Nat}, +zn: U64.U64, +hz: {Nat.is_lt(Nat.add(I, Pk.lenn(rs)), U64.to_nat(zn)) == False{} : Bool}, +hIE: {Nat.is_lt(Nat.add(I, E), Wn) == True{} : Bool},
-    -Kx: W.Wz -> Bool, hfw: J.FAR(d, rs, n, E, Q, True{}, Kx), -y: W.Wz, s: Fh.SR<d, rs, n, E, Q, K, y>) -> {J.kv(Kx, y, inb, True{}, zn) == False{} : Bool}:
+def FKV.s(+d: Nat, +rs: List<&2, U32>, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(rs) : Nat}, +hN8: {Nat.is_lt(Nat.add(Pk.lenn(rs), 8n), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}, +E: Nat, +Q: Nat, +K: Nat, +hK: {Nat.is_lt(K, Nat.mul(Nat.sub(E, Nat.add(Pk.lenn(rs), 4n)), 8n)) == True{} : Bool},
+    +I: Nat, +inb: U64.U64, +hI: {U64.to_nat(inb) == I : Nat}, +Wn: Nat, +hW: {U64.up(64n, 1n) == Wn : Nat}, +zn: U64.U64, +hIE: {Nat.is_lt(Nat.add(I, E), Wn) == True{} : Bool},
+    -Kx: W.Wz -> Bool, fu: J.FARU(d, rs, n, E, Q, True{}, Kx), fe: J.FARE(d, rs, n, E, True{}, Kx), -y: W.Wz, s: Fh.SR<d, rs, n, E, Q, K, y>) -> {J.kv(Kx, y, inb, True{}, zn) == False{} : Bool}:
   match s:
     case Fh.SDead{br, out, +pos, he}:
       KVT(Kx, y, W.Wz{br, out, pos, W.PEnd{}, False{}}, he, inb, zn, {==})
@@ -509,15 +505,22 @@ def FKV(+d: Nat, +rs: List<&2, U32>, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(rs)
     case Fh.SSt{+r, out, +pos, +last, +hi, +hle, +h33, +left, he}:
       KVT(Kx, y, W.Wz{Hb.BR(d, rs, n, r), out, pos, W.PSto{left}, last}, he, inb, zn, {==})
     case Fh.SEd{+r, out, +pos, +last, +hi, +hle, +h33, he}:
-      KVT(Kx, y, W.Wz{Hb.BR(d, rs, n, r), out, pos, W.PEnd{}, last}, he, inb, zn, FKE(last, d, rs, n, hn, E, K, hK, I, inb, hI, Wn, hW, zn, hz, hIE, Kx, r, out, pos, hi, hle, h33))
+      KVT(Kx, y, W.Wz{Hb.BR(d, rs, n, r), out, pos, W.PEnd{}, last}, he, inb, zn, FKE(last, d, rs, n, hn, E, K, hK, inb, zn, Kx, fe, r, out, pos, hi, hle, h33))
     case Fh.SFu{+r, out, +pos, +last, +hi, +hle, +h33, q, k, he}:
-      KVT(Kx, y, W.Wz{Hb.BR(d, rs, n, r), out, pos, W.PFull{q}, last}, he, inb, zn, hfw(K, hK, r, out, pos, last, hi, hle, h33, q, k))
+      KVT(Kx, y, W.Wz{Hb.BR(d, rs, n, r), out, pos, W.PFull{q}, last}, he, inb, zn, fu(K, hK, r, out, pos, last, hi, hle, h33, q, k))
     case Fh.SIn{+r, out, +pos, +last, +hi, +hle, +h33, q, k, he}:
       KVT(Kx, y, W.Wz{Hb.BR(d, rs, n, r), out, pos, W.PIn{q}, last}, he, inb, zn, {==})
 
+def FKV(+d: Nat, +rs: List<&2, U32>, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(rs) : Nat}, +hN8: {Nat.is_lt(Nat.add(Pk.lenn(rs), 8n), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}, +E: Nat, +Q: Nat, +K: Nat, +hK: {Nat.is_lt(K, Nat.mul(Nat.sub(E, Nat.add(Pk.lenn(rs), 4n)), 8n)) == True{} : Bool},
+    +I: Nat, +inb: U64.U64, +hI: {U64.to_nat(inb) == I : Nat}, +Wn: Nat, +hW: {U64.up(64n, 1n) == Wn : Nat}, +zn: U64.U64, +hIE: {Nat.is_lt(Nat.add(I, E), Wn) == True{} : Bool},
+    -Kx: W.Wz -> Bool, hfw: J.FAR(d, rs, n, E, Q, True{}, Kx), -y: W.Wz, s: Fh.SR<d, rs, n, E, Q, K, y>) -> {J.kv(Kx, y, inb, True{}, zn) == False{} : Bool}:
+  match hfw:
+    case S5r.RX{fu, fe}:
+      FKV.s(d, rs, n, hn, hN8, E, Q, K, hK, I, inb, hI, Wn, hW, zn, hIE, Kx, fu, fe, y, s)
+
 def FARDW(+f: Nat, +p: Nat, +d: Nat, +hd29: {Nat.is_lt(d, 29n) == True{} : Bool}, +rs: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(rs), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(rs) : Nat}, +N: Nat, +hN: {Pk.lenn(rs) == N : Nat},
     +hNB: {Nat.is_lt(Nat.add(16n, N), 1n+Lk.Bd(d)) == True{} : Bool}, +k: Nat, +ek: {Arr.AR.P2(17n) == k : Nat}, +Q: Nat, +hQ: {S.p2(15n) == Q : Nat},
-    +K: Nat, +hK: {Nat.is_lt(K, Nat.mul(Nat.sub(Nat.add(N, k), Nat.add(Pk.lenn(rs), 4n)), 8n)) == True{} : Bool}, +lim: U32, +zs: List<&2, U32>, +zn: U64.U64, +cin: U32, +I: Nat, +inb: U64.U64, +hI: {U64.to_nat(inb) == I : Nat}, +Wn: Nat, +hW: {U64.up(64n, 1n) == Wn : Nat}, +hz: {Nat.is_lt(Nat.add(I, Pk.lenn(rs)), U64.to_nat(zn)) == False{} : Bool},
+    +K: Nat, +hK: {Nat.is_lt(K, Nat.mul(Nat.sub(Nat.add(N, k), Nat.add(Pk.lenn(rs), 4n)), 8n)) == True{} : Bool}, +lim: U32, +zs: List<&2, U32>, +zn: U64.U64, +cin: U32, +I: Nat, +inb: U64.U64, +hI: {U64.to_nat(inb) == I : Nat}, +Wn: Nat, +hW: {U64.up(64n, 1n) == Wn : Nat},
     +hIE: {Nat.is_lt(Nat.add(I, Nat.add(N, k)), Wn) == True{} : Bool}, -y: W.Wz, s: Fh.SR<d, rs, n, Nat.add(N, k), Q, K, y>, ss: List<&2, U32>, +base: U64.U64, acc: List<&2, Wd.Wv>, -Kx: W.Wz -> Bool, +mb: U32, hfw: J.FAR(d, rs, n, Nat.add(N, k), Q, True{}, Kx))
     -> {J.dd(J.mdrive(f, J.mafter(W.run(p, y, lim, True{}, mb), inb, True{}, zs, zn, cin, ss, base, acc), zs, zn, cin, lim, Kx)) == False{} : Bool}:
   +E = Nat.add(N, k)
@@ -528,7 +531,7 @@ def FARDW(+f: Nat, +p: Nat, +d: Nat, +hd29: {Nat.is_lt(d, 29n) == True{} : Bool}
   +hEd = HEK(k, N, d, hd29, ek, hNB)
   +hMh = HMW(N, rs, hN, k, ek, Nat.add(3n, Nat.add(71n, Nat.add(7n, Sh3.wm(320n)))), CHK())
   +hMf = HMW(N, rs, hN, k, ek, Nat.add(Fz.N52(8n), Nat.add(Ffl.N80(9n), 200n)), CFK())
-  FKV(d, rs, n, hn, hN8, E, Q, K, hK, I, inb, hI, Wn, hW, zn, hz, hIE, Kx, hfw, W.run(p, y, lim, True{}, mb), Fwk.FRUN(p, d, hd, h2, rs, hl, n, hn, hN8, 29n, {==}, E, hEd, Q, hQ, K, hK, hMh, hMf, lim, mb, y, s))
+  FKV(d, rs, n, hn, hN8, E, Q, K, hK, I, inb, hI, Wn, hW, zn, hIE, Kx, hfw, W.run(p, y, lim, True{}, mb), Fwk.FRUN(p, d, hd, h2, rs, hl, n, hn, hN8, 29n, {==}, E, hEd, Q, hQ, K, hK, hMh, hMf, lim, mb, y, s))
 
 '''
 
@@ -560,11 +563,11 @@ def gen_hum():
   t = t[:i] + """      +eZm = Pk.eq.true(U64.to_nat(at), U64.to_nat(zn), Equal.trans(Bool, Nat.is_eq(U64.to_nat(at), U64.to_nat(zn)), U64.eq(at, zn), True{}, Equal.sym(Bool, U64.eq(at, zn), Nat.is_eq(U64.to_nat(at), U64.to_nat(zn)), UP.EQ(at, zn)), hdone))
       +eBZ = Equal.trans(Nat, B, U64.to_nat(at), U64.to_nat(zn), Equal.sym(Nat, U64.to_nat(at), B, eA), eZm)
       +hBz = Nt.nlt.le(B, Pk.lenn(z), Equal.trans(Bool, Nat.is_lt(Pk.lenn(z), B), Nat.is_lt(Pk.lenn(z), U64.to_nat(zn)), False{}, Equal.cong(Nat, Bool, t => Nat.is_lt(Pk.lenn(z), t), B, U64.to_nat(zn), eBZ), hzn))""" + t[j:]
-  # the far walk: refuted by the test (FKV), not by the drive
+  # the far walk: refuted by the test (FKV, the end by the caller's J.FARE), not by the drive
   i, j = line_at(t, "+hz = Equal.trans(Nat, U64.to_nat(zn), Pk.lenn(z), Nat.add(I, Pk.lenn(Wp.win(z, I, N))), hzn")
-  W_ = "Nat.add(I, Pk.lenn(Wp.win(z, I, N)))"
-  t = t[:i] + "+hz = Equal.trans(Bool, Nat.is_lt(" + W_ + ", U64.to_nat(zn)), Nat.is_lt(Pk.lenn(z), U64.to_nat(zn)), False{}, Equal.cong(Nat, Bool, y => Nat.is_lt(y, U64.to_nat(zn)), " + W_ + ", Pk.lenn(z), Equal.trans(Nat, " + W_ + ", Nat.add(I, N), Pk.lenn(z), Equal.cong(Nat, Nat, y => Nat.add(I, y), Pk.lenn(Wp.win(z, I, N)), N, hNw), eZ)), hzn)" + t[j:]
-  t = rw_calls(t, "FARDW", lambda a: "FARDW(" + ", ".join(a + ["Kx", "mb", "hfw"]) + ")")
+  i = t.rindex("\n", 0, i) + 1
+  t = t[:i] + t[j + 1:]
+  t = rw_calls(t, "FARDW", lambda a: "FARDW(" + ", ".join([x for x in a if x != "hz"] + ["Kx", "mb", "hfw"]) + ")")
   i, j = line_at(t, "                  Dv = J.mdrive(")
   dv = t[i:j].split("Dv = ", 1)[1]
   i2, j2 = line_at(t, "                  Nt.clash.ft(J.RTS(")
@@ -665,7 +668,7 @@ def endx(t, J):
 def fint(J):
   S2 = "Ws.SE{r2, o2, ps2}"
   return ("@os2: List<&2, U32> -> @pos2: U32 -> @r2: Hb.RS -> @o2: Nat -> @ps2: List<&2, List<&2, Bool>> -> " + J + "JW<z, k, d, cin, lim, w, Q, I, N, n, inb, eof, os2, pos2, " + S2 + ", Ws.KL{}> -> "
-    + "{" + J + "dd(" + J + "mdrive(p, " + J + "mafter(Ws.wz(d, Wp.win(z, I, N), n, e, os2, pos2, " + S2 + ", Ws.KL{}), inb, eof, z, zn, cin, ss, base, acc), z, zn, cin, lim, Kx)) == True{} : Bool} -> TE")
+    + "{" + J + "dd(" + J + "mdrive(p, " + J + "mafter(Ws.wz(d, Wp.win(z, I, N), n, e, os2, pos2, " + S2 + ", Ws.KL{}), inb, eof, z, zn, cin, ss, base, acc), z, zn, cin, lim, Kx)) == True{} : Bool} -> S5r.RX<TE, " + HZR + ">")
 
 def fin_tx(t, J="J."):
   # fin rides along rec and hfw (as far_tx's hfw)
@@ -733,6 +736,84 @@ for _f in ["s5shm", "s5hdm", "s5sdm", "s5hum", "s5drm"]:
   _t = xcalls(_t, ["Bk.BL", "Bk.BF", "Bk.BD", "Bk.BSH", "Bk.BSZ", "Bk.BC", "Bk.BCZ", "J.TRD"])
   open(_f + ".bend", "w").write(_t)
 
+# The member's end inside z, from the end (xgs 16): zn <= |z| is not a
+# hypothesis of the member twin any more (the caller knows it only once the
+# stream has ended: its frame reads the trailer after zn). The end hook
+# hend returns it with the caller's post (S5r.RX<TE, HZR>), DAFL puts it in
+# RT (s5rm's field hzr, DONE's argument), the backward steps carry it in RT
+# and use it there (s5hum's XBU / XBE: B16), MSTART takes it from RT; the far
+# walk's stream end is refused by the caller (J.FARE, FKE) instead.
+
+def _sig_body(c):
+  # a def chunk (after "def "): its signature and body (the body's first
+  # line is indented by two spaces)
+  m = re.search(r"\n  \S", c)
+  return c[:m.start()], c[m.start():]
+
+_t = open("s5rm.bend").read()
+_t = must(_t, "zn) == True{} : Bool},\n    +hPE: {", "zn) == True{} : Bool},\n    +hzr: " + HZR + ",\n    +hPE: {", 2)
+_t = must(_t, "RT{inb, I, hI, r, hr, hwr, hdone, hPE,", "RT{inb, I, hI, r, hr, hwr, hdone, hzr, hPE,", 1)
+open("s5rm.bend", "w").write(_t)
+_t = open("s5bkm.bend").read()
+_t = _t.replace("+hdone, +hPE", "+hdone, +hzr, +hPE")
+_t = re.sub(r"(?<!\+)hdone, hPE", "hdone, hzr, hPE", _t)
+_t, _n = re.subn(r"(\+hdone: \{U64\.eq\(Wd\.end_at\((?:(?!\+hPE).)*?zn\) == True\{\} : Bool\}),(\s*)\+hPE", lambda m: m.group(1) + "," + m.group(2) + "+hzr: " + HZR + "," + m.group(2) + "+hPE", _t)
+assert _n == 5, _n
+assert _t.count("hzr") == 28, _t.count("hzr")
+open("s5bkm.bend", "w").write(_t)
+_t = open("s5hum.bend").read()
+_t = must(_t, "+hdone, +hPE, +m, +hv2", "+hdone, +hzr, +hPE, +m, +hv2", 2)
+_t = must(_t, "hwr, hdone, hPE, m, hv2", "hwr, hdone, hzr, hPE, m, hv2", 2)
+_t = must(_t, "B16(eof, z, k, zn, hzn,", "B16(eof, z, k, zn, hzr,", 2)
+open("s5hum.bend", "w").write(_t)
+# DAFL: DONE with the hook's hzr (DONX)
+_t = open("s5jm.bend").read()
+_i = _t.index("S5r.RX{S5r.DONE(z, k, zn, Q, L, inb, I, hi, r, hr, hwr, hdone, hPE, hC8), hend(")
+_a, _e = args_of(_t, _i + len("S5r.RX{S5r.DONE(z, k, zn, Q, L, inb, I, hi, r, hr, hwr, hdone, hPE, hC8), hend("))
+assert _t[_e] == "}", _t[_e:_e + 5]
+_t = _t[:_i] + "DONX(TE, z, k, zn, Q, L, inb, I, hi, r, hr, hwr, hdone, hPE, hC8, hend(" + ", ".join(_a) + "))" + _t[_e + 1:]
+_rs = open("s5rm.bend").read()
+_d = _rs[_rs.index("def DONE(") + len("def DONE("):]
+_ps = params_of(_d, 0)
+_ps = [p for p in _ps if not p.startswith("+hzr:")]
+_ret = _d[_d.index(") -> RT<") + len(") -> "):_d.index(":\n", _d.index(") -> RT<"))]
+_ret = "S5r." + _ret.replace("DE{}", "S5r.DE{}")
+DONX = ("# the stream's end: RT there (s5rm's DONE) with the member's end inside z,\n# as the caller's end hook gives it with its post (xgs 16)\n"
+  + "def DONX(-TE: Type, " + ", ".join(_ps) + ", t: S5r.RX<TE, " + HZR + ">) -> S5r.RX<" + _ret + ", TE>:\n"
+  + "  match t:\n    case S5r.RX{x, hz}:\n      S5r.RX{S5r.DONE(" + ", ".join(p.lstrip("+-").split(":")[0].strip() if p.split(":")[0].strip().lstrip("+-") != "hdone" else "hdone, hz" for p in _ps) + "), x}\n\n")
+_i = _t.index("\ndef DAFL(") + 1
+_c = _t.rfind("\n\n", 0, _i) + 2
+_t = _t[:_c] + DONX + _t[_c:]
+open("s5jm.bend", "w").write(_t)
+# hzn: no longer a parameter (but of RTB.e and B16, which get RT's)
+_KEEP = {"RTB.e", "B16"}
+_AL = {"s5jm": "J.", "s5shm": "Sh.", "s5hdm": "Hdr.", "s5sdm": "Sd.", "s5hum": "Hu.", "s5drm": "Dm."}
+_rm = {}
+for _f in _AL:
+  _t = open(_f + ".bend").read()
+  _ps = _t.split("\ndef ")
+  _rm[_f] = set()
+  for _k in range(1, len(_ps)):
+    _nm = _ps[_k][:_ps[_k].index("(")]
+    _s, _b = _sig_body(_ps[_k])
+    if HZNM in _s and _nm not in _KEEP:
+      _s = _s.replace(HZNM + ", ", "")
+      assert HZNM not in _s, _nm
+      _rm[_f].add(_nm)
+      _ps[_k] = _s + _b
+  open(_f + ".bend", "w").write("\ndef ".join(_ps))
+for _f in _AL:
+  _t = open(_f + ".bend").read()
+  for _g in _AL:
+    _pre = "" if _g == _f else _AL[_g]
+    for _nm in _rm[_g]:
+      _t = rw_calls(_t, _pre + _nm, lambda a, nm=_pre + _nm: nm + "(" + ", ".join([x for x in a if x != "hzn"]) + ")")
+  # what is left: RTB.e / B16 themselves
+  for _c in _t.split("\ndef ")[1:]:
+    if "hzn" in _c:
+      assert _c[:_c.index("(")] in _KEEP, (_f, _c[:80])
+  open(_f + ".bend", "w").write(_t)
+
 def gen_mtop():
   dr = open("s5drm.bend").read()
   i = dr.index("def RUNF(") + len("def RUNF(")
@@ -765,10 +846,10 @@ def gen_mtop():
 # bytes from I + P inflate to some out with the rest of z from zn on.
 """
   INF = "Sigma<&2, &2, List<&2, U32>, out => Sp.Inflate<List.drop(&2, U32, z, A), out, List.drop(&2, U32, z, U64.to_nat(zn))>>"
-  msx = ("# MSTART on RUNF's RT, the caller's post carried (xgs 15)\ndef MSX(+z: List<&2, U32>, +isb: {Sp.is_bytes(z) == True{} : Bool}, +k: Nat, +zn: U64.U64, +hzn: {Nat.is_lt(Pk.lenn(z), U64.to_nat(zn)) == False{} : Bool}, +Q: Nat, +hQ: {S.p2(15n) == Q : Nat}, +A: Nat, +hA: {Nat.is_lt(Pk.lenn(z), A) == False{} : Bool}, -TE: Type, t: S5r.RX<S5r.RT<z, k, zn, Q, A, 0n, 0, 0n, S5r.DH{False{}}>, TE>) -> S5r.RX<" + INF + ", TE>:\n"
-    + "  match t:\n    case S5r.RX{a, x}:\n      S5r.RX{Ms.MSTART(z, isb, k, zn, hzn, Q, hQ, A, hA, a), x}\n\n")
+  msx = ("# MSTART on RUNF's RT, the caller's post carried (xgs 15)\ndef MSX(+z: List<&2, U32>, +isb: {Sp.is_bytes(z) == True{} : Bool}, +k: Nat, +zn: U64.U64, +Q: Nat, +hQ: {S.p2(15n) == Q : Nat}, +A: Nat, +hA: {Nat.is_lt(Pk.lenn(z), A) == False{} : Bool}, -TE: Type, t: S5r.RX<S5r.RT<z, k, zn, Q, A, 0n, 0, 0n, S5r.DH{False{}}>, TE>) -> S5r.RX<" + INF + ", TE>:\n"
+    + "  match t:\n    case S5r.RX{a, x}:\n      S5r.RX{Ms.MSTART(z, isb, k, zn, Q, hQ, A, hA, a), x}\n\n")
   body = (msx + "# Exported\ndef MSOUND(" + ", ".join(out) + ") -> S5r.RX<" + INF.replace("z, A)", "z, Nat.add(I, P))") + ", TE>:\n"
-    + "  MSX(z, isb, k, zn, hzn, Q, hQ, Nat.add(I, P), hA, TE, Dm.RUNF(" + ", ".join(args) + "))\n")
+    + "  MSX(z, isb, k, zn, Q, hQ, Nat.add(I, P), hA, TE, Dm.RUNF(" + ", ".join(args) + "))\n")
   return head + "\n".join(imps_) + "\n\n" + body
 
 open("s5mtop.bend", "w").write(gen_mtop())

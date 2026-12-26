@@ -34,6 +34,7 @@ import ../../deflate/proof/hblock.bend as Hb
 import ../../deflate/proof/fhd.bend as Fh
 import ../../deflate/proof/fwalk.bend as Fwk
 import ../../deflate/proof/s5jm.bend as J
+import ../../deflate/proof/s5rm.bend as S5r
 import ../../deflate/proof/sh3.bend as Sh3
 import ../../deflate/proof/ffz.bend as Fz
 import ../../deflate/proof/ffl.bend as Ffl
@@ -249,6 +250,29 @@ def TRA(F1: Nat, k1: Nat, rc: Array<U32> & U32, +d: Nat, +hd: {Nat.is_lt(d, 32n)
       +he = Wf.USUB(Hb.rpos(r), (Hb.rcnt(r) >> 3n : U32), P, h, Hb.ri.P(r, hi), hx, Nt.le.nlt(h, P, Nt.lt.le1(h, P, hhP)))
       TRL(1n+F1, k1, d, hd, h2, zw, hl, n, hn, hN8, dE, hdE, E, hEd, Q, hQ, hMh, hMf, hEU, lim, g, z, K, hK, hNU, (Hb.rpos(r) - (Hb.rcnt(r) >> 3n : U32) : U32), Nat.sub(P, h), he, hNe, heE, o, pos, c, cnt, total, ss, base, acc)
 
+# the trailer at the reader's byte e = P - h (N < e < E) at the input's
+# end, whatever the reader's distance (TRA's for a far reader; xgs 16)
+def TRE(F1: Nat, k1: Nat, rc: Array<U32> & U32, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +zw: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(Lk.rev_onto(zw, [])), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(Lk.rev_onto(zw, [])) : Nat}, +hN8: {Nat.is_lt(Nat.add(Pk.lenn(Lk.rev_onto(zw, [])), 8n), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}, +dE: Nat, +hdE: {Nat.is_lt(2n+dE, 32n) == True{} : Bool}, +E: Nat, +hEd: {Nat.is_lt(E, Lk.Bd(dE)) == True{} : Bool}, +Q: Nat, +hQ: {S.p2(15n) == Q : Nat}, +hMh: {Nat.is_lt(Nat.mul(Nat.sub(E, Nat.add(Pk.lenn(Lk.rev_onto(zw, [])), 8n)), 8n), Nat.add(3n, Nat.add(71n, Nat.add(7n, Sh3.wm(320n))))) == False{} : Bool}, +hMf: {Nat.is_lt(Nat.mul(Nat.sub(E, Nat.add(Pk.lenn(Lk.rev_onto(zw, [])), 8n)), 8n), Nat.add(Fz.N52(8n), Nat.add(Ffl.N80(9n), 200n))) == False{} : Bool}, +hEU: {Nat.is_lt(Nat.add(E, 131072n), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}, +lim: U32, +g: Rr.Gi, +z: List<&2, U32>, +K: Nat, +hK: {Nat.is_lt(K, Nat.mul(Nat.sub(E, Nat.add(Pk.lenn(Lk.rev_onto(zw, [])), 4n)), 8n)) == True{} : Bool}, +hNU: {Nat.is_lt(Nat.add(Pk.lenn(Lk.rev_onto(zw, [])), 1536n), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}, +r: Hb.RS, +hi: {Hb.rinv(r) == True{} : Bool}, +pos: U32, +cnt: U32, +total: U32, +seen: U32, +ss: List<&2, U32>, +base: U64.U64, +acc: List<&2, Dr.Wv>,
+    +hhP: {Nat.is_lt(Hb.rP(r), C2.halfk(3n, Hb.rC(r))) == False{} : Bool}, +hNe: {Nat.is_lt(Pk.lenn(Lk.rev_onto(zw, [])), Nat.sub(Hb.rP(r), C2.halfk(3n, Hb.rC(r)))) == True{} : Bool}, +heE: {Nat.is_lt(Nat.sub(Hb.rP(r), C2.halfk(3n, Hb.rC(r))), E) == True{} : Bool})
+    -> {Gx9.pt(1n+F1, Rr.mem_crc(rc, Hb.BR(d, Lk.rev_onto(zw, []), n, r), W.PEnd{}, pos, True{}, cnt, total, True{}, seen), k1, g, ss, base, acc, z, lim) == False{} : Bool}:
+  match rc:
+    case (o, +c):
+      +h = C2.halfk(3n, Hb.rC(r))
+      +hx = Equal.trans(Nat, U32.to_nat((Hb.rcnt(r) >> 3n : U32)), C2.halfk(3n, U32.to_nat(Hb.rcnt(r))), h, C2.shrn.nat(Hb.rcnt(r), 3n), Equal.cong(Nat, Nat, x => C2.halfk(3n, x), U32.to_nat(Hb.rcnt(r)), Hb.rC(r), Hb.ri.C(r, hi)))
+      +he = Wf.USUB(Hb.rpos(r), (Hb.rcnt(r) >> 3n : U32), Hb.rP(r), h, Hb.ri.P(r, hi), hx, hhP)
+      TRL(1n+F1, k1, d, hd, h2, zw, hl, n, hn, hN8, dE, hdE, E, hEd, Q, hQ, hMh, hMf, hEU, lim, g, z, K, hK, hNU, (Hb.rpos(r) - (Hb.rcnt(r) >> 3n : U32) : U32), Nat.sub(Hb.rP(r), h), he, hNe, heE, o, pos, c, cnt, total, ss, base, acc)
+
+# Exported: the member's end (last) at the input's end with the reader's
+# byte e = P - h past the window (N < e < E): the done point after mem_new
+# is False (TRE; gxd's AEL)
+def TRZ(F1: Nat, kg: Nat, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +zw: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(Lk.rev_onto(zw, [])), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(Lk.rev_onto(zw, [])) : Nat}, +hN8: {Nat.is_lt(Nat.add(Pk.lenn(Lk.rev_onto(zw, [])), 8n), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}, +dE: Nat, +hdE: {Nat.is_lt(2n+dE, 32n) == True{} : Bool}, +E: Nat, +hEd: {Nat.is_lt(E, Lk.Bd(dE)) == True{} : Bool}, +Q: Nat, +hQ: {S.p2(15n) == Q : Nat}, +hMh: {Nat.is_lt(Nat.mul(Nat.sub(E, Nat.add(Pk.lenn(Lk.rev_onto(zw, [])), 8n)), 8n), Nat.add(3n, Nat.add(71n, Nat.add(7n, Sh3.wm(320n))))) == False{} : Bool}, +hMf: {Nat.is_lt(Nat.mul(Nat.sub(E, Nat.add(Pk.lenn(Lk.rev_onto(zw, [])), 8n)), 8n), Nat.add(Fz.N52(8n), Nat.add(Ffl.N80(9n), 200n))) == False{} : Bool}, +hEU: {Nat.is_lt(Nat.add(E, 131072n), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}, +lim: U32, +g: Rr.Gi, +z: List<&2, U32>, +hK0: {Nat.is_lt(0n, Nat.mul(Nat.sub(E, Nat.add(Pk.lenn(Lk.rev_onto(zw, [])), 4n)), 8n)) == True{} : Bool},
+    +crc: U32, +cnt: U32, +total: U32, +from: U32, +seen: U32, +ss: List<&2, U32>, +base: U64.U64, +acc: List<&2, Dr.Wv>, +r: Hb.RS, out: Array<U32>, +pos: U32, +hi: {Hb.rinv(r) == True{} : Bool},
+    +hhP: {Nat.is_lt(Hb.rP(r), C2.halfk(3n, Hb.rC(r))) == False{} : Bool}, +hNe: {Nat.is_lt(Pk.lenn(Lk.rev_onto(zw, [])), Nat.sub(Hb.rP(r), C2.halfk(3n, Hb.rC(r)))) == True{} : Bool}, +heE: {Nat.is_lt(Nat.sub(Hb.rP(r), C2.halfk(3n, Hb.rC(r))), E) == True{} : Bool})
+    -> {Gx9.pt(1n+F1, Rr.mem_new(W.Wz{Hb.BR(d, Lk.rev_onto(zw, []), n, r), out, pos, W.PEnd{}, True{}}, crc, cnt, total, from, True{}, seen), kg, g, ss, base, acc, z, lim) == False{} : Bool}:
+  +hNE = Arr.BP.lt.trans(Pk.lenn(Lk.rev_onto(zw, [])), Nat.sub(Hb.rP(r), C2.halfk(3n, Hb.rC(r))), E, hNe, heE)
+  +hNU = Arr.BP.lt.trans(Nat.add(Pk.lenn(Lk.rev_onto(zw, [])), 1536n), Nat.add(E, 1536n), Arr.C4.Nat.up(32n, 1n), Gsk.ADDR(Pk.lenn(Lk.rev_onto(zw, [])), E, 1536n, hNE), Arr.BP.lt.trans(Nat.add(E, 1536n), Nat.add(E, 131072n), Arr.C4.Nat.up(32n, 1n), Nt.lt.addl(E, 1536n, 131072n, {==}), hEU))
+  TRE(F1, kg, Crc32.fast(out, from, (pos - from : U32), crc), d, hd, h2, zw, hl, n, hn, hN8, dE, hdE, E, hEd, Q, hQ, hMh, hMf, hEU, lim, g, z, 0n, hK0, hNU, r, hi, pos, (cnt + (pos - from : U32) : U32), (total + (pos - from : U32) : U32), Rr.mem_seen(seen, (pos - from : U32)), ss, base, acc, hhP, hNe, heE)
+
 # The walk
 # --------
 
@@ -382,9 +406,29 @@ def FJ1(eof: Bool, F: Nat, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +
           MW(F1, d, hd, h2, zw, hl, n, hn, hN8, dE, hdE, E, hEd, Q, hQ, hMh, hMf, hEU, lim, g, z, K, hK, hNU, Gx9.pt(1n+F1, Rr.mem_new(W.Wz{Hb.BR(d, Lk.rev_onto(zw, []), n, r), out, pos, W.PFull{p}, last}, crc, cnt, total, from, True{}, seen), kg, g, ss, base, acc, z, lim),
             FW1(F1, kg, Crc32.fast(out, from, (pos - from : U32), crc), d, hd, h2, zw, hl, n, hn, hN8, dE, hdE, E, hEd, Q, hQ, hMh, hMf, hEU, lim, g, z, K, hK, hNU, r, hi, hle, h33, p, k, pos, last, (cnt + (pos - from : U32) : U32), (total + (pos - from : U32) : U32), Rr.mem_seen(seen, (pos - from : U32)), ss, base, acc))
 
+# the member's end (SEd, last) on a far reader (J.FARE, xgs 16): the
+# trailer at its byte e, N < e < E (TRA)
+def FE1(eof: Bool, F: Nat, +d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +zw: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(Lk.rev_onto(zw, [])), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(Lk.rev_onto(zw, [])) : Nat}, +hN8: {Nat.is_lt(Nat.add(Pk.lenn(Lk.rev_onto(zw, [])), 8n), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}, +dE: Nat, +hdE: {Nat.is_lt(2n+dE, 32n) == True{} : Bool}, +E: Nat, +hEd: {Nat.is_lt(E, Lk.Bd(dE)) == True{} : Bool}, +Q: Nat, +hQ: {S.p2(15n) == Q : Nat}, +hMh: {Nat.is_lt(Nat.mul(Nat.sub(E, Nat.add(Pk.lenn(Lk.rev_onto(zw, [])), 8n)), 8n), Nat.add(3n, Nat.add(71n, Nat.add(7n, Sh3.wm(320n))))) == False{} : Bool}, +hMf: {Nat.is_lt(Nat.mul(Nat.sub(E, Nat.add(Pk.lenn(Lk.rev_onto(zw, [])), 8n)), 8n), Nat.add(Fz.N52(8n), Nat.add(Ffl.N80(9n), 200n))) == False{} : Bool}, +hEU: {Nat.is_lt(Nat.add(E, 131072n), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}, +lim: U32, +g: Rr.Gi, +z: List<&2, U32>, +K: Nat, +hK: {Nat.is_lt(K, Nat.mul(Nat.sub(E, Nat.add(Pk.lenn(Lk.rev_onto(zw, [])), 4n)), 8n)) == True{} : Bool}, +crc: U32, +cnt: U32, +total: U32, +from: U32, +seen: U32, +kg: Nat, +ss: List<&2, U32>, +base: U64.U64, +acc: List<&2, Dr.Wv>,
+    +r: Hb.RS, out: Array<U32>, +pos: U32, +hi: {Hb.rinv(r) == True{} : Bool}, +hle: {Nat.is_lt(S.blen(Hb.rview(Lk.rev_onto(zw, []), E, r)), 1n+K) == True{} : Bool}, +h33: {Nat.is_lt(S.blen(Hb.rview(Lk.rev_onto(zw, []), E, r)), 33n) == False{} : Bool})
+    -> {Bool.and(eof, Gx9.pt(F, Rr.mem_new(W.Wz{Hb.BR(d, Lk.rev_onto(zw, []), n, r), out, pos, W.PEnd{}, True{}}, crc, cnt, total, from, eof, seen), kg, g, ss, base, acc, z, lim)) == False{} : Bool}:
+  match eof:
+    case False{}:
+      {==}
+    case True{}:
+      match F:
+        case 0n:
+          {==}
+        case 1n+(+F1):
+          +hNP = Nt.le.lt(Pk.lenn(Lk.rev_onto(zw, [])), Nat.add(Pk.lenn(Lk.rev_onto(zw, [])), 4n), Hb.rP(r), Nt.le.addr(Pk.lenn(Lk.rev_onto(zw, [])), 4n), Fwk.FARP(Lk.rev_onto(zw, []), E, r, Pk.lenn(Lk.rev_onto(zw, [])), K, hK, hle))
+          +hNE = Arr.BP.lt.trans(Pk.lenn(Lk.rev_onto(zw, [])), Hb.rP(r), E, hNP, PEB(zw, E, r, hi, h33))
+          +hNU = Arr.BP.lt.trans(Nat.add(Pk.lenn(Lk.rev_onto(zw, [])), 1536n), Nat.add(E, 1536n), Arr.C4.Nat.up(32n, 1n), Gsk.ADDR(Pk.lenn(Lk.rev_onto(zw, [])), E, 1536n, hNE), Arr.BP.lt.trans(Nat.add(E, 1536n), Nat.add(E, 131072n), Arr.C4.Nat.up(32n, 1n), Nt.lt.addl(E, 1536n, 131072n, {==}), hEU))
+          TRA(F1, kg, Crc32.fast(out, from, (pos - from : U32), crc), d, hd, h2, zw, hl, n, hn, hN8, dE, hdE, E, hEd, Q, hQ, hMh, hMf, hEU, lim, g, z, K, hK, hNU, r, hi, hle, h33, pos, (cnt + (pos - from : U32) : U32), (total + (pos - from : U32) : U32), Rr.mem_seen(seen, (pos - from : U32)), ss, base, acc)
+
 # Exported: J.FAR for the frame's continuation (the done point after
 # mem_new; any drive fuel F, go fuel kg, drive state): a far reader's full
-# window in the input's last window never leads to done
+# window (FJ1) or stream end (FE1) in the input's last window never leads
+# to done
 def FJ(+d: Nat, +hd: {Nat.is_lt(d, 32n) == True{} : Bool}, +h2: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +zw: List<&2, U32>, +hl: {Nat.is_lt(Pk.lenn(Lk.rev_onto(zw, [])), Lk.Bd(d)) == True{} : Bool}, +n: U32, +hn: {U32.to_nat(n) == Pk.lenn(Lk.rev_onto(zw, [])) : Nat}, +hN8: {Nat.is_lt(Nat.add(Pk.lenn(Lk.rev_onto(zw, [])), 8n), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}, +dE: Nat, +hdE: {Nat.is_lt(2n+dE, 32n) == True{} : Bool}, +E: Nat, +hEd: {Nat.is_lt(E, Lk.Bd(dE)) == True{} : Bool}, +Q: Nat, +hQ: {S.p2(15n) == Q : Nat}, +hMh: {Nat.is_lt(Nat.mul(Nat.sub(E, Nat.add(Pk.lenn(Lk.rev_onto(zw, [])), 8n)), 8n), Nat.add(3n, Nat.add(71n, Nat.add(7n, Sh3.wm(320n))))) == False{} : Bool}, +hMf: {Nat.is_lt(Nat.mul(Nat.sub(E, Nat.add(Pk.lenn(Lk.rev_onto(zw, [])), 8n)), 8n), Nat.add(Fz.N52(8n), Nat.add(Ffl.N80(9n), 200n))) == False{} : Bool}, +hEU: {Nat.is_lt(Nat.add(E, 131072n), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}, +lim: U32, +g: Rr.Gi, +z: List<&2, U32>, +F: Nat, +crc: U32, +cnt: U32, +total: U32, +from: U32, +seen: U32, +kg: Nat, +ss: List<&2, U32>, +base: U64.U64, +acc: List<&2, Dr.Wv>, +eof: Bool)
     -> J.FAR(d, Lk.rev_onto(zw, []), n, E, Q, eof, y => Gx9.pt(F, Rr.mem_new(y, crc, cnt, total, from, eof, seen), kg, g, ss, base, acc, z, lim)):
-  K => hK => r => out => pos => last => hi => hle => h33 => p => k => FJ1(eof, F, d, hd, h2, zw, hl, n, hn, hN8, dE, hdE, E, hEd, Q, hQ, hMh, hMf, hEU, lim, g, z, K, hK, crc, cnt, total, from, seen, kg, ss, base, acc, r, out, pos, last, hi, hle, h33, p, k)
+  S5r.RX{K => hK => r => out => pos => last => hi => hle => h33 => p => k => FJ1(eof, F, d, hd, h2, zw, hl, n, hn, hN8, dE, hdE, E, hEd, Q, hQ, hMh, hMf, hEU, lim, g, z, K, hK, crc, cnt, total, from, seen, kg, ss, base, acc, r, out, pos, last, hi, hle, h33, p, k),
+    K => hK => r => out => pos => hi => hle => h33 => FE1(eof, F, d, hd, h2, zw, hl, n, hn, hN8, dE, hdE, E, hEd, Q, hQ, hMh, hMf, hEU, lim, g, z, K, hK, crc, cnt, total, from, seen, kg, ss, base, acc, r, out, pos, hi, hle, h33)}

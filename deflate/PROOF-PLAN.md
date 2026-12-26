@@ -1903,6 +1903,26 @@ s5hum's SLU.a (a stack overflow, found by prefix bisection: check
 prefixes of the file's defs in one parallel rchk call). Gates: deflate
 97 s, gzip-frame 132 s.
 
+The member's end lies in the input: RT's hzr (xgs 16, proof-only).
+MSOUND / RUNF took hzn: zn <= |z| up front, which the frame cannot give
+before the run: zn is the source's member end zend, known to lie in z only
+from the end state (its JW) and the frame's walk after it. Now RT carries
+it (+hzr after hdone; DONE too) and the end hook returns
+S5r.RX<TE, {Nat.is_lt(|z|, zn) == False}>: DAFL builds DONE from it
+(DONX), the backward steps (XBU/XBE, B16) and MSTART (no +hze any more)
+read it from RT, and no member-twin def but RTB.e / B16 takes hzn. The far
+walk's stream end (FKE) was refused by hzn; it is now the caller's: J.FAR
+is S5r.RX<FARU (the old full-window refusal), FARE (a far reader's stream
+end with Kx at the input's end is False)>. Frame side: gxb's FE1 (FARE by
+TRA, the trailer past the window) next to FJ1, gxc's FQ maps both, and
+gxd's MEND returns the bound by AEL: zn = I + P - q (wend's ENDC as
+RTB.e); before the input's end P <= N (JW's hPw) so zn <= I + N <= |z|;
+at it an end past I + N = |z| puts the trailer at e = P - q, N < e <= N + k,
+which gxb's TRZ / TRE (TRL at E = N + 1 + k) say is not done. Lesson: a
+`match` may not follow `+x = ...` lets in a body (an Error with no
+message, at the match). TRUST=1 runs of gxd overflow at KFS even on the
+old text: use full runs for gxd. Gates: deflate 96 s, gzip-frame 131 s.
+
 ## Bounds (L8): why every fuel suffices
 
 - Blocks: a lazy level only checks a split once a block covers 10000 bytes

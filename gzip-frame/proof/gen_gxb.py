@@ -71,6 +71,7 @@ import ../../deflate/proof/hblock.bend as Hb
 import ../../deflate/proof/fhd.bend as Fh
 import ../../deflate/proof/fwalk.bend as Fwk
 import ../../deflate/proof/s5jm.bend as J
+import ../../deflate/proof/s5rm.bend as S5r
 import ../../deflate/proof/sh3.bend as Sh3
 import ../../deflate/proof/ffz.bend as Fz
 import ../../deflate/proof/ffl.bend as Ffl
@@ -286,6 +287,29 @@ def TRA(F1: Nat, k1: Nat, rc: Array<U32> & U32, @FXP@, +r: Hb.RS, +hi: @HI@, +hl
       +he = Wf.USUB(Hb.rpos(r), (Hb.rcnt(r) >> 3n : U32), P, h, Hb.ri.P(r, hi), hx, Nt.le.nlt(h, P, Nt.lt.le1(h, P, hhP)))
       TRL(1n+F1, k1, @FXA@, (Hb.rpos(r) - (Hb.rcnt(r) >> 3n : U32) : U32), Nat.sub(P, h), he, hNe, heE, o, pos, c, cnt, total, ss, base, acc)
 
+# the trailer at the reader's byte e = P - h (N < e < E) at the input's
+# end, whatever the reader's distance (TRA's for a far reader; xgs 16)
+def TRE(F1: Nat, k1: Nat, rc: Array<U32> & U32, @FXP@, +r: Hb.RS, +hi: @HI@, +pos: U32, +cnt: U32, +total: U32, +seen: U32, +ss: List<&2, U32>, +base: U64.U64, +acc: List<&2, Dr.Wv>,
+    +hhP: {Nat.is_lt(Hb.rP(r), C2.halfk(3n, Hb.rC(r))) == False{} : Bool}, +hNe: {Nat.is_lt(@N@, Nat.sub(Hb.rP(r), C2.halfk(3n, Hb.rC(r)))) == True{} : Bool}, +heE: {Nat.is_lt(Nat.sub(Hb.rP(r), C2.halfk(3n, Hb.rC(r))), E) == True{} : Bool})
+    -> {Gx9.pt(1n+F1, Rr.mem_crc(rc, @BR@, W.PEnd{}, pos, True{}, cnt, total, True{}, seen), k1, @PTX@) == False{} : Bool}:
+  match rc:
+    case (o, +c):
+      +h = C2.halfk(3n, Hb.rC(r))
+      +hx = Equal.trans(Nat, U32.to_nat((Hb.rcnt(r) >> 3n : U32)), C2.halfk(3n, U32.to_nat(Hb.rcnt(r))), h, C2.shrn.nat(Hb.rcnt(r), 3n), Equal.cong(Nat, Nat, x => C2.halfk(3n, x), U32.to_nat(Hb.rcnt(r)), Hb.rC(r), Hb.ri.C(r, hi)))
+      +he = Wf.USUB(Hb.rpos(r), (Hb.rcnt(r) >> 3n : U32), Hb.rP(r), h, Hb.ri.P(r, hi), hx, hhP)
+      TRL(1n+F1, k1, @FXA@, (Hb.rpos(r) - (Hb.rcnt(r) >> 3n : U32) : U32), Nat.sub(Hb.rP(r), h), he, hNe, heE, o, pos, c, cnt, total, ss, base, acc)
+
+# Exported: the member's end (last) at the input's end with the reader's
+# byte e = P - h past the window (N < e < E): the done point after mem_new
+# is False (TRE; gxd's AEL)
+def TRZ(F1: Nat, kg: Nat, @FX0@, +hK0: {Nat.is_lt(0n, Nat.mul(Nat.sub(E, Nat.add(@N@, 4n)), 8n)) == True{} : Bool},
+    +crc: U32, +cnt: U32, +total: U32, +from: U32, +seen: U32, +ss: List<&2, U32>, +base: U64.U64, +acc: List<&2, Dr.Wv>, +r: Hb.RS, out: Array<U32>, +pos: U32, +hi: @HI@,
+    +hhP: {Nat.is_lt(Hb.rP(r), C2.halfk(3n, Hb.rC(r))) == False{} : Bool}, +hNe: {Nat.is_lt(@N@, Nat.sub(Hb.rP(r), C2.halfk(3n, Hb.rC(r)))) == True{} : Bool}, +heE: {Nat.is_lt(Nat.sub(Hb.rP(r), C2.halfk(3n, Hb.rC(r))), E) == True{} : Bool})
+    -> {Gx9.pt(1n+F1, Rr.mem_new(W.Wz{@BR@, out, pos, W.PEnd{}, True{}}, crc, cnt, total, from, True{}, seen), kg, @PTX@) == False{} : Bool}:
+  +hNE = Arr.BP.lt.trans(@N@, Nat.sub(Hb.rP(r), C2.halfk(3n, Hb.rC(r))), E, hNe, heE)
+  +hNU = Arr.BP.lt.trans(Nat.add(@N@, 1536n), Nat.add(E, 1536n), @U@, Gsk.ADDR(@N@, E, 1536n, hNE), Arr.BP.lt.trans(Nat.add(E, 1536n), Nat.add(E, 131072n), @U@, Nt.lt.addl(E, 1536n, 131072n, {==}), hEU))
+  TRE(F1, kg, Crc32.fast(out, from, (pos - from : U32), crc), @FXA0@, 0n, hK0, hNU, r, hi, pos, (cnt + (pos - from : U32) : U32), (total + (pos - from : U32) : U32), Rr.mem_seen(seen, (pos - from : U32)), ss, base, acc, hhP, hNe, heE)
+
 # The walk
 # --------
 
@@ -431,12 +455,32 @@ def FJ1(eof: Bool, F: Nat, @FX0@, @FXK@, +crc: U32, +cnt: U32, +total: U32, +fro
           MW(F1, @FXA@, Gx9.pt(1n+F1, Rr.mem_new(W.Wz{@BR@, out, pos, W.PFull{p}, last}, crc, cnt, total, from, True{}, seen), kg, @PTX@),
             FW1(F1, kg, Crc32.fast(out, from, (pos - from : U32), crc), @FXA@, r, hi, hle, h33, p, k, pos, last, (cnt + (pos - from : U32) : U32), (total + (pos - from : U32) : U32), Rr.mem_seen(seen, (pos - from : U32)), ss, base, acc))
 
+# the member's end (SEd, last) on a far reader (J.FARE, xgs 16): the
+# trailer at its byte e, N < e < E (TRA)
+def FE1(eof: Bool, F: Nat, @FX0@, @FXK@, +crc: U32, +cnt: U32, +total: U32, +from: U32, +seen: U32, +kg: Nat, +ss: List<&2, U32>, +base: U64.U64, +acc: List<&2, Dr.Wv>,
+    +r: Hb.RS, out: Array<U32>, +pos: U32, +hi: @HI@, +hle: @HLE@, +h33: @H33@)
+    -> {Bool.and(eof, Gx9.pt(F, Rr.mem_new(W.Wz{@BR@, out, pos, W.PEnd{}, True{}}, crc, cnt, total, from, eof, seen), kg, @PTX@)) == False{} : Bool}:
+  match eof:
+    case False{}:
+      {==}
+    case True{}:
+      match F:
+        case 0n:
+          {==}
+        case 1n+(+F1):
+          +hNP = Nt.le.lt(@N@, Nat.add(@N@, 4n), Hb.rP(r), Nt.le.addr(@N@, 4n), Fwk.FARP(@RS@, E, r, @N@, K, hK, hle))
+          +hNE = Arr.BP.lt.trans(@N@, Hb.rP(r), E, hNP, PEB(zw, E, r, hi, h33))
+          +hNU = Arr.BP.lt.trans(Nat.add(@N@, 1536n), Nat.add(E, 1536n), @U@, Gsk.ADDR(@N@, E, 1536n, hNE), Arr.BP.lt.trans(Nat.add(E, 1536n), Nat.add(E, 131072n), @U@, Nt.lt.addl(E, 1536n, 131072n, {==}), hEU))
+          TRA(F1, kg, Crc32.fast(out, from, (pos - from : U32), crc), @FXA@, r, hi, hle, h33, pos, (cnt + (pos - from : U32) : U32), (total + (pos - from : U32) : U32), Rr.mem_seen(seen, (pos - from : U32)), ss, base, acc)
+
 # Exported: J.FAR for the frame's continuation (the done point after
 # mem_new; any drive fuel F, go fuel kg, drive state): a far reader's full
-# window in the input's last window never leads to done
+# window (FJ1) or stream end (FE1) in the input's last window never leads
+# to done
 def FJ(@FX0@, +F: Nat, +crc: U32, +cnt: U32, +total: U32, +from: U32, +seen: U32, +kg: Nat, +ss: List<&2, U32>, +base: U64.U64, +acc: List<&2, Dr.Wv>, +eof: Bool)
     -> J.FAR(d, @RS@, n, E, Q, eof, y => Gx9.pt(F, Rr.mem_new(y, crc, cnt, total, from, eof, seen), kg, @PTX@)):
-  K => hK => r => out => pos => last => hi => hle => h33 => p => k => FJ1(eof, F, @FXA0@, K, hK, crc, cnt, total, from, seen, kg, ss, base, acc, r, out, pos, last, hi, hle, h33, p, k)
+  S5r.RX{K => hK => r => out => pos => last => hi => hle => h33 => p => k => FJ1(eof, F, @FXA0@, K, hK, crc, cnt, total, from, seen, kg, ss, base, acc, r, out, pos, last, hi, hle, h33, p, k),
+    K => hK => r => out => pos => hi => hle => h33 => FE1(eof, F, @FXA0@, K, hK, crc, cnt, total, from, seen, kg, ss, base, acc, r, out, pos, hi, hle, h33)}
 '''
 
 T = T.replace("@FXK@", FXK)

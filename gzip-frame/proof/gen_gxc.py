@@ -81,6 +81,7 @@ import ../../deflate/deflate.bend as D
 import ../../deflate/window.bend as W
 import ../../deflate/wdrive.bend as Wd
 import ../../deflate/proof/s5jm.bend as J
+import ../../deflate/proof/s5rm.bend as S5r
 import ../../deflate/proof/wu64.bend as Wu
 import ../../deflate/proof/hblock.bend as Hb
 import ../../deflate/proof/wstep.bend as Ws
@@ -547,8 +548,11 @@ def FQ1(eof: Bool, -b: Bool, -c: Bool, +h: {Bool.and(eof, b) == False{} : Bool})
 def FQ(+d: Nat, +rs: List<&2, U32>, +n: U32, +E: Nat, +Q: Nat, +F: Nat, %s, %s, +zn: U64.U64,
     hf: J.FAR(d, rs, n, E, Q, eof, x => Gx9.pt(F, Rr.mem_new(x, crc, cnt, total, from, eof, seen), kg, %s, ss, base, acc, z, lim)))
     -> J.FAR(d, rs, n, E, Q, eof, %s):
-  K => hK => r => out => pos => last => hi => hle => h33 => p => k => FQ1(eof, Gx9.pt(F, Rr.mem_new(W.Wz{Hb.BR(d, rs, n, r), out, pos, W.PFull{p}, last}, crc, cnt, total, from, eof, seen), kg, %s, ss, base, acc, z, lim), U64.eq(zend(F, stz(W.Wz{Hb.BR(d, rs, n, r), out, pos, W.PFull{p}, last}, crc, cnt, total, from, eof, seen, %s, ss, base, acc, z, lim), z, lim), zn), hf(K, hK, r, out, pos, last, hi, hle, h33, p, k))
-""" % (SPG, ZL, GI, kxl(), GI, GI))
+  match hf:
+    case S5r.RX{fu, fe}:
+      S5r.RX{K => hK => r => out => pos => last => hi => hle => h33 => p => k => FQ1(eof, Gx9.pt(F, Rr.mem_new(W.Wz{Hb.BR(d, rs, n, r), out, pos, W.PFull{p}, last}, crc, cnt, total, from, eof, seen), kg, %s, ss, base, acc, z, lim), U64.eq(zend(F, stz(W.Wz{Hb.BR(d, rs, n, r), out, pos, W.PFull{p}, last}, crc, cnt, total, from, eof, seen, %s, ss, base, acc, z, lim), z, lim), zn), fu(K, hK, r, out, pos, last, hi, hle, h33, p, k)),
+        K => hK => r => out => pos => hi => hle => h33 => FQ1(eof, Gx9.pt(F, Rr.mem_new(W.Wz{Hb.BR(d, rs, n, r), out, pos, W.PEnd{}, True{}}, crc, cnt, total, from, eof, seen), kg, %s, ss, base, acc, z, lim), U64.eq(zend(F, stz(W.Wz{Hb.BR(d, rs, n, r), out, pos, W.PEnd{}, True{}}, crc, cnt, total, from, eof, seen, %s, ss, base, acc, z, lim), z, lim), zn), fe(K, hK, r, out, pos, hi, hle, h33))}
+""" % (SPG, ZL, GI, kxl(), GI, GI, GI, GI))
 
 # ---------------------------------------------------------------------------
 # A full output window in the packed form

@@ -29,6 +29,7 @@ import ../../deflate/deflate.bend as D
 import ../../deflate/window.bend as W
 import ../../deflate/wdrive.bend as Wd
 import ../../deflate/proof/s5jm.bend as J
+import ../../deflate/proof/s5rm.bend as S5r
 import ../../deflate/proof/wu64.bend as Wu
 import ../../deflate/proof/hblock.bend as Hb
 import ../../deflate/proof/wstep.bend as Ws
@@ -336,7 +337,10 @@ def FQ1(eof: Bool, -b: Bool, -c: Bool, +h: {Bool.and(eof, b) == False{} : Bool})
 def FQ(+d: Nat, +rs: List<&2, U32>, +n: U32, +E: Nat, +Q: Nat, +F: Nat, +crc: U32, +cnt: U32, +total: U32, +from: U32, +eof: Bool, +seen: U32, +kg: Nat, +inb: U64.U64, +zs: U64.U64, +cin: U32, +ss: List<&2, U32>, +base: U64.U64, +acc: List<&2, Dr.Wv>, +z: List<&2, U32>, +lim: U32, +zn: U64.U64,
     hf: J.FAR(d, rs, n, E, Q, eof, x => Gx9.pt(F, Rr.mem_new(x, crc, cnt, total, from, eof, seen), kg, Rr.Gi{inb, zs, cin}, ss, base, acc, z, lim)))
     -> J.FAR(d, rs, n, E, Q, eof, x => Bool.and(Gx9.pt(F, Rr.mem_new(x, crc, cnt, total, from, eof, seen), kg, Rr.Gi{inb, zs, cin}, ss, base, acc, z, lim), U64.eq(zend(F, stz(x, crc, cnt, total, from, eof, seen, Rr.Gi{inb, zs, cin}, ss, base, acc, z, lim), z, lim), zn))):
-  K => hK => r => out => pos => last => hi => hle => h33 => p => k => FQ1(eof, Gx9.pt(F, Rr.mem_new(W.Wz{Hb.BR(d, rs, n, r), out, pos, W.PFull{p}, last}, crc, cnt, total, from, eof, seen), kg, Rr.Gi{inb, zs, cin}, ss, base, acc, z, lim), U64.eq(zend(F, stz(W.Wz{Hb.BR(d, rs, n, r), out, pos, W.PFull{p}, last}, crc, cnt, total, from, eof, seen, Rr.Gi{inb, zs, cin}, ss, base, acc, z, lim), z, lim), zn), hf(K, hK, r, out, pos, last, hi, hle, h33, p, k))
+  match hf:
+    case S5r.RX{fu, fe}:
+      S5r.RX{K => hK => r => out => pos => last => hi => hle => h33 => p => k => FQ1(eof, Gx9.pt(F, Rr.mem_new(W.Wz{Hb.BR(d, rs, n, r), out, pos, W.PFull{p}, last}, crc, cnt, total, from, eof, seen), kg, Rr.Gi{inb, zs, cin}, ss, base, acc, z, lim), U64.eq(zend(F, stz(W.Wz{Hb.BR(d, rs, n, r), out, pos, W.PFull{p}, last}, crc, cnt, total, from, eof, seen, Rr.Gi{inb, zs, cin}, ss, base, acc, z, lim), z, lim), zn), fu(K, hK, r, out, pos, last, hi, hle, h33, p, k)),
+        K => hK => r => out => pos => hi => hle => h33 => FQ1(eof, Gx9.pt(F, Rr.mem_new(W.Wz{Hb.BR(d, rs, n, r), out, pos, W.PEnd{}, True{}}, crc, cnt, total, from, eof, seen), kg, Rr.Gi{inb, zs, cin}, ss, base, acc, z, lim), U64.eq(zend(F, stz(W.Wz{Hb.BR(d, rs, n, r), out, pos, W.PEnd{}, True{}}, crc, cnt, total, from, eof, seen, Rr.Gi{inb, zs, cin}, ss, base, acc, z, lim), z, lim), zn), fe(K, hK, r, out, pos, hi, hle, h33))}
 
 # A full output window
 # --------------------

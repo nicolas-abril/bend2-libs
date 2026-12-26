@@ -79,6 +79,7 @@ def zv(+z: List<&2, U32>, +k: Nat, +P: Nat, +C: Nat, +buf: U32) -> List<&2, Bool
 type RT<-z: List<&2, U32>, -k: Nat, -zn: U64.U64, -Q: Nat, -Pa: Nat, -C: Nat, -buf: U32, -L: Nat, -sd: SD> is Type:
   RT{+inb: U64.U64, +I: Nat, +hI: {U64.to_nat(inb) == I : Nat}, +re: Hb.RS, +hr: {Hb.rinv(re) == True{} : Bool}, +hwr: {Nat.is_lt(Nat.add(I, Hb.rP(re)), U64.up(64n, 1n)) == True{} : Bool},
     +hdone: {U64.eq(Wd.end_at(U32.is_lt(Hb.rpos(re), U32.shrn(Hb.rcnt(re), 3n)), inb, Hb.rpos(re), U32.shrn(Hb.rcnt(re), 3n)), zn) == True{} : Bool},
+    +hzr: {Nat.is_lt(Pk.lenn(z), U64.to_nat(zn)) == False{} : Bool},
     +hPE: {Nat.is_lt(Nat.add(Pk.lenn(Lk.rev_onto(z, [])), k), Nat.add(I, Hb.rP(re))) == False{} : Bool},
     +m: Wm.Mp, +hv: {zv(z, k, Pa, C, buf) == S.app(Wm.menc(m), zv(z, k, Nat.add(I, Hb.rP(re)), Hb.rC(re), Hb.rbuf(re))) : List<&2, Bool>},
     +hw: {Wm.mwf(m, Hc(L), Q) == True{} : Bool}, +hpk: {Ws.mpk(m) == True{} : Bool}, +ho: {Nat.add(mof(m), S.blen(zv(z, k, Pa, C, buf))) == Nat.add(Ta.d8(Nat.add(Pk.lenn(Lk.rev_onto(z, [])), k)), mcur(m)) : Nat}, sh: SHP<sd, m>}
@@ -103,12 +104,13 @@ def ZVLE(+z: List<&2, U32>, +k: Nat, +P: Nat, +C: Nat, +buf: U32, +hC: {Nat.is_l
 # ze: RT there, past the final block (m has no blocks; the end reader is r)
 def DONE(+z: List<&2, U32>, +k: Nat, +zn: U64.U64, +Q: Nat, +L: Nat, +inb: U64.U64, +I: Nat, +hI: {U64.to_nat(inb) == I : Nat}, +r: Hb.RS, +hr: {Hb.rinv(r) == True{} : Bool}, +hwr: {Nat.is_lt(Nat.add(I, Hb.rP(r)), U64.up(64n, 1n)) == True{} : Bool},
     +hdone: {U64.eq(Wd.end_at(U32.is_lt(Hb.rpos(r), U32.shrn(Hb.rcnt(r), 3n)), inb, Hb.rpos(r), U32.shrn(Hb.rcnt(r), 3n)), zn) == True{} : Bool},
+    +hzr: {Nat.is_lt(Pk.lenn(z), U64.to_nat(zn)) == False{} : Bool},
     +hPE: {Nat.is_lt(Nat.add(Pk.lenn(Lk.rev_onto(z, [])), k), Nat.add(I, Hb.rP(r))) == False{} : Bool}, +hC: {Nat.is_lt(Hb.rC(r), 1n+Ta.d8(Nat.add(I, Hb.rP(r)))) == True{} : Bool}) -> RT<z, k, zn, Q, Nat.add(I, Hb.rP(r)), Hb.rC(r), Hb.rbuf(r), L, DE{}>:
   +D = Ta.d8(Nat.add(Pk.lenn(Lk.rev_onto(z, [])), k))
   +V = S.blen(zv(z, k, Nat.add(I, Hb.rP(r)), Hb.rC(r), Hb.rbuf(r)))
   +o = Nat.sub(D, V)
   +ho = Equal.trans(Nat, Nat.add(o, V), Nat.add(V, o), Nat.add(D, 0n), Arr.C4.Nat.add_comm(o, V), Equal.trans(Nat, Nat.add(V, o), D, Nat.add(D, 0n), Rd.add.sub(V, D, ZVLE(z, k, Nat.add(I, Hb.rP(r)), Hb.rC(r), Hb.rbuf(r), hC, hPE)), Equal.sym(Nat, Nat.add(D, 0n), D, Arr.C4.Nat.add_zero(D))))
-  RT{inb, I, hI, r, hr, hwr, hdone, hPE, Wm.MH{o, [], []}, {==}, {==}, {==}, ho, PE{o, [], {==}, {==}}}
+  RT{inb, I, hI, r, hr, hwr, hdone, hzr, hPE, Wm.MH{o, [], []}, {==}, {==}, {==}, ho, PE{o, [], {==}, {==}}}
 
 # the phase description's tag and flag
 def sdh(+sd: SD) -> Bool:

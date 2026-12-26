@@ -170,6 +170,7 @@ def ZLA(+z: List<&2, U32>, +k: Nat, +Pa: Nat, +C: Nat, +buf: U32, +X: List<&2, B
 def BU.u(+z: List<&2, U32>, +k: Nat, +zn: U64.U64, +Q: Nat, +Pa: Nat, +C: Nat, +buf: U32, +Pa2: Nat, +C2: Nat, +buf2: U32, +L: Nat, +sd: S5r.SD, +us: List<&2, St.Tk>,
     +inb: U64.U64, +I: Nat, +hI: {U64.to_nat(inb) == I : Nat}, +re: Hb.RS, +hr: {Hb.rinv(re) == True{} : Bool}, +hwr: {Nat.is_lt(Nat.add(I, Hb.rP(re)), U64.up(64n, 1n)) == True{} : Bool},
     +hdone: {U64.eq(Wd.end_at(U32.is_lt(Hb.rpos(re), U32.shrn(Hb.rcnt(re), 3n)), inb, Hb.rpos(re), U32.shrn(Hb.rcnt(re), 3n)), zn) == True{} : Bool},
+    +hzr: {Nat.is_lt(Pk.lenn(z), U64.to_nat(zn)) == False{} : Bool},
     +hPE: {Nat.is_lt(Nat.add(Pk.lenn(Lk.rev_onto(z, [])), k), Nat.add(I, Hb.rP(re))) == False{} : Bool},
     +m: Wm.Mp, +hv: {S5r.zv(z, k, Pa2, C2, buf2) == S.app(Wm.menc(m), S5r.zv(z, k, Nat.add(I, Hb.rP(re)), Hb.rC(re), Hb.rbuf(re))) : List<&2, Bool>},
     +hw: {Wm.mwf(m, S5r.Hc(Pk.lenn(St.tsem(us, S5r.Hc(L)))), Q) == True{} : Bool}, +hpk: {Ws.mpk(m) == True{} : Bool},
@@ -204,7 +205,7 @@ def BU.u(+z: List<&2, U32>, +k: Nat, +zn: U64.U64, +Q: Nat, +Pa: Nat, +C: Nat, +
     Equal.cong(Nat, Nat, x => Nat.add(o, x), S.blen(S5r.zv(z, k, Pa, C, buf)), Nat.add(S.blen(a), S.blen(Z2)), ZLA(z, k, Pa, C, buf, a, Pa2, C2, buf2, hv0)),
     Equal.trans(Nat, Nat.add(o, Nat.add(S.blen(a), S.blen(Z2))), Nat.add(D, Nat.add(S.blen(a), S.blen(b))), Nat.add(D, S.blen(St.encts(l1, l2, tapp(us, ts)))), ARI(o, S.blen(a), S.blen(Z2), D, S.blen(b), ho1),
       Equal.cong(Nat, Nat, x => Nat.add(D, x), Nat.add(S.blen(a), S.blen(b)), S.blen(St.encts(l1, l2, tapp(us, ts))), Equal.trans(Nat, Nat.add(S.blen(a), S.blen(b)), S.blen(S.app(a, b)), S.blen(St.encts(l1, l2, tapp(us, ts))), Equal.sym(Nat, S.blen(S.app(a, b)), Nat.add(S.blen(a), S.blen(b)), RB.app.len(a, b)), Equal.cong(List<&2, Bool>, Nat, x => S.blen(x), S.app(a, b), St.encts(l1, l2, tapp(us, ts)), Equal.sym(List<&2, Bool>, St.encts(l1, l2, tapp(us, ts)), S.app(a, b), ENCA(l1, l2, us, ts)))))))
-  S5r.RT{inb, I, hI, re, hr, hwr, hdone, hPE, M0, hvF, hwF, hpF, hoF, S5r.PU{dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, tapp(us, ts), fin, o, fs, ps, TSXA(us, ts, hx0, hx), he, {==}}}
+  S5r.RT{inb, I, hI, re, hr, hwr, hdone, hzr, hPE, M0, hvF, hwF, hpF, hoF, S5r.PU{dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, tapp(us, ts), fin, o, fs, ps, TSXA(us, ts, hx0, hx), he, {==}}}
 
 # Exported: k tokens us of a Huffman block (its tables l1, l2), checked
 # after a history of L bytes: RT after them (output L + their bytes) gives
@@ -213,7 +214,7 @@ def BU(+z: List<&2, U32>, +k: Nat, +zn: U64.U64, +Q: Nat, +Pa: Nat, +C: Nat, +bu
     +hv0: {S5r.zv(z, k, Pa, C, buf) == S.app(Wc.enctl(l1, l2, us), S5r.zv(z, k, Pa2, C2, buf2)) : List<&2, Bool>}, +hw0: {Wc.tswl(us, l1, l2, S5r.Hc(L)) == True{} : Bool}, +hx0: {St.tsx(us) == True{} : Bool},
     t: S5r.RT<z, k, zn, Q, Pa2, C2, buf2, Pk.lenn(St.tsem(us, S5r.Hc(L))), S5r.DU{dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, fin}>) -> S5r.RT<z, k, zn, Q, Pa, C, buf, L, S5r.DU{dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, fin}>:
   match t:
-    case S5r.RT{+inb, +I, +hI, +re, +hr, +hwr, +hdone, +hPE, +m, +hv, +hw, +hpk, +ho, sh}:
+    case S5r.RT{+inb, +I, +hI, +re, +hr, +hwr, +hdone, +hzr, +hPE, +m, +hv, +hw, +hpk, +ho, sh}:
       match sh:
         case S5r.PH{+last, +o, +fs, +ps, +hl, +he, +hm}:
           NSD(S5r.RT<z, k, zn, Q, Pa, C, buf, L, S5r.DU{dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, fin}>, S5r.DU{dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, fin}, S5r.DH{last}, he, {==})
@@ -225,7 +226,7 @@ def BU(+z: List<&2, U32>, +k: Nat, +zn: U64.U64, +Q: Nat, +Pa: Nat, +C: Nat, +bu
             Equal.trans(List<&2, Bool>, S.app(Wc.enctl(l1, l2, us), S5r.zv(z, k, Pa2, C2, buf2)), S.app(Wc.enctl(l1b, l2, us), S5r.zv(z, k, Pa2, C2, buf2)), S.app(Wc.enctl(l1b, l2b, us), S5r.zv(z, k, Pa2, C2, buf2)), Equal.cong(List<&2, Nat>, List<&2, Bool>, x => S.app(Wc.enctl(x, l2, us), S5r.zv(z, k, Pa2, C2, buf2)), l1, l1b, e1), Equal.cong(List<&2, Nat>, List<&2, Bool>, y => S.app(Wc.enctl(l1b, y, us), S5r.zv(z, k, Pa2, C2, buf2)), l2, l2b, e2)))
           +hw0b = Equal.trans(Bool, Wc.tswl(us, l1b, l2b, S5r.Hc(L)), Wc.tswl(us, l1, l2, S5r.Hc(L)), True{},
             Equal.trans(Bool, Wc.tswl(us, l1b, l2b, S5r.Hc(L)), Wc.tswl(us, l1, l2b, S5r.Hc(L)), Wc.tswl(us, l1, l2, S5r.Hc(L)), Equal.cong(List<&2, Nat>, Bool, x => Wc.tswl(us, x, l2b, S5r.Hc(L)), l1b, l1, Equal.sym(List<&2, Nat>, l1, l1b, e1)), Equal.cong(List<&2, Nat>, Bool, y => Wc.tswl(us, l1, y, S5r.Hc(L)), l2b, l2, Equal.sym(List<&2, Nat>, l2, l2b, e2))), hw0)
-          BU.u(z, k, zn, Q, Pa, C, buf, Pa2, C2, buf2, L, S5r.DU{dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, fin}, us, inb, I, hI, re, hr, hwr, hdone, hPE, m, hv, hw, hpk, ho, dl1b, Lt1b, l1b, nU1b, dl2b, Lt2b, l2b, nU2b, ts, finb, o, fs, ps, hx, he, hm, hv0b, hw0b, hx0)
+          BU.u(z, k, zn, Q, Pa, C, buf, Pa2, C2, buf2, L, S5r.DU{dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, fin}, us, inb, I, hI, re, hr, hwr, hdone, hzr, hPE, m, hv, hw, hpk, ho, dl1b, Lt1b, l1b, nU1b, dl2b, Lt2b, l2b, nU2b, ts, finb, o, fs, ps, hx, he, hm, hv0b, hw0b, hx0)
         case S5r.PS{+left, +bs, +finb, +o, +fs, +ps, +hb, +hz, +he, +hm}:
           NSD(S5r.RT<z, k, zn, Q, Pa, C, buf, L, S5r.DU{dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, fin}>, S5r.DU{dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, fin}, S5r.DS{left, finb}, he, {==})
         case S5r.PE{+o, +ps, +he, +hm}:
@@ -237,6 +238,7 @@ def BU(+z: List<&2, U32>, +k: Nat, +zn: U64.U64, +Q: Nat, +Pa: Nat, +C: Nat, +bu
 def BE.u(+z: List<&2, U32>, +k: Nat, +zn: U64.U64, +Q: Nat, +Pa: Nat, +C: Nat, +buf: U32, +Pa2: Nat, +C2: Nat, +buf2: U32, +L: Nat, +dl1: Nat, +Lt1: Arr.D.BT, +l1: List<&2, Nat>, +nU1: U32, +dl2: Nat, +Lt2: Arr.D.BT, +l2: List<&2, Nat>, +nU2: U32, +fin: Bool, +us: List<&2, St.Tk>,
     +inb: U64.U64, +I: Nat, +hI: {U64.to_nat(inb) == I : Nat}, +re: Hb.RS, +hr: {Hb.rinv(re) == True{} : Bool}, +hwr: {Nat.is_lt(Nat.add(I, Hb.rP(re)), U64.up(64n, 1n)) == True{} : Bool},
     +hdone: {U64.eq(Wd.end_at(U32.is_lt(Hb.rpos(re), U32.shrn(Hb.rcnt(re), 3n)), inb, Hb.rpos(re), U32.shrn(Hb.rcnt(re), 3n)), zn) == True{} : Bool},
+    +hzr: {Nat.is_lt(Pk.lenn(z), U64.to_nat(zn)) == False{} : Bool},
     +hPE: {Nat.is_lt(Nat.add(Pk.lenn(Lk.rev_onto(z, [])), k), Nat.add(I, Hb.rP(re))) == False{} : Bool},
     +m: Wm.Mp, +hv: {S5r.zv(z, k, Pa2, C2, buf2) == S.app(Wm.menc(m), S5r.zv(z, k, Nat.add(I, Hb.rP(re)), Hb.rC(re), Hb.rbuf(re))) : List<&2, Bool>},
     +hw: {Wm.mwf(m, S5r.Hc(Pk.lenn(St.tsem(us, S5r.Hc(L)))), Q) == True{} : Bool}, +hpk: {Ws.mpk(m) == True{} : Bool},
@@ -267,7 +269,7 @@ def BE.u(+z: List<&2, U32>, +k: Nat, +zn: U64.U64, +Q: Nat, +Pa: Nat, +C: Nat, +
     Equal.cong(Nat, Nat, x => Nat.add(o, x), S.blen(S5r.zv(z, k, Pa, C, buf)), Nat.add(S.blen(a), S.blen(Z2)), ZLA(z, k, Pa, C, buf, a, Pa2, C2, buf2, hv0)),
     Equal.trans(Nat, Nat.add(o, Nat.add(S.blen(a), S.blen(Z2))), Nat.add(D, Nat.add(S.blen(a), 0n)), Nat.add(D, S.blen(a)), ARI(o, S.blen(a), S.blen(Z2), D, 0n, ho1),
       Equal.cong(Nat, Nat, x => Nat.add(D, x), Nat.add(S.blen(a), 0n), S.blen(a), Arr.C4.Nat.add_zero(S.blen(a)))))
-  S5r.RT{inb, I, hI, re, hr, hwr, hdone, hPE, M0, hvF, hwF, hpF, hoF, S5r.PU{dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, us, fin, o, fs, ps, hx0, {==}, {==}}}
+  S5r.RT{inb, I, hI, re, hr, hwr, hdone, hzr, hPE, M0, hvF, hwF, hpF, hoF, S5r.PU{dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, us, fin, o, fs, ps, hx0, {==}, {==}}}
 
 # Exported: a Huffman block's last tokens us and its end of block, checked
 # after L bytes: RT at the header after (the flag fin) gives RT before
@@ -275,10 +277,10 @@ def BE(+z: List<&2, U32>, +k: Nat, +zn: U64.U64, +Q: Nat, +Pa: Nat, +C: Nat, +bu
     +hv0: {S5r.zv(z, k, Pa, C, buf) == S.app(St.encts(l1, l2, us), S5r.zv(z, k, Pa2, C2, buf2)) : List<&2, Bool>}, +hw0: {Hb.tsw(us, l1, l2, S5r.Hc(L)) == True{} : Bool}, +hx0: {St.tsx(us) == True{} : Bool},
     t: S5r.RT<z, k, zn, Q, Pa2, C2, buf2, Pk.lenn(St.tsem(us, S5r.Hc(L))), S5r.DH{fin}>) -> S5r.RT<z, k, zn, Q, Pa, C, buf, L, S5r.DU{dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, fin}>:
   match t:
-    case S5r.RT{+inb, +I, +hI, +re, +hr, +hwr, +hdone, +hPE, +m, +hv, +hw, +hpk, +ho, sh}:
+    case S5r.RT{+inb, +I, +hI, +re, +hr, +hwr, +hdone, +hzr, +hPE, +m, +hv, +hw, +hpk, +ho, sh}:
       match sh:
         case S5r.PH{+last, +o, +fs, +ps, +hl, +he, +hm}:
-          BE.u(z, k, zn, Q, Pa, C, buf, Pa2, C2, buf2, L, dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, fin, us, inb, I, hI, re, hr, hwr, hdone, hPE, m, hv, hw, hpk, ho, last, o, fs, ps, hl, Equal.cong(S5r.SD, Bool, x => sdf(x), S5r.DH{fin}, S5r.DH{last}, he), hm, hv0, hw0, hx0)
+          BE.u(z, k, zn, Q, Pa, C, buf, Pa2, C2, buf2, L, dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, fin, us, inb, I, hI, re, hr, hwr, hdone, hzr, hPE, m, hv, hw, hpk, ho, last, o, fs, ps, hl, Equal.cong(S5r.SD, Bool, x => sdf(x), S5r.DH{fin}, S5r.DH{last}, he), hm, hv0, hw0, hx0)
         case S5r.PU{+dl1b, +Lt1b, +l1b, +nU1b, +dl2b, +Lt2b, +l2b, +nU2b, +ts, +finb, +o, +fs, +ps, +hx, +he, +hm}:
           NSD(S5r.RT<z, k, zn, Q, Pa, C, buf, L, S5r.DU{dl1, Lt1, l1, nU1, dl2, Lt2, l2, nU2, fin}>, S5r.DH{fin}, S5r.DU{dl1b, Lt1b, l1b, nU1b, dl2b, Lt2b, l2b, nU2b, finb}, he, {==})
         case S5r.PS{+left, +bs, +finb, +o, +fs, +ps, +hb, +hz, +he, +hm}:
@@ -289,7 +291,7 @@ def BE(+z: List<&2, U32>, +k: Nat, +zn: U64.U64, +Q: Nat, +Pa: Nat, +C: Nat, +bu
 # Exported: the header place with the last flag set is the end
 def BL(+z: List<&2, U32>, +k: Nat, +zn: U64.U64, +Q: Nat, +Pa: Nat, +C: Nat, +buf: U32, +L: Nat, t: S5r.RT<z, k, zn, Q, Pa, C, buf, L, S5r.DE{}>) -> S5r.RT<z, k, zn, Q, Pa, C, buf, L, S5r.DH{True{}}>:
   match t:
-    case S5r.RT{+inb, +I, +hI, +re, +hr, +hwr, +hdone, +hPE, +m, +hv, +hw, +hpk, +ho, sh}:
+    case S5r.RT{+inb, +I, +hI, +re, +hr, +hwr, +hdone, +hzr, +hPE, +m, +hv, +hw, +hpk, +ho, sh}:
       match sh:
         case S5r.PH{+last, +o, +fs, +ps, +hl, +he, +hm}:
           NSD(S5r.RT<z, k, zn, Q, Pa, C, buf, L, S5r.DH{True{}}>, S5r.DE{}, S5r.DH{last}, he, {==})
@@ -298,7 +300,7 @@ def BL(+z: List<&2, U32>, +k: Nat, +zn: U64.U64, +Q: Nat, +Pa: Nat, +C: Nat, +bu
         case S5r.PS{+left, +bs, +finb, +o, +fs, +ps, +hb, +hz, +he, +hm}:
           NSD(S5r.RT<z, k, zn, Q, Pa, C, buf, L, S5r.DH{True{}}>, S5r.DE{}, S5r.DS{left, finb}, he, {==})
         case S5r.PE{+o, +ps, +he, +hm}:
-          S5r.RT{inb, I, hI, re, hr, hwr, hdone, hPE, m, hv, hw, hpk, ho, S5r.PH{True{}, o, [], ps, {==}, {==}, hm}}
+          S5r.RT{inb, I, hI, re, hr, hwr, hdone, hzr, hPE, m, hv, hw, hpk, ho, S5r.PH{True{}, o, [], ps, {==}, {==}, hm}}
 
 # Headers
 # -------
@@ -365,6 +367,7 @@ def OFE(+o: Nat, +x: Nat, +b: Nat, +D: Nat, +c: Nat, +o2: Nat, +h: {Nat.add(o, N
 def BH.u(+z: List<&2, U32>, +k: Nat, +zn: U64.U64, +Q: Nat, +Pa: Nat, +C: Nat, +buf: U32, +Pa2: Nat, +C2: Nat, +buf2: U32, +L: Nat, +fin: Bool, +b: St.Blk, +X: List<&2, Bool>, +lit: List<&2, Nat>, +dst: List<&2, Nat>, +ts: List<&2, St.Tk>, +o2: Nat, +fs: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>,
     +inb: U64.U64, +I: Nat, +hI: {U64.to_nat(inb) == I : Nat}, +re: Hb.RS, +hr: {Hb.rinv(re) == True{} : Bool}, +hwr: {Nat.is_lt(Nat.add(I, Hb.rP(re)), U64.up(64n, 1n)) == True{} : Bool},
     +hdone: {U64.eq(Wd.end_at(U32.is_lt(Hb.rpos(re), U32.shrn(Hb.rcnt(re), 3n)), inb, Hb.rpos(re), U32.shrn(Hb.rcnt(re), 3n)), zn) == True{} : Bool},
+    +hzr: {Nat.is_lt(Pk.lenn(z), U64.to_nat(zn)) == False{} : Bool},
     +hPE: {Nat.is_lt(Nat.add(Pk.lenn(Lk.rev_onto(z, [])), k), Nat.add(I, Hb.rP(re))) == False{} : Bool},
     +m: Wm.Mp, +hv: {S5r.zv(z, k, Pa2, C2, buf2) == S.app(Wm.menc(m), S5r.zv(z, k, Nat.add(I, Hb.rP(re)), Hb.rC(re), Hb.rbuf(re))) : List<&2, Bool>},
     +hw: {Wm.mwf(m, S5r.Hc(L), Q) == True{} : Bool}, +hpk: {Ws.mpk(m) == True{} : Bool},
@@ -403,14 +406,14 @@ def BH.u(+z: List<&2, U32>, +k: Nat, +zn: U64.U64, +Q: Nat, +Pa: Nat, +C: Nat, +
   +hwF = Arr.BP.and.mk(Dc.okb(b, H, Q), Bool.and(Dc.beq(fin, Dc.isnilF(fs)), Dc.wfg(fs, St.bsem(b, H), Q)), hok, hR2)
   +hpM = Equal.trans(Bool, St.padsok(fs, ps, o2), Ws.mpk(m), True{}, Equal.cong(Wm.Mp, Bool, x => Ws.mpk(x), M, m, Equal.sym(Wm.Mp, m, M, hm)), hpk)
   +hpF = Arr.BP.and.mk(St.pok(b, o, []), St.padsok(fs, ps, Nat.add(o, S.blen(St.encb(fin, o, b)))), hpo, Equal.trans(Bool, St.padsok(fs, ps, Nat.add(o, S.blen(St.encb(fin, o, b)))), St.padsok(fs, ps, o2), True{}, Equal.cong(Nat, Bool, y => St.padsok(fs, ps, y), Nat.add(o, S.blen(St.encb(fin, o, b))), o2, eo), hpM))
-  S5r.RT{inb, I, hI, re, hr, hwr, hdone, hPE, M0, hvF, hwF, hpF, hB, S5r.PH{False{}, o, F0, Con{[], ps}, {==}, {==}, {==}}}
+  S5r.RT{inb, I, hI, re, hr, hwr, hdone, hzr, hPE, M0, hvF, hwF, hpF, hB, S5r.PH{False{}, o, F0, Con{[], ps}, {==}, {==}, {==}}}
 
 # Exported: a fixed block's header: RT in the block after it gives RT at
 # the header
 def BF(+z: List<&2, U32>, +k: Nat, +zn: U64.U64, +Q: Nat, +Pa: Nat, +C: Nat, +buf: U32, +Pa2: Nat, +C2: Nat, +buf2: U32, +L: Nat, +dl1: Nat, +Lt1: Arr.D.BT, +nU1: U32, +dl2: Nat, +Lt2: Arr.D.BT, +nU2: U32, +fin: Bool, +hv0: {S5r.zv(z, k, Pa, C, buf) == S.app([fin, True{}, False{}], S5r.zv(z, k, Pa2, C2, buf2)) : List<&2, Bool>}, +hC: {Nat.is_lt(C, 1n+Ta.d8(Pa)) == True{} : Bool}, +hPE0: {Nat.is_lt(Nat.add(Pk.lenn(Lk.rev_onto(z, [])), k), Pa) == False{} : Bool},
     t: S5r.RT<z, k, zn, Q, Pa2, C2, buf2, L, S5r.DU{dl1, Lt1, St.fixlit(), nU1, dl2, Lt2, St.fixdst(), nU2, fin}>) -> S5r.RT<z, k, zn, Q, Pa, C, buf, L, S5r.DH{False{}}>:
   match t:
-    case S5r.RT{+inb, +I, +hI, +re, +hr, +hwr, +hdone, +hPE, +m, +hv, +hw, +hpk, +ho, sh}:
+    case S5r.RT{+inb, +I, +hI, +re, +hr, +hwr, +hdone, +hzr, +hPE, +m, +hv, +hw, +hpk, +ho, sh}:
       match sh:
         case S5r.PU{+dl1b, +Lt1b, +l1b, +nU1b, +dl2b, +Lt2b, +l2b, +nU2b, +ts, +finb, +o, +fs, +ps, +hx, +he, +hm}:
           +DB : S5r.SD = S5r.DU{dl1b, Lt1b, l1b, nU1b, dl2b, Lt2b, l2b, nU2b, finb}
@@ -418,7 +421,7 @@ def BF(+z: List<&2, U32>, +k: Nat, +zn: U64.U64, +Q: Nat, +Pa: Nat, +C: Nat, +bu
           +e2 = Equal.cong(S5r.SD, List<&2, Nat>, x => sdu2(x), S5r.DU{dl1, Lt1, St.fixlit(), nU1, dl2, Lt2, St.fixdst(), nU2, fin}, DB, he)
           +e3 = Equal.cong(S5r.SD, Bool, x => sdf(x), S5r.DU{dl1, Lt1, St.fixlit(), nU1, dl2, Lt2, St.fixdst(), nU2, fin}, DB, he)
           +hm2 = Equal.trans(Wm.Mp, m, Wm.MU{l1b, l2b, ts, finb, o, fs, ps}, Wm.MU{St.fixlit(), St.fixdst(), ts, fin, o, fs, ps}, hm, Equal.sym(Wm.Mp, Wm.MU{St.fixlit(), St.fixdst(), ts, fin, o, fs, ps}, Wm.MU{l1b, l2b, ts, finb, o, fs, ps}, MUE(St.fixlit(), l1b, St.fixdst(), l2b, fin, finb, ts, o, fs, ps, e1, e2, e3)))
-          BH.u(z, k, zn, Q, Pa, C, buf, Pa2, C2, buf2, L, fin, St.BF{ts}, [fin, True{}, False{}], St.fixlit(), St.fixdst(), ts, o, fs, ps, inb, I, hI, re, hr, hwr, hdone, hPE, m, hv, hw, hpk, ho, hm2, hv0, hC, hPE0,
+          BH.u(z, k, zn, Q, Pa, C, buf, Pa2, C2, buf2, L, fin, St.BF{ts}, [fin, True{}, False{}], St.fixlit(), St.fixdst(), ts, o, fs, ps, inb, I, hI, re, hr, hwr, hdone, hzr, hPE, m, hv, hw, hpk, ho, hm2, hv0, hC, hPE0,
             Wm.MF.enc(fin, ts, Nat.sub(Ta.d8(Nat.add(Pk.lenn(Lk.rev_onto(z, [])), k)), S.blen(S5r.zv(z, k, Pa, C, buf))), fs, Con{[], ps}), RB.app.len([fin, True{}, False{}], St.encts(St.fixlit(), St.fixdst(), ts)), St.tsx(ts), hx, {==}, {==}, {==})
         case S5r.PH{+last, +o, +fs, +ps, +hl, +he, +hm}:
           NSD(S5r.RT<z, k, zn, Q, Pa, C, buf, L, S5r.DH{False{}}>, S5r.DU{dl1, Lt1, St.fixlit(), nU1, dl2, Lt2, St.fixdst(), nU2, fin}, S5r.DH{last}, he, {==})
@@ -438,7 +441,7 @@ def BD(+z: List<&2, U32>, +k: Nat, +zn: U64.U64, +Q: Nat, +Pa: Nat, +C: Nat, +bu
     +hv0: {S5r.zv(z, k, Pa, C, buf) == S.app([fin, False{}, True{}], S.app(S.bitsn(5n, U32.from_nat(Nat.sub(nl, 257n))), S.app(S.bitsn(5n, U32.from_nat(Nat.sub(nd, 1n))), S.app(S.bitsn(4n, U32.from_nat(Nat.sub(nc, 4n))), S.app(St.enccl(nc, 0n, cl), S.app(St.encr(cl, rle), S5r.zv(z, k, Pa2, C2, buf2))))))) : List<&2, Bool>}, +hwd: {Hd.dbw(nl, nd, nc, cl, rle, lit, dst, Q) == True{} : Bool}, +h287: {Nat.is_lt(nl, 287n) == True{} : Bool}, +hr16: {St.r16(rle) == True{} : Bool}, +hC: {Nat.is_lt(C, 1n+Ta.d8(Pa)) == True{} : Bool}, +hPE0: {Nat.is_lt(Nat.add(Pk.lenn(Lk.rev_onto(z, [])), k), Pa) == False{} : Bool},
     t: S5r.RT<z, k, zn, Q, Pa2, C2, buf2, L, S5r.DU{dl1, Lt1, lit, nU1, dl2, Lt2, dst, nU2, fin}>) -> S5r.RT<z, k, zn, Q, Pa, C, buf, L, S5r.DH{False{}}>:
   match t:
-    case S5r.RT{+inb, +I, +hI, +re, +hr, +hwr, +hdone, +hPE, +m, +hv, +hw, +hpk, +ho, sh}:
+    case S5r.RT{+inb, +I, +hI, +re, +hr, +hwr, +hdone, +hzr, +hPE, +m, +hv, +hw, +hpk, +ho, sh}:
       match sh:
         case S5r.PU{+dl1b, +Lt1b, +l1b, +nU1b, +dl2b, +Lt2b, +l2b, +nU2b, +ts, +finb, +o, +fs, +ps, +hx, +he, +hm}:
           +DB : S5r.SD = S5r.DU{dl1b, Lt1b, l1b, nU1b, dl2b, Lt2b, l2b, nU2b, finb}
@@ -453,7 +456,7 @@ def BD(+z: List<&2, U32>, +k: Nat, +zn: U64.U64, +Q: Nat, +Pa: Nat, +C: Nat, +bu
             Equal.cong(List<&2, Bool>, Nat, y => S.blen(y), St.encb(fin, O0, St.BD{nl, nd, nc, cl, rle, lit, dst, ts}), S.app(S.app([fin, False{}, True{}], S.app(S.bitsn(5n, U32.from_nat(Nat.sub(nl, 257n))), S.app(S.bitsn(5n, U32.from_nat(Nat.sub(nd, 1n))), S.app(S.bitsn(4n, U32.from_nat(Nat.sub(nc, 4n))), S.app(St.enccl(nc, 0n, cl), St.encr(cl, rle)))))), St.encts(lit, dst, ts)), AS6([fin, False{}, True{}], S.bitsn(5n, U32.from_nat(Nat.sub(nl, 257n))), S.bitsn(5n, U32.from_nat(Nat.sub(nd, 1n))), S.bitsn(4n, U32.from_nat(Nat.sub(nc, 4n))), St.enccl(nc, 0n, cl), St.encr(cl, rle), St.encts(lit, dst, ts))), RB.app.len(S.app([fin, False{}, True{}], S.app(S.bitsn(5n, U32.from_nat(Nat.sub(nl, 257n))), S.app(S.bitsn(5n, U32.from_nat(Nat.sub(nd, 1n))), S.app(S.bitsn(4n, U32.from_nat(Nat.sub(nc, 4n))), S.app(St.enccl(nc, 0n, cl), St.encr(cl, rle)))))), St.encts(lit, dst, ts)))
           +hv1 = Equal.trans(List<&2, Bool>, S5r.zv(z, k, Pa, C, buf), S.app([fin, False{}, True{}], S.app(S.bitsn(5n, U32.from_nat(Nat.sub(nl, 257n))), S.app(S.bitsn(5n, U32.from_nat(Nat.sub(nd, 1n))), S.app(S.bitsn(4n, U32.from_nat(Nat.sub(nc, 4n))), S.app(St.enccl(nc, 0n, cl), S.app(St.encr(cl, rle), S5r.zv(z, k, Pa2, C2, buf2))))))), S.app(S.app([fin, False{}, True{}], S.app(S.bitsn(5n, U32.from_nat(Nat.sub(nl, 257n))), S.app(S.bitsn(5n, U32.from_nat(Nat.sub(nd, 1n))), S.app(S.bitsn(4n, U32.from_nat(Nat.sub(nc, 4n))), S.app(St.enccl(nc, 0n, cl), St.encr(cl, rle)))))), S5r.zv(z, k, Pa2, C2, buf2)), hv0, AS6([fin, False{}, True{}], S.bitsn(5n, U32.from_nat(Nat.sub(nl, 257n))), S.bitsn(5n, U32.from_nat(Nat.sub(nd, 1n))), S.bitsn(4n, U32.from_nat(Nat.sub(nc, 4n))), St.enccl(nc, 0n, cl), St.encr(cl, rle), S5r.zv(z, k, Pa2, C2, buf2)))
           +hokx = Arr.BP.and.mk(Hd.dbw(nl, nd, nc, cl, rle, lit, dst, Q), Bool.and(Nat.is_lt(nl, 287n), Bool.and(St.r16(rle), St.tsx(ts))), hwd, Arr.BP.and.mk(Nat.is_lt(nl, 287n), Bool.and(St.r16(rle), St.tsx(ts)), h287, Arr.BP.and.mk(St.r16(rle), St.tsx(ts), hr16, hx)))
-          BH.u(z, k, zn, Q, Pa, C, buf, Pa2, C2, buf2, L, fin, St.BD{nl, nd, nc, cl, rle, lit, dst, ts}, S.app([fin, False{}, True{}], S.app(S.bitsn(5n, U32.from_nat(Nat.sub(nl, 257n))), S.app(S.bitsn(5n, U32.from_nat(Nat.sub(nd, 1n))), S.app(S.bitsn(4n, U32.from_nat(Nat.sub(nc, 4n))), S.app(St.enccl(nc, 0n, cl), St.encr(cl, rle)))))), lit, dst, ts, o, fs, ps, inb, I, hI, re, hr, hwr, hdone, hPE, m, hv, hw, hpk, ho, hm2, hv1, hC, hPE0,
+          BH.u(z, k, zn, Q, Pa, C, buf, Pa2, C2, buf2, L, fin, St.BD{nl, nd, nc, cl, rle, lit, dst, ts}, S.app([fin, False{}, True{}], S.app(S.bitsn(5n, U32.from_nat(Nat.sub(nl, 257n))), S.app(S.bitsn(5n, U32.from_nat(Nat.sub(nd, 1n))), S.app(S.bitsn(4n, U32.from_nat(Nat.sub(nc, 4n))), S.app(St.enccl(nc, 0n, cl), St.encr(cl, rle)))))), lit, dst, ts, o, fs, ps, inb, I, hI, re, hr, hwr, hdone, hzr, hPE, m, hv, hw, hpk, ho, hm2, hv1, hC, hPE0,
             eM, eB, Bool.and(Hd.dbw(nl, nd, nc, cl, rle, lit, dst, Q), Bool.and(Nat.is_lt(nl, 287n), Bool.and(St.r16(rle), St.tsx(ts)))), hokx, ASH(Hd.dbw(nl, nd, nc, cl, rle, lit, dst, Q), Hb.tsw(ts, lit, dst, S5r.Hc(L)), Bool.and(Nat.is_lt(nl, 287n), Bool.and(St.r16(rle), St.tsx(ts)))), {==}, {==})
         case S5r.PH{+last, +o, +fs, +ps, +hl, +he, +hm}:
           NSD(S5r.RT<z, k, zn, Q, Pa, C, buf, L, S5r.DH{False{}}>, S5r.DU{dl1, Lt1, lit, nU1, dl2, Lt2, dst, nU2, fin}, S5r.DH{last}, he, {==})
@@ -562,6 +565,7 @@ def OF8(+o: Nat, +x: Nat, +Ez: Nat, +P: Nat, +hP: {Nat.is_lt(Ez, P) == False{} :
 def BSH.u(+z: List<&2, U32>, +k: Nat, +zn: U64.U64, +Q: Nat, +Pa: Nat, +C: Nat, +buf: U32, +Pa2: Nat, +L: Nat, +fin: Bool, +slen: U32, +nl: U32, +Pb: List<&2, Bool>, +bs: List<&2, U32>, +o2: Nat, +fs: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>,
     +inb: U64.U64, +I: Nat, +hI: {U64.to_nat(inb) == I : Nat}, +re: Hb.RS, +hr: {Hb.rinv(re) == True{} : Bool}, +hwr: {Nat.is_lt(Nat.add(I, Hb.rP(re)), U64.up(64n, 1n)) == True{} : Bool},
     +hdone: {U64.eq(Wd.end_at(U32.is_lt(Hb.rpos(re), U32.shrn(Hb.rcnt(re), 3n)), inb, Hb.rpos(re), U32.shrn(Hb.rcnt(re), 3n)), zn) == True{} : Bool},
+    +hzr: {Nat.is_lt(Pk.lenn(z), U64.to_nat(zn)) == False{} : Bool},
     +hPE: {Nat.is_lt(Nat.add(Pk.lenn(Lk.rev_onto(z, [])), k), Nat.add(I, Hb.rP(re))) == False{} : Bool},
     +hvA: {S5r.zv(z, k, Pa2, 0n, 0) == S.app(Wm.menc(Wm.MS{bs, fin, o2, fs, ps}), S5r.zv(z, k, Nat.add(I, Hb.rP(re)), Hb.rC(re), Hb.rbuf(re))) : List<&2, Bool>}, +hwA: {Wm.mwf(Wm.MS{bs, fin, o2, fs, ps}, S5r.Hc(L), Q) == True{} : Bool}, +hpA: {St.padsok(fs, ps, o2) == True{} : Bool},
     +hoA: {Nat.add(o2, S.blen(S5r.zv(z, k, Pa2, 0n, 0))) == Nat.add(Ta.d8(Nat.add(Pk.lenn(Lk.rev_onto(z, [])), k)), S.blen(S.bbits(bs))) : Nat},
@@ -626,7 +630,7 @@ def BSH.u(+z: List<&2, U32>, +k: Nat, +zn: U64.U64, +Q: Nat, +Pa: Nat, +C: Nat, 
   +hwF = Arr.BP.and.mk(Dc.okb(St.BS{bs}, H, Q), R1, hok, hR1)
   +hpo = Equal.trans(Bool, Nat.is_eq(S.blen(Pb), St.pad(Nat.add(o, 3n))), Nat.is_eq(S.blen(Pb), S.blen(Pb)), True{}, Equal.cong(Nat, Bool, y => Nat.is_eq(S.blen(Pb), y), St.pad(Nat.add(o, 3n)), S.blen(Pb), ePad), Pk.eq.refl(S.blen(Pb)))
   +hpF = Arr.BP.and.mk(St.pok(St.BS{bs}, o, Pb), St.padsok(fs, ps, Nat.add(o, S.blen(St.encb(fin, o, St.BS{bs})))), hpo, Equal.trans(Bool, St.padsok(fs, ps, Nat.add(o, S.blen(St.encb(fin, o, St.BS{bs})))), St.padsok(fs, ps, o2), True{}, Equal.cong(Nat, Bool, y => St.padsok(fs, ps, y), Nat.add(o, S.blen(St.encb(fin, o, St.BS{bs}))), o2, eo), hpA))
-  S5r.RT{inb, I, hI, re, hr, hwr, hdone, hPE, M0, hvF, hwF, hpF, hB, S5r.PH{False{}, o, F0, Con{Pb, ps}, {==}, {==}, {==}}}
+  S5r.RT{inb, I, hI, re, hr, hwr, hdone, hzr, hPE, M0, hvF, hwF, hpF, hB, S5r.PH{False{}, o, F0, Con{Pb, ps}, {==}, {==}, {==}}}
 
 # Exported: a stored block's header, LEN not 0: RT in its bytes after it
 # gives RT at the header
@@ -635,7 +639,7 @@ def BSH(+z: List<&2, U32>, +k: Nat, +zn: U64.U64, +Q: Nat, +Pa: Nat, +C: Nat, +b
     +hv0: {S5r.zv(z, k, Pa, C, buf) == S.app([fin, False{}, False{}], S.app(Pb, S.app(S.bitsn(16n, slen), S.app(S.bitsn(16n, nl), S5r.zv(z, k, Pa2, 0n, 0))))) : List<&2, Bool>}, +hC: {Nat.is_lt(C, 1n+Ta.d8(Pa)) == True{} : Bool}, +hPE0: {Nat.is_lt(Nat.add(Pk.lenn(Lk.rev_onto(z, [])), k), Pa) == False{} : Bool}, +hP2: {Nat.is_lt(Nat.add(Pk.lenn(Lk.rev_onto(z, [])), k), Pa2) == False{} : Bool},
     t: S5r.RT<z, k, zn, Q, Pa2, 0n, 0, L, S5r.DS{slen, fin}>) -> S5r.RT<z, k, zn, Q, Pa, C, buf, L, S5r.DH{False{}}>:
   match t:
-    case S5r.RT{+inb, +I, +hI, +re, +hr, +hwr, +hdone, +hPE, +m, +hv, +hw, +hpk, +ho, sh}:
+    case S5r.RT{+inb, +I, +hI, +re, +hr, +hwr, +hdone, +hzr, +hPE, +m, +hv, +hw, +hpk, +ho, sh}:
       match sh:
         case S5r.PS{+left, +bs, +finb, +o, +fs, +ps, +hb, +hz, +he, +hm}:
           +DB : S5r.SD = S5r.DS{left, finb}
@@ -650,7 +654,7 @@ def BSH(+z: List<&2, U32>, +k: Nat, +zn: U64.U64, +Q: Nat, +Pa: Nat, +C: Nat, +b
           +hoA = Equal.trans(Nat, Nat.add(S5r.mof(Ma), S.blen(S5r.zv(z, k, Pa2, 0n, 0))), Nat.add(S5r.mof(m), S.blen(S5r.zv(z, k, Pa2, 0n, 0))), Nat.add(Ta.d8(Nat.add(Pk.lenn(Lk.rev_onto(z, [])), k)), S5r.mcur(Ma)), Equal.cong(Wm.Mp, Nat, x => Nat.add(S5r.mof(x), S.blen(S5r.zv(z, k, Pa2, 0n, 0))), Ma, m, Equal.sym(Wm.Mp, m, Ma, hm2)),
             Equal.trans(Nat, Nat.add(S5r.mof(m), S.blen(S5r.zv(z, k, Pa2, 0n, 0))), Nat.add(Ta.d8(Nat.add(Pk.lenn(Lk.rev_onto(z, [])), k)), S5r.mcur(m)), Nat.add(Ta.d8(Nat.add(Pk.lenn(Lk.rev_onto(z, [])), k)), S5r.mcur(Ma)), ho, Equal.cong(Wm.Mp, Nat, x => Nat.add(Ta.d8(Nat.add(Pk.lenn(Lk.rev_onto(z, [])), k)), S5r.mcur(x)), m, Ma, hm2)))
           +hlen = Equal.trans(Nat, U32.to_nat(slen), U32.to_nat(left), St.lenb(bs), Equal.cong(U32, Nat, x => U32.to_nat(x), slen, left, el), hb)
-          BSH.u(z, k, zn, Q, Pa, C, buf, Pa2, L, fin, slen, nl, Pb, bs, o, fs, ps, inb, I, hI, re, hr, hwr, hdone, hPE, hvA, hwA, hpA, hoA, hlen, hval, hN, hPb, hv0, hC, hPE0, hP2)
+          BSH.u(z, k, zn, Q, Pa, C, buf, Pa2, L, fin, slen, nl, Pb, bs, o, fs, ps, inb, I, hI, re, hr, hwr, hdone, hzr, hPE, hvA, hwA, hpA, hoA, hlen, hval, hN, hPb, hv0, hC, hPE0, hP2)
         case S5r.PH{+last, +o, +fs, +ps, +hl, +he, +hm}:
           NSD(S5r.RT<z, k, zn, Q, Pa, C, buf, L, S5r.DH{False{}}>, S5r.DS{slen, fin}, S5r.DH{last}, he, {==})
         case S5r.PU{+dl1b, +Lt1b, +l1b, +nU1b, +dl2b, +Lt2b, +l2b, +nU2b, +ts, +finb, +o, +fs, +ps, +hx, +he, +hm}:
@@ -670,7 +674,7 @@ def BSZ(+z: List<&2, U32>, +k: Nat, +zn: U64.U64, +Q: Nat, +Pa: Nat, +C: Nat, +b
     +hv0: {S5r.zv(z, k, Pa, C, buf) == S.app([fin, False{}, False{}], S.app(Pb, S.app(S.bitsn(16n, slen), S.app(S.bitsn(16n, nl), S5r.zv(z, k, Pa2, 0n, 0))))) : List<&2, Bool>}, +hC: {Nat.is_lt(C, 1n+Ta.d8(Pa)) == True{} : Bool}, +hPE0: {Nat.is_lt(Nat.add(Pk.lenn(Lk.rev_onto(z, [])), k), Pa) == False{} : Bool}, +hP2: {Nat.is_lt(Nat.add(Pk.lenn(Lk.rev_onto(z, [])), k), Pa2) == False{} : Bool},
     t: S5r.RT<z, k, zn, Q, Pa2, 0n, 0, L, S5r.DH{fin}>) -> S5r.RT<z, k, zn, Q, Pa, C, buf, L, S5r.DH{False{}}>:
   match t:
-    case S5r.RT{+inb, +I, +hI, +re, +hr, +hwr, +hdone, +hPE, +m, +hv, +hw, +hpk, +ho, sh}:
+    case S5r.RT{+inb, +I, +hI, +re, +hr, +hwr, +hdone, +hzr, +hPE, +m, +hv, +hw, +hpk, +ho, sh}:
       match sh:
         case S5r.PH{+last, +o, +fs, +ps, +hl, +he, +hm}:
           +Ma : Wm.Mp = Wm.MS{[], fin, o, fs, ps}
@@ -686,7 +690,7 @@ def BSZ(+z: List<&2, U32>, +k: Nat, +zn: U64.U64, +Q: Nat, +Pa: Nat, +C: Nat, +b
           +hoA = Equal.trans(Nat, Nat.add(S5r.mof(Mh), S.blen(S5r.zv(z, k, Pa2, 0n, 0))), Nat.add(S5r.mof(m), S.blen(S5r.zv(z, k, Pa2, 0n, 0))), Nat.add(Ta.d8(Nat.add(Pk.lenn(Lk.rev_onto(z, [])), k)), S5r.mcur(Mh)), Equal.cong(Wm.Mp, Nat, x => Nat.add(S5r.mof(x), S.blen(S5r.zv(z, k, Pa2, 0n, 0))), Mh, m, Equal.sym(Wm.Mp, m, Mh, hm)),
             Equal.trans(Nat, Nat.add(S5r.mof(m), S.blen(S5r.zv(z, k, Pa2, 0n, 0))), Nat.add(Ta.d8(Nat.add(Pk.lenn(Lk.rev_onto(z, [])), k)), S5r.mcur(m)), Nat.add(Ta.d8(Nat.add(Pk.lenn(Lk.rev_onto(z, [])), k)), S5r.mcur(Mh)), ho, Equal.cong(Wm.Mp, Nat, x => Nat.add(Ta.d8(Nat.add(Pk.lenn(Lk.rev_onto(z, [])), k)), S5r.mcur(x)), m, Mh, hm)))
           +hlen = Equal.cong(U32, Nat, x => U32.to_nat(x), slen, 0, hs0)
-          BSH.u(z, k, zn, Q, Pa, C, buf, Pa2, L, fin, slen, nl, Pb, [], o, fs, ps, inb, I, hI, re, hr, hwr, hdone, hPE, hvA, hwA, hpA, hoA, hlen, hval, hN, hPb, hv0, hC, hPE0, hP2)
+          BSH.u(z, k, zn, Q, Pa, C, buf, Pa2, L, fin, slen, nl, Pb, [], o, fs, ps, inb, I, hI, re, hr, hwr, hdone, hzr, hPE, hvA, hwA, hpA, hoA, hlen, hval, hN, hPb, hv0, hC, hPE0, hP2)
         case S5r.PU{+dl1b, +Lt1b, +l1b, +nU1b, +dl2b, +Lt2b, +l2b, +nU2b, +ts, +finb, +o, +fs, +ps, +hx, +he, +hm}:
           NSD(S5r.RT<z, k, zn, Q, Pa, C, buf, L, S5r.DH{False{}}>, S5r.DH{fin}, S5r.DU{dl1b, Lt1b, l1b, nU1b, dl2b, Lt2b, l2b, nU2b, finb}, he, {==})
         case S5r.PS{+left, +bs, +finb, +o, +fs, +ps, +hb, +hz, +he, +hm}:
@@ -704,6 +708,7 @@ def BSZx(-TE: Type, +z: List<&2, U32>, +k: Nat, +zn: U64.U64, +Q: Nat, +Pa: Nat,
 def BC.u(+z: List<&2, U32>, +k: Nat, +zn: U64.U64, +Q: Nat, +Pa: Nat, +Pa2: Nat, +L: Nat, +fin: Bool, +left: U32, +cp: List<&2, U32>, +bs: List<&2, U32>, +o: Nat, +fs: List<&2, St.Fb>, +ps: List<&2, List<&2, Bool>>,
     +inb: U64.U64, +I: Nat, +hI: {U64.to_nat(inb) == I : Nat}, +re: Hb.RS, +hr: {Hb.rinv(re) == True{} : Bool}, +hwr: {Nat.is_lt(Nat.add(I, Hb.rP(re)), U64.up(64n, 1n)) == True{} : Bool},
     +hdone: {U64.eq(Wd.end_at(U32.is_lt(Hb.rpos(re), U32.shrn(Hb.rcnt(re), 3n)), inb, Hb.rpos(re), U32.shrn(Hb.rcnt(re), 3n)), zn) == True{} : Bool},
+    +hzr: {Nat.is_lt(Pk.lenn(z), U64.to_nat(zn)) == False{} : Bool},
     +hPE: {Nat.is_lt(Nat.add(Pk.lenn(Lk.rev_onto(z, [])), k), Nat.add(I, Hb.rP(re))) == False{} : Bool},
     +hvA: {S5r.zv(z, k, Pa2, 0n, 0) == S.app(Wm.menc(Wm.MS{bs, fin, o, fs, ps}), S5r.zv(z, k, Nat.add(I, Hb.rP(re)), Hb.rC(re), Hb.rbuf(re))) : List<&2, Bool>}, +hwA: {Wm.mwf(Wm.MS{bs, fin, o, fs, ps}, S5r.Hc(Pk.lenn(St.onto(cp, S5r.Hc(L)))), Q) == True{} : Bool}, +hpA: {St.padsok(fs, ps, o) == True{} : Bool},
     +hoA: {Nat.add(o, S.blen(S5r.zv(z, k, Pa2, 0n, 0))) == Nat.add(Ta.d8(Nat.add(Pk.lenn(Lk.rev_onto(z, [])), k)), S.blen(S.bbits(bs))) : Nat},
@@ -734,7 +739,7 @@ def BC.u(+z: List<&2, U32>, +k: Nat, +zn: U64.U64, +Q: Nat, +Pa: Nat, +Pa2: Nat,
     Equal.cong(Nat, Nat, y => Nat.add(o, y), S.blen(S5r.zv(z, k, Pa, 0n, 0)), Nat.add(S.blen(a), S.blen(Z2)), ZLA(z, k, Pa, 0n, 0, a, Pa2, 0n, 0, hv0)),
     Equal.trans(Nat, Nat.add(o, Nat.add(S.blen(a), S.blen(Z2))), Nat.add(Ta.d8(Nat.add(Pk.lenn(Lk.rev_onto(z, [])), k)), Nat.add(S.blen(a), S.blen(b))), Nat.add(Ta.d8(Nat.add(Pk.lenn(Lk.rev_onto(z, [])), k)), S.blen(S.bbits(Lk.lapp(cp, bs)))), ARI(o, S.blen(a), S.blen(Z2), Ta.d8(Nat.add(Pk.lenn(Lk.rev_onto(z, [])), k)), S.blen(b), hoA),
       Equal.cong(Nat, Nat, y => Nat.add(Ta.d8(Nat.add(Pk.lenn(Lk.rev_onto(z, [])), k)), y), Nat.add(S.blen(a), S.blen(b)), S.blen(S.bbits(Lk.lapp(cp, bs))), eL)))
-  S5r.RT{inb, I, hI, re, hr, hwr, hdone, hPE, M0, hvF, hwF, hpA, hoF, S5r.PS{left, Lk.lapp(cp, bs), fin, o, fs, ps, hb0, hz0, {==}, {==}}}
+  S5r.RT{inb, I, hI, re, hr, hwr, hdone, hzr, hPE, M0, hvF, hwF, hpA, hoF, S5r.PS{left, Lk.lapp(cp, bs), fin, o, fs, ps, hb0, hz0, {==}, {==}}}
 
 # Exported: a stored block's bytes cp, more of them left after: RT after
 # gives RT before (left = |cp| + left2)
@@ -742,7 +747,7 @@ def BC(+z: List<&2, U32>, +k: Nat, +zn: U64.U64, +Q: Nat, +Pa: Nat, +Pa2: Nat, +
     +hv0: {S5r.zv(z, k, Pa, 0n, 0) == S.app(S.bbits(cp), S5r.zv(z, k, Pa2, 0n, 0)) : List<&2, Bool>}, +hbk: {Dc.bok(cp) == True{} : Bool}, +hlc: {U32.to_nat(left) == Nat.add(St.lenb(cp), U32.to_nat(left2)) : Nat}, +hz0: {U32.is_eq(left, 0) == False{} : Bool},
     t: S5r.RT<z, k, zn, Q, Pa2, 0n, 0, Pk.lenn(St.onto(cp, S5r.Hc(L))), S5r.DS{left2, fin}>) -> S5r.RT<z, k, zn, Q, Pa, 0n, 0, L, S5r.DS{left, fin}>:
   match t:
-    case S5r.RT{+inb, +I, +hI, +re, +hr, +hwr, +hdone, +hPE, +m, +hv, +hw, +hpk, +ho, sh}:
+    case S5r.RT{+inb, +I, +hI, +re, +hr, +hwr, +hdone, +hzr, +hPE, +m, +hv, +hw, +hpk, +ho, sh}:
       match sh:
         case S5r.PS{+leftb, +bs, +finb, +o, +fs, +ps, +hb, +hz, +he, +hm}:
           +DB : S5r.SD = S5r.DS{leftb, finb}
@@ -759,7 +764,7 @@ def BC(+z: List<&2, U32>, +k: Nat, +zn: U64.U64, +Q: Nat, +Pa: Nat, +Pa2: Nat, +
           +hb0 = Equal.trans(Nat, U32.to_nat(left), Nat.add(St.lenb(cp), U32.to_nat(left2)), St.lenb(Lk.lapp(cp, bs)), hlc,
             Equal.trans(Nat, Nat.add(St.lenb(cp), U32.to_nat(left2)), Nat.add(St.lenb(cp), St.lenb(bs)), St.lenb(Lk.lapp(cp, bs)), Equal.cong(Nat, Nat, y => Nat.add(St.lenb(cp), y), U32.to_nat(left2), St.lenb(bs), Equal.trans(Nat, U32.to_nat(left2), U32.to_nat(leftb), St.lenb(bs), Equal.cong(U32, Nat, x => U32.to_nat(x), left2, leftb, el), hb)),
               Equal.sym(Nat, St.lenb(Lk.lapp(cp, bs)), Nat.add(St.lenb(cp), St.lenb(bs)), LBA(cp, bs))))
-          BC.u(z, k, zn, Q, Pa, Pa2, L, fin, left, cp, bs, o, fs, ps, inb, I, hI, re, hr, hwr, hdone, hPE, hvA, hwA, hpA, hoA, hv0, hbk, hb0, hz0)
+          BC.u(z, k, zn, Q, Pa, Pa2, L, fin, left, cp, bs, o, fs, ps, inb, I, hI, re, hr, hwr, hdone, hzr, hPE, hvA, hwA, hpA, hoA, hv0, hbk, hb0, hz0)
         case S5r.PH{+last, +o, +fs, +ps, +hl, +he, +hm}:
           NSD(S5r.RT<z, k, zn, Q, Pa, 0n, 0, L, S5r.DS{left, fin}>, S5r.DS{left2, fin}, S5r.DH{last}, he, {==})
         case S5r.PU{+dl1b, +Lt1b, +l1b, +nU1b, +dl2b, +Lt2b, +l2b, +nU2b, +ts, +finb, +o, +fs, +ps, +hx, +he, +hm}:
@@ -778,7 +783,7 @@ def BCZ(+z: List<&2, U32>, +k: Nat, +zn: U64.U64, +Q: Nat, +Pa: Nat, +Pa2: Nat, 
     +hv0: {S5r.zv(z, k, Pa, 0n, 0) == S.app(S.bbits(cp), S5r.zv(z, k, Pa2, 0n, 0)) : List<&2, Bool>}, +hbk: {Dc.bok(cp) == True{} : Bool}, +hlc: {U32.to_nat(left) == St.lenb(cp) : Nat}, +hz0: {U32.is_eq(left, 0) == False{} : Bool},
     t: S5r.RT<z, k, zn, Q, Pa2, 0n, 0, Pk.lenn(St.onto(cp, S5r.Hc(L))), S5r.DH{fin}>) -> S5r.RT<z, k, zn, Q, Pa, 0n, 0, L, S5r.DS{left, fin}>:
   match t:
-    case S5r.RT{+inb, +I, +hI, +re, +hr, +hwr, +hdone, +hPE, +m, +hv, +hw, +hpk, +ho, sh}:
+    case S5r.RT{+inb, +I, +hI, +re, +hr, +hwr, +hdone, +hzr, +hPE, +m, +hv, +hw, +hpk, +ho, sh}:
       match sh:
         case S5r.PH{+last, +o, +fs, +ps, +hl, +he, +hm}:
           +Mh : Wm.Mp = Wm.MH{o, fs, ps}
@@ -794,7 +799,7 @@ def BCZ(+z: List<&2, U32>, +k: Nat, +zn: U64.U64, +Q: Nat, +Pa: Nat, +Pa2: Nat, 
             Equal.trans(Nat, Nat.add(S5r.mof(m), S.blen(S5r.zv(z, k, Pa2, 0n, 0))), Nat.add(Ta.d8(Nat.add(Pk.lenn(Lk.rev_onto(z, [])), k)), S5r.mcur(m)), Nat.add(Ta.d8(Nat.add(Pk.lenn(Lk.rev_onto(z, [])), k)), S5r.mcur(Mh)), ho, Equal.cong(Wm.Mp, Nat, x => Nat.add(Ta.d8(Nat.add(Pk.lenn(Lk.rev_onto(z, [])), k)), S5r.mcur(x)), m, Mh, hm)))
           +hb0 = Equal.trans(Nat, U32.to_nat(left), St.lenb(cp), St.lenb(Lk.lapp(cp, [])), hlc, Equal.cong(List<&2, U32>, Nat, y => St.lenb(y), cp, Lk.lapp(cp, []), Equal.sym(List<&2, U32>, Lk.lapp(cp, []), cp, Lk.lapp.nil(cp))))
           +hv0b = Equal.trans(List<&2, Bool>, S5r.zv(z, k, Pa, 0n, 0), S.app(S.bbits(cp), S5r.zv(z, k, Pa2, 0n, 0)), S.app(S.bbits(cp), S5r.zv(z, k, Pa2, 0n, 0)), hv0, {==})
-          BC.u(z, k, zn, Q, Pa, Pa2, L, fin, left, cp, [], o, fs, ps, inb, I, hI, re, hr, hwr, hdone, hPE, hvA, hwA, hpA, hoA, hv0b, hbk, hb0, hz0)
+          BC.u(z, k, zn, Q, Pa, Pa2, L, fin, left, cp, [], o, fs, ps, inb, I, hI, re, hr, hwr, hdone, hzr, hPE, hvA, hwA, hpA, hoA, hv0b, hbk, hb0, hz0)
         case S5r.PU{+dl1b, +Lt1b, +l1b, +nU1b, +dl2b, +Lt2b, +l2b, +nU2b, +ts, +finb, +o, +fs, +ps, +hx, +he, +hm}:
           NSD(S5r.RT<z, k, zn, Q, Pa, 0n, 0, L, S5r.DS{left, fin}>, S5r.DH{fin}, S5r.DU{dl1b, Lt1b, l1b, nU1b, dl2b, Lt2b, l2b, nU2b, finb}, he, {==})
         case S5r.PS{+leftb, +bs, +finb, +o, +fs, +ps, +hb, +hz, +he, +hm}:

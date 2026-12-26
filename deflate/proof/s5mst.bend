@@ -6,7 +6,7 @@
 # As s5rest's START with the view from A: the model's offset is 8 A
 # (byte-aligned, so its bits and paddings are those from 0: ENCP8 /
 # PSK8), the view from A splits at the end byte (END.m, SGTM) and the
-# stream's bytes are those of drop(A, z).
+# stream's bytes are those of drop(A, z). ze <= |z| is RT's (hzr, xgs 16).
 import Base
 import ./spec.bend as S
 import ./stream.bend as St
@@ -335,8 +335,8 @@ def MSTART.k(+z: List<&2, U32>, +isb: {Sp.is_bytes(z) == True{} : Bool}, +k: Nat
 # (reader at byte A <= |z|, empty buffer, no output, before the first
 # header, last False), its stream ending exactly at ze <= |z|: drop(A, z)
 # inflates to some out with the tail drop(ze, z)
-def MSTART(+z: List<&2, U32>, +isb: {Sp.is_bytes(z) == True{} : Bool}, +k: Nat, +ze: U64.U64, +hze: {Nat.is_lt(Pk.lenn(z), U64.to_nat(ze)) == False{} : Bool}, +Q: Nat, +eQ: {S.p2(15n) == Q : Nat}, +A: Nat, +hA: {Nat.is_lt(Pk.lenn(z), A) == False{} : Bool}, t: S5m.RT<z, k, ze, Q, A, 0n, 0, 0n, S5m.DH{False{}}>)
+def MSTART(+z: List<&2, U32>, +isb: {Sp.is_bytes(z) == True{} : Bool}, +k: Nat, +ze: U64.U64, +Q: Nat, +eQ: {S.p2(15n) == Q : Nat}, +A: Nat, +hA: {Nat.is_lt(Pk.lenn(z), A) == False{} : Bool}, t: S5m.RT<z, k, ze, Q, A, 0n, 0, 0n, S5m.DH{False{}}>)
     -> Sigma<&2, &2, List<&2, U32>, out => Sp.Inflate<List.drop(&2, U32, z, A), out, List.drop(&2, U32, z, U64.to_nat(ze))>>:
   match t:
-    case S5m.RT{+inb, +I, +hI, +re, +hr, +hwr, +hdone, +hPE, +m, +hv, +hw, +hpk, +ho, sh}:
-      MSTART.k(z, isb, k, ze, hze, Q, eQ, A, hA, inb, I, hI, re, hr, hwr, hdone, hPE, m, hv, hw, hpk, ho, sh)
+    case S5m.RT{+inb, +I, +hI, +re, +hr, +hwr, +hdone, +hzr, +hPE, +m, +hv, +hw, +hpk, +ho, sh}:
+      MSTART.k(z, isb, k, ze, hzr, Q, eQ, A, hA, inb, I, hI, re, hr, hwr, hdone, hPE, m, hv, hw, hpk, ho, sh)
