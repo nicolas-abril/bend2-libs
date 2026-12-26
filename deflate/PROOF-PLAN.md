@@ -2175,6 +2175,33 @@ values by computation), threaded through ffp / ffq (T <= 20, T2 <= 28;
 CPc's k <= 5) and a consumed-bits count c <= 48 s per turn. The bound
 the measure needs for windows is unaffected (KK <= 766 c).
 
+source_ends (xgs 22): the tar tool gate after moving lvt's import to
+PROOF-ENDS.bend (gzip-frame/PROOF.bend's imports are 7862eae's again):
+487 s. The 48-bit lemma, step 1 of the FINDING above, done:
+- lvx.bend (gen_lvx.py, from lvt.bend's fill with ok -> xk(kd, ..)): TNX,
+  every fast entry of FTt(kd, ..) has xk: a literal/length table's
+  (e >> 13) & 7 < 6, a distance table's (e >> 20) & 15 < 14 (the miss 2^31
+  has 0); TGX = TGO plus xl(dist, e). Payload fields by computation: ENL /
+  END / ENS enumerate rich(.., from_nat(j)) for j < 286 / 30 ({==}),
+  past them rich_of is constant (PK2 / PK1); (R << 4 | l) >> (a + 4) is
+  R >> a (SH). RL: plen(rich(False, i)) for every i (the checked length's
+  (v >> 9) & 7 <= 5); RDS: a distance payload below 2^20 has v >> 16 <= 13.
+- ffp: a length takes <= 20 bits (hT20), a copy <= 48 (P0 c < 49, P3 c <
+  21); ffq: CPQ's K is 15 + 5 + 28 = 48 (CPc takes plen(v), from RL).
+- ffm: ZWP has a second index S, the 48-bit budget: c + N48(left) <= S
+  (W2: N48(1 + left), the stopped symbol still owed; W3: 28 + N48(left),
+  its distance); FZWP starts with S = N48(p).
+- ffn: STQ / FRQ carry Sb: TP's c + N48(left) <= Sb, NOk's c <= Sb;
+  CODESQ ends with c <= 48 k (Sb = N48(k)): k symbols (plus the one slow
+  step a stop at the loop's last fuel leaves, paid from its symbol's
+  budget) take at most 48 k bits, so sl_huf's k <= (b - 16) / 6 never takes
+  past the bytes the window holds.
+Checker lessons: two defs calling each other fail with an empty error
+(write one def matching m and k together); a let before a match on a +
+param fails empty (helper), as before.
+Left: steps 5 (the W.run walk) and 6 (gzip-frame's drive induction,
+source_ends), then the mutants.
+
 ## Bounds (L8): why every fuel suffices
 
 - Blocks: a lazy level only checks a split once a block covers 10000 bytes
