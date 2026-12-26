@@ -2126,7 +2126,9 @@ only", any view, as ffz / ffl / ffr / fwalk, so no near / far split):
    go never yields, the drive induction on the measure, then
    source_ends (dr_end) with |z| < 2^63 as source_sound.
 source_ends (xgs 21): steps 2-4 of the route (first half of 4), proof
-files imported by gzip-frame/PROOF.bend (stock FULL gate 140-178 s):
+files imported by a new root gzip-frame/PROOF-ENDS.bend (the tar tool
+imports gzip-frame/PROOF.bend: its imports must not grow; stock FULL gate
+PROOF.bend 154 s, PROOF-ENDS.bend 56 s):
 - ffp.bend (gen_ffp.py), FZP: ffz's FZ1 with progress. ZP<.., pos0, x>:
   P0 (stop 0) takes c >= 1 bits and pos == pos0 + k (U32), k < 767 (a
   literal 1, a copy its length: base & 511 plus <= 7 extra bits, LNB);
@@ -2144,6 +2146,8 @@ files imported by gzip-frame/PROOF.bend (stock FULL gate 140-178 s):
 - ffn.bend (gen_ffn.py), FLWQ: ffl's FLW with progress (STQ / FRQ: TP
   carries KK, hp, hK, hW; NOk: from B0, KK <= 766 c). SLOW by ffq's SRQ,
   EXW by ffm's ZWP (COMBp / COMBk add the loop's KK2 to the turn's KK).
+  CODESQ: F.codes(k, ..) from its start (view >= N52(k) + N80(1 + k) +
+  200 bits, pos + 766 k < 2^32) ends NBad or NOk from B0 = pos.
 Checker lessons: a conversion that fails between two Nat.is_lt(.., 2^32)
 (Arr.C4.Nat.up(32n, 1n)) types, even when only a delta step (W7(1n+p) vs
 766 + W7(p)) is missing, expands 2^32 and overflows the stack: make the
@@ -2151,10 +2155,10 @@ bound expressions syntactically equal (ascribe a let to the delta-reduced
 form, pass that); a `+st = F.Fz{..}` let fails (Fz holds Arrays: not
 Data): inline it; a let before `match p` on a + param fails with an empty
 error: move it into a helper.
-Left (next rounds): 4b ffw / ffr twins (FFW2 with progress) or, for a
-walk from a plain reader at a slice's start, codes' first turn state
-directly (TP{.., left = k, c = 0, KK = 0} with pos + 766 k < 2^32:
-k <= room / 258, pos <= lim); 5 the W.run walk; 6 gzip-frame.
+Left (next rounds): 4b (if the walk needs a far-stop entry) ffw / ffr
+twins; 5 the W.run walk (sl_huf by CODESQ: k <= room / 258, pos <= lim
+give pos + 766 k < 2^32; the view's room from E = Bd(d) + 2^17); 6
+gzip-frame.
 FINDING (xgs 21): the generic per-symbol bound (ffz: <= 52 bits a fast
 step, 15 + 7 + 15 + 15; ffs: <= 50) does not show that a mid-stream
 slice never reads past n: sl_huf's k <= (b - 16) / 6 pays 48 bits a

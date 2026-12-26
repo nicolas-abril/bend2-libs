@@ -1,0 +1,14 @@
+# source_ends' proof (S6 liveness, deflate/PROOF-PLAN.md "source_ends"):
+# the decoder's progress lemmas, a root of their own so that what the tar
+# tool imports (gzip-frame/PROOF.bend) does not grow. No law is proved here
+# yet. `bun tools/rchk.ts gzip-frame/PROOF.bend gzip-frame/PROOF-ENDS.bend`
+# checks the gzip-frame gate's two roots in parallel.
+import Base
+# ffz's step with progress (ffp's FZP: a decoding step takes >= 1 bit, pos + k, k < 767)
+import ../deflate/proof/ffp.bend as Ffp
+# ffs's CP / DP with progress (ffq's CPQ / DPQ: a symbol takes >= 1 bit, pos + k, k < 767)
+import ../deflate/proof/ffq.bend as Ffq
+# ffz's loop and ffl's turns with progress (ffm's FZWP, ffn's FLWQ / CODESQ:
+# from pos B0, KK bytes out, KK <= 766 c for c bits)
+import ../deflate/proof/ffm.bend as Ffm
+import ../deflate/proof/ffn.bend as Ffn

@@ -233,4 +233,15 @@ def FLWQ(+f: Nat, @G@, +L0: Nat, +last: Bool, +B0: Nat, -x: F.Fl, st: STQ<d, rs,
         case False{{}} 1n+(+q):
           {FRT}F.fl_loop(1n+g, x, mb), F.fl_loop(g, {TRYC}, mb), Equal.cong(F.Fl, D.Cd, z => F.fl_loop(1n+g, z, mb), x, {FLF_}, he), FLWQ(g, @GA@, L0, last, B0, {TRYC}, TRY(U32.is_lt(Hb.rcnt(r), 32), @GA@, g, L0, cap, last, q, c, r, hi, hL, hR, {{==}}, out, pos, B0, KK, hp, hK, hW)))
 ''')
+
+CK = "U32.to_nat(k)"
+CDS = "D.Cd{D.Inf{Hb.BR(d, rs, n, r), out, k, pos, last}, @HS@, False{}}"
+P(f"""
+# Exported: F.codes with progress from its start: k symbols of a block
+# from a plain reader whose view has room for them (N52(k) + N80(1 + k) +
+# 200 bits) and pos + 766 k < 2^32: bad, or a plain reader c bits on and
+# pos's value KK more, KK <= 766 c
+def CODESQ(@G@, +k: U32, +r: Hb.RS, +hi: {isT('Hb.rinv(r)')}, +hR: {POTT(LR('r'), CK, 'Ffl.N80(1n+' + CK + ')')}, out: Array<U32>, +pos: U32, +last: Bool, +hW: {HWm('pos', CK)}) -> FRQ<d, rs, n, E, @H1@, @H2@, last, {LR('r')}, U32.to_nat(pos), F.codes(k, Hb.BR(d, rs, n, r), out, pos, @HS@, last, mb)>:
+  FLWQ(1n+{CK}, @GA@, {LR('r')}, last, U32.to_nat(pos), F.Fl{{{CDS}, {CK}}}, TP{{r, out, k, pos, False{{}}, {CK}, 0n, hi, {{==}}, hR, 0n, Fm.HP0(pos), {{==}}, hW, {{==}}}})
+""")
 print("".join(o).rstrip("\n"))
