@@ -12,6 +12,9 @@ import ./specm.bend as M
 import ./resolve.bend as R
 import ../byte-words/words.bend as Words
 import ../proof-kit/array.bend as Arr
+import ../byte-words/lists.bend as BL
+import ../proof-kit/packed.bend as Pk
+import ./par/drive.bend as Dv
 
 # Blocks split after any n non-final blocks: a run of n blocks to mid,
 # then blocks from mid to the same end (a cut at a non-final boundary).
@@ -460,3 +463,24 @@ law resolve_lanes:
   for j: U32
   for h: {M.holds16(ys, ty, j) == True{} : Bool}
   {R.rmap_go(List.length(&2, U32, ys), R.Rs{Arr.AR.toArr(tw), Arr.AR.toArr(ty), out}, j) == R.Rs{Arr.AR.toArr(tw), Arr.AR.toArr(ty), R.put_all(X.rmap(wl, ys), out)} : R.Rs}
+
+# The parallel decoder (par/, PAR-PLAN.md 1 and 12), over par/drive.bend's
+# Drive: the trusted driver loop as a relation.
+
+# On a valid gzip file z (out: its bytes), for any target tout and any
+# regions a batch k, every drive from the decoder's start that did not fail
+# wrote exactly out and ended at RDone; one that failed wrote a prefix of out.
+law par_complete:
+  for z: List<&2, U32>
+  for out: List<&2, U32>
+  for v: G.Gzip<z, out>
+  for isb: {S.is_bytes(z) == True{} : Bool}
+  for okz: {BL.large(z) == True{} : Bool}
+  for ok: {BL.large(out) == True{} : Bool}
+  for hz: {Nat.is_lt(Nat.mul(8n, Pk.lenn(z)), Arr.AR.P2(32n)) == True{} : Bool}
+  for tout: U32
+  for k: U32
+  for got: List<&2, U32>
+  for e: Dv.End
+  for d: Dv.Drive<z, Dv.begin(z, tout, k), got, e>
+  Dv.Right<out, got, e>

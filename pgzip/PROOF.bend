@@ -2,6 +2,7 @@
 # file proves, and how the implementation phase uses them, is in
 # PAR-PLAN.md.
 import Base
+import ./par/proof/lparc.bend as Lparc
 import ./LAWS.bend as Laws
 import ./specx.bend as X
 import ../deflate/SPEC.bend as S
@@ -206,3 +207,6 @@ def Laws.plan_done(t, size, obs, fnd):
 
 def Laws.resolve_lanes(ys, tw, ty, wl, hl, hwk, out, j, h):
   Rv.rmap.ok(ys, tw, ty, wl, hl, hwk, out, j, h)
+
+def Laws.par_complete(z, out, v, isb, okz, ok, hz, tout, k, got, e, d):
+  Lparc.PCOMP(z, out, v, isb, okz, ok, hz, tout, k, got, e, d)
