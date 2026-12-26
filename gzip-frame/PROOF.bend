@@ -76,6 +76,9 @@ import ../deflate/proof/lvt.bend as Lvt
 import ../deflate/proof/ffp.bend as Ffp
 # liveness (S6 source_ends, xgs 21): ffs's CP / DP with progress (ffq's CPQ / DPQ: a symbol takes >= 1 bit, pos + k, k < 767)
 import ../deflate/proof/ffq.bend as Ffq
+# liveness (S6 source_ends, xgs 21): ffz's loop and ffl's turns with progress (ffm's FZWP, ffn's FLWQ: from pos B0, KK bytes out, KK <= 766 c for c bits)
+import ../deflate/proof/ffm.bend as Ffm
+import ../deflate/proof/ffn.bend as Ffn
 import ../deflate/SPEC.bend as Sp
 import ./drive.bend as Dr
 import ./reader.bend as Rr
