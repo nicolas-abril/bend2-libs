@@ -16,3 +16,9 @@ import ../deflate/proof/ffq.bend as Ffq
 # from pos B0, KK bytes out, KK <= 766 c for c bits; CODESQ: c <= 48 k)
 import ../deflate/proof/ffm.bend as Ffm
 import ../deflate/proof/ffn.bend as Ffn
+# window.bend's run with progress (lwa's numbers, budgets, stored copies and
+# header phases; lwr's RUNQ: a run from a live reader is bad or ends in a
+# state with c bits taken, KK <= 766 c bytes out, the reader within N + G;
+# xgs 23)
+import ../deflate/proof/lwa.bend as Lwa
+import ../deflate/proof/lwr.bend as Lwr
