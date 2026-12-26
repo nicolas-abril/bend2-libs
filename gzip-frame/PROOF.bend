@@ -58,6 +58,8 @@ import ./proof/gxb.bend as Gxb
 import ./proof/gxc.bend as Gxc
 # soundness (S6, xgs 14): a member's runs as MSOUND's rec (DRVZ: the stops KFS / KIS, the induction on drive fuel)
 import ./proof/gxd.bend as Gxd
+# soundness (S6, xgs 17): a member's deflate data from its start (MEM) and its trailer (TRK)
+import ./proof/gxe.bend as Gxe
 
 # The gzip law: proof/gzl's GZIP.c (the law for bs from the law for a Data
 # copy c, up(c) == bs) given the per-batch list for c, gralha-deflate's
