@@ -1385,6 +1385,28 @@ the views' into PROOF-PAR4.bend or PROOF-PAR5.bend).
     eof, ENDZ / lce's END for dn and the view, the junk stripped (OUJ,
     ljk's ORJ / RCAN / UNJ: OUT = rev Jall ++ out, Wb = Wt ++ Jall), and
     QA..QC at the end ruled out (or shown to reach RDone) by GF.
+    **xpb 60: the end step (lnd; root PROOF-PAR25).** ENDQ: run.bend's
+    next at a decoder with rest [] and size <= p gives SPI, i.e. FINI
+    (RDone, the step's pieces, bytes written == onto(out)). QA..QC have
+    p = 0 < size (GF): ZB. QD: NV is NB (NA's p < size: NAX); lce's END
+    puts the chain's view at Tq = vqv(size, look, cs0, q), so eof (EOFT:
+    vlf(size, q) <= cs0 <= cs0 + look, by LFL from q + cs0 >= size) and
+    stop = 2^32 - 1 (VVM; HMX: 1 + stop = P2(1 + e31), lvq's UMX / u64's
+    A32); lrz2's ENDZ gives CRI at son False, vds []; its dn (ORF), nfc,
+    not stk and CW go to lfi2's LDI when CI (COCW: the chain's pieces are
+    lemp's wl(w)); CJ is going (RGo) and ENDJ / RGOXJ refute it at that
+    stop as RGOX does (the window o of the chain vs the packed one of RI
+    apart). The junk: lrz's OUJ, ljk's ORJ / RCAN (FINJ, FING). The
+    empty input never reaches next's end: GF has 0 < size, the walk's
+    start is the caller's. **Obstacle for the walk (task 4)**: SPI, ldrv's
+    IV and lrq's SPQ are each kept by lemmas that match the runtime Pw / Pz
+    (FEDA / FEDQ / FED1I-FED0I, NEXT / NEXTQ / NEXTNI-ENDQ-STEPD) and,
+    at a batch's last read or a step inside a batch, run_b's / run's
+    result (lbt2's NXB, lrq's NXBQ, lrz2's NXBd); those are Type-kind
+    (linear: one runtime use per node), so one recursion over a Drive
+    cannot call all three. Needed: joint lemmas at each matching point
+    (one match, the three facts; the callees after the match taking the
+    pieces erased) or VP-style lemmas that give the value back.
 11. **`lrun`**: batches: the views tile the input, `next` moves on (each batch by
     K * cs >= 64 KiB), so `dec` ends. Uses: 10.
     **xpb 35 (lbt, lbt2; root PROOF-PAR5).** lbt: `nreg` (NR.lo 0 < n,
