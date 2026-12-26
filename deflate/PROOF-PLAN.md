@@ -1885,6 +1885,24 @@ from)) is at least this run's mem_floor(from, seen) only when from <= pos
 run's start, HL's osf <= |os2| at the stop is that fact. HLG / HLT keep it
 (a run only appends). Gates: deflate 90 s, gzip-frame 122 s.
 
+A member's stream end, exported (xgs 15, gen_s5m.py's end pass, proof-only):
+MSOUND / RUNF only returned RT at the run's start, but the frame needs the
+member's last run result (the end state in its Br form) with its done
+point to go on to the trailer and the next members. The member twin now
+takes a caller type -TE: Type after Kx and an end hook hend next to rec
+and hfw: hend(os2, pos2, r2, o2, ps2, JW at Ws.SE{r2, o2, ps2} with KL,
+the hook's test there) : TE. J.RTS(..., s, TE) is S5r.RX<RT, TE> (a pair);
+DAFL pairs DONE with hend's TE, the backward steps carry TE through x
+twins (Bk.BLx .. BCZx, J.TRRx / TRDx / TRPx, Hu.XBUx / XBEx), and MSOUND
+returns S5r.RX<Sigma<out, Inflate<..>>, TE>. gxd's TE is MEnd (the end
+state in its window with JW, the end at zn, and the frame's test at its
+result W.Wz{Hb.BR(d, win, n, r), toArr(packr(e, os)), pos, PEnd, True}:
+pt and zend == zn at drive fuel F); MEND builds it from the hook's test.
+Name lesson: a type variable named T clashed with a local `+T =` in
+s5hum's SLU.a (a stack overflow, found by prefix bisection: check
+prefixes of the file's defs in one parallel rchk call). Gates: deflate
+97 s, gzip-frame 132 s.
+
 ## Bounds (L8): why every fuel suffices
 
 - Blocks: a lazy level only checks a split once a block covers 10000 bytes
