@@ -1959,6 +1959,22 @@ B = 0 for the frame); (b) the frame proving rC - 8 rP non-increasing over
 a run from RUNF's result (needs the same deflate facts). Both edit deflate
 s5jm / gen_s5j / gen_s5m and every RUNF user (deflate gate 96 s).
 
+The buffer's whole bytes in the window (xgs 18, route (a), proof-only).
+The member twin's JW (s5jm, from gen_s5m.py's xgs 18 pass) carries hCw:
+rC < 8 (rP + 1) next to hC8, i.e. q = rC / 8 <= rP: the trailer byte rP -
+q at a member's end does not wrap. Not the coordinator's rC <= 8 (B + rP)
+with B = 0: the frame's refill slides the window to (bp - q) & ~3, so
+after it rP >= q only (rC = 13, rP = 1 is possible), and the +7 form is
+what both the refill and MEnd -> TRK need. No offset index: only the
+frame uses the member twin, and the floor-0 drive's JW (s5j, wdrive's
+slide) is untouched, so window_sound's proof is unchanged. Kept by every
+step as hC8 is (s5cw's VCW over the window's view where hC8 is remade:
+s5hdm's fixed / dynamic headers, s5hum's tokens; {==} where C = 0, the
+stored paths; copied elsewhere); gxe's JW0 at a member's start (C = 0)
+by {==}; gxd's KIS.J after the refill by s5cw's CWQ / QPS from gsf's bS
+<= P - q. MSOUND / RUNF signatures unchanged (JW gains a field). Gates:
+deflate 104 s, gzip-frame 132 s.
+
 ## Bounds (L8): why every fuel suffices
 
 - Blocks: a lazy level only checks a split once a block covers 10000 bytes

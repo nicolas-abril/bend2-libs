@@ -125,6 +125,7 @@ import ../../deflate/proof/wend.bend as Wen
 import ../../deflate/proof/reader.bend as Drd
 import ../../u64/PROOF.bend as UP
 import ../../deflate/proof/s5hum.bend as Hu
+import ../../deflate/proof/s5cw.bend as Cw
 import ../../deflate/proof/hb1.bend as Hb1
 import ../../deflate/proof/wstep.bend as Ws
 import ../../deflate/proof/wout.bend as Wo
@@ -302,7 +303,7 @@ def KFS(+F1: Nat, %s, +I: Nat, +N: Nat, +n: U32, +inb: U64.U64, +eof: Bool, +crc
     +os2: List<&2, U32>, +pos2: U32, +s2: Ws.Sp, +L2: Nat, j: %s, +mw: Gq.MW(w, eof, N, cin, d), +hL: %s,
     +hv: {Bool.and(%s, %s) == True{} : Bool}, ih: %s) -> J.RTS(z, k, zn, Q, I, L2, s2, MEnd<z, k, zn, d, e, cin, lim, Q, zs>):
   match j:
-    case J.JW{+hn, +hi, +hzI, +hE, +hNB, +mf, +hr, +hat, +hO, +hC8, +hPw, +hx, +hk}:
+    case J.JW{+hn, +hi, +hzI, +hE, +hNB, +mf, +hr, +hat, +hO, +hC8, +hCw, +hPw, +hx, +hk}:
       +hl3 = Nt.lelt(Nat.add(Pk.lenn(os2), 3n), Nat.add(U32.to_nat(lim), 3n), Lk.Bd(e), Nt.add.le.l(Pk.lenn(os2), U32.to_nat(lim), 3n, hO), Nt.lt.add3(U32.to_nat(lim), Lk.Bd(e), hlim))
       +hDle = Nt.le.rwb(U32.to_nat(%s), U32.to_nat(pos2), Pk.lenn(os2), hat, Gsg.DLE(pos2, Gxc.askw(ss)))
       +hDP = Nt.le.nlt(U32.to_nat(%s), Pk.lenn(os2), hDle)
@@ -316,7 +317,7 @@ def KFS(+F1: Nat, %s, +I: Nat, +N: Nat, +n: U32, +inb: U64.U64, +eof: Bool, +crc
       +hZ1 = ANDR(%s, %s, hv)
       +hP2 = Equal.trans(Bool, %s, %s, True{}, Equal.sym(Bool, %s, %s, Gxc.PKF(%s)), hP1)
       +hZ2 = Equal.trans(Bool, U64.eq(%s, zn), U64.eq(%s, zn), True{}, Equal.cong(U64.U64, Bool, v => U64.eq(v, zn), %s, %s, Equal.sym(U64.U64, %s, %s, Gxc.ZKF(%s))), hZ1)
-      ih(w, I, N, n, inb, eof, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, s2, L2, J.JW{hn, hi, hzI, hE, hNB, mf, hr, hp2, hO2, hC8, hPw, hx, {==}}, mw, hL3, hP2, hZ2)
+      ih(w, I, N, n, inb, eof, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, s2, L2, J.JW{hn, hi, hzI, hE, hNB, mf, hr, hp2, hO2, hC8, hCw, hPw, hx, {==}}, mw, hL3, hP2, hZ2)
 ''' % (CTX, JW('os2', 'pos2', 's2', 'KF'), HL('os2', 'L2', 'Rr.mem_floor(from, seen)', un('from')), PT1, ZE1, IH('F1'),
        DW, DW, DW, M3, M3,
        POS3, M3, OS3, DW, DW, OS3, M3,
@@ -510,7 +511,7 @@ def KIS.J(%s, %s) -> %s:
     Equal.trans(Bool, Nat.is_lt(Hb.rC(%s), 1n+Ta.d8(Nat.add(%s, Nat.sub(%s, %s)))), %s, True{}, Equal.cong(Nat, Bool, y => Nat.is_lt(Hb.rC(%s), 1n+Ta.d8(y)), Nat.add(%s, Nat.sub(%s, %s)), Nat.add(I, %s), eV), hC8))
   +hPw2 = Equal.trans(Bool, Nat.is_lt(Wr.ew(k, %s, %s), Hb.rP(Ws.srd(%s))), Nat.is_lt(Wr.ew(k, %s, %s), Hb.rP(%s)), False{}, Equal.cong(Hb.RS, Bool, x => Nat.is_lt(Wr.ew(k, %s, %s), Hb.rP(x)), Ws.srd(%s), %s, eS), J.EWGE(%s, k, %s, Nat.sub(%s, %s), Gf.P2U(N, %s, hP, %s)))
   +hE2 = Gf.G.eof(%s)
-  J.JW{Gf.G.n2(%s), Gf.G.gi1(z, I, N, hzI, W, hW, hz, inb, hi, n, hn, %s, %s, hu, hUN), Gf.G.zI2(%s), Equal.sym(Bool, %s, Nat.is_eq(Nat.add(%s, %s), Pk.lenn(z)), hE2), Gf.G.C2(%s), {==}, hr2, hat, hO, hC82, hPw2, J.SXS(s, %s, %s, Q, hx), {==}}
+  J.JW{Gf.G.n2(%s), Gf.G.gi1(z, I, N, hzI, W, hW, hz, inb, hi, n, hn, %s, %s, hu, hUN), Gf.G.zI2(%s), Equal.sym(Bool, %s, Nat.is_eq(Nat.add(%s, %s), Pk.lenn(z)), hE2), Gf.G.C2(%s), {==}, hr2, hat, hO, hC82, hCw2, hPw2, J.SXS(s, %s, %s, Q, hx), {==}}
 
 # the next run's mode after a short input: full or at the input's end
 def KIS.M(%s) -> Gq.MW(True{}, %s, %s, cin, d):
@@ -596,7 +597,7 @@ def KIS(+F: Nat, +F1: Nat, +hF: {F == 1n+F1 : Nat}, %s, +I: Nat, +N: Nat, +n: U3
           Nt.clash.ft(J.RTS(z, k, zn, Q, I, L2, s, MEnd<z, k, zn, d, e, cin, lim, Q, zs>), ANDT(Bool.and(%s, %s), hv))
         case False{}:
           match j:
-            case J.JW{+hn, +hi, +hzI, +hE, +hNB, +mf, +hr, +hat, +hO, +hC8, +hPw, +hx, +hnear}:
+            case J.JW{+hn, +hi, +hzI, +hE, +hNB, +mf, +hr, +hat, +hO, +hC8, +hCw, +hPw, +hx, +hnear}:
               match mw:
                 case (+hcB, +m1):
                   match m1:
@@ -831,10 +832,10 @@ P("""
 def MEND(+F1: Nat, %s, %s, %s, +mw: Gq.MW(w, eof, N, cin, d), +os2: List<&2, U32>, +pos2: U32, +r2: Hb.RS, +o2: Nat, +ps2: List<&2, List<&2, Bool>>, j2: %s,
     +hv2: {J.dd(J.mdrive(0n, J.mafter(Ws.wz(d, %s, n, e, os2, pos2, Ws.SE{r2, o2, ps2}, Ws.KL{}), inb, eof, z, zn, cin, ss, base, []), z, zn, cin, lim, %s)) == True{} : Bool}) -> %s:
   match j2:
-    case J.JW{+hn, +hi, +hzI, +hE, +hNB, +mf, +hr, +hat, +hO, +hC8, +hPw, +hx, +hkk}:
+    case J.JW{+hn, +hi, +hzI, +hE, +hNB, +mf, +hr, +hat, +hO, +hC8, +hCw, +hPw, +hx, +hkk}:
       +hk = ANDR(%s, %s, hv2)
       +hP2 = J.ANDL(%s, %s, hk)
-      S5r.RX{ME{1n+F1, w, I, N, n, inb, eof, crc, cnt, total, from, seen, kg, ss, base, acc, os2, pos2, r2, o2, ps2, J.JW{hn, hi, hzI, hE, hNB, mf, hr, hat, hO, hC8, hPw, hx, hkk}, mw, J.ANDL(%s, %s, hv2), hP2, ANDR(%s, %s, hk)},
+      S5r.RX{ME{1n+F1, w, I, N, n, inb, eof, crc, cnt, total, from, seen, kg, ss, base, acc, os2, pos2, r2, o2, ps2, J.JW{hn, hi, hzI, hE, hNB, mf, hr, hat, hO, hC8, hCw, hPw, hx, hkk}, mw, J.ANDL(%s, %s, hv2), hP2, ANDR(%s, %s, hk)},
         AEL(F1, z, k, zn, hzk, d, hd, h2, hd29, ek, Q, hQ, I, N, n, inb, eof, crc, cnt, total, from, seen, kg, %s, ss, base, acc, lim, r2, Arr.AR.toArr(Pk.packr(e, os2)), pos2,
           hn, hi, hzI, hE, hNB, hr, hC8, hPw, J.ANDL(%s, %s, hv2), hP2, S5f.Q8(Hb.rC(r2)))}
 """ % (CTX, ST, FX, JW('os2', 'pos2', 'Ws.SE{r2, o2, ps2}', 'KL'), win(), KX('1n+F1'), 'S5r.RX<MEnd<z, k, zn, d, e, cin, lim, Q, zs>, {Nat.is_lt(Pk.lenn(z), U64.to_nat(zn)) == False{} : Bool}>',
@@ -862,7 +863,7 @@ def DRVZ(F: Nat, %(CTX)s, %(FX)s, %(STD)s,
       Nt.clash.ft(%(RT)s, Equal.trans(Bool, False{}, %(PT0)s, True{}, Equal.sym(Bool, %(PT0)s, False{}, PT0(Rr.mem_new(%(YR)s, crc, cnt, total, pos, eof, seen), kg, %(GI)s, ss, base, acc, z, lim)), hP))
     case 1n+(+F1):
       match j:
-        case J.JW{+hn, +hi, +hzI, +hE, +hNB, +mf, +hr, +hat, +hO, +hC8, +hPw, +hx, +hk}:
+        case J.JW{+hn, +hi, +hzI, +hE, +hNB, +mf, +hr, +hat, +hO, +hC8, +hCw, +hPw, +hx, +hk}:
           +wl = Wr.wlen(z, I, N, hzI)
           +hnw = Equal.trans(Nat, U32.to_nat(n), N, Pk.lenn(%(WN)s), hn, Equal.sym(Nat, Pk.lenn(%(WN)s), N, wl))
           +hN16 = Wf.RWL(Nat.add(N, 16n), Nat.add(16n, N), 1n+Lk.Bd(d), True{}, Arr.C4.Nat.add_comm(N, 16n), hNB)
@@ -874,7 +875,7 @@ def DRVZ(F: Nat, %(CTX)s, %(FX)s, %(STD)s,
           far = FARW(d, z, I, N, n, Nat.add(N, k), Q, eof, %(KX)s, Gxc.FQ(d, %(ZW)s, n, Nat.add(N, k), Q, 1n+F1, crc, cnt, total, pos, eof, seen, kg, inb, zs, cin, ss, base, acc, z, lim, zn, fj))
           +hv = KVD(0n, %(YR)s, inb, eof, z, zn, cin, ss, base, [], lim, %(KX)s, Gxc.KVQ(%(YR)s, 1n+F1, crc, cnt, total, pos, eof, seen, kg, inb, zs, cin, ss, base, acc, z, lim, zn, hP, hZ))
           Dm.RUNF(Rr.fuel(n, lim), 0n, z, k, zn, hzk, Q, d, hd, h2, e, he, h2e, cin, lim, hlim, w, %(KX)s, MEnd<z, k, zn, d, e, cin, lim, Q, zs>, Rr.mem_floor(pos, seen), U32.to_nat(pos), hQ, %(FXA)s, I, N, n, inb, eof, ss, base, [], os, pos, s, Ws.KL{}, L,
-            J.JW{hn, hi, hzI, hE, hNB, mf, hr, hat, hO, hC8, hPw, hx, hk}, hL, hv,
+            J.JW{hn, hi, hzI, hE, hNB, mf, hr, hat, hO, hC8, hCw, hPw, hx, hk}, hL, hv,
             os2 => pos2 => s2 => kk2 => L2 => j2 => hL2 => hk2 => hv2 => REC(F1, %(CTXA)s, %(STDA)s, mw, %(IHA)s, os2, pos2, s2, kk2, L2, j2, hL2, hk2, hv2),
             far,
             os2 => pos2 => r2 => o2 => ps2 => j2 => hv2 => MEND(F1, %(CTXA)s, %(STDA)s, %(FXA)s, mw, os2, pos2, r2, o2, ps2, j2, hv2))
@@ -882,5 +883,15 @@ def DRVZ(F: Nat, %(CTX)s, %(FX)s, %(STD)s,
            PT=pt('F', YR, frm='pos'), PT0=pt('0n', YR, frm='pos'), ZW=ZWR, ZE=ze('F', YR, frm='pos'), RT=RT, WN=WN, U=UP32, GI=GI, YR=YR, KX=KX('1n+F1', 'pos'),
            FXA=FXA, CTXA=CTXA, STDA=STDA, IHA=IHA))
 
+# KIS.J's hCw (xgs 18): the refill slides by at most rP - rC / 8 (gsf's
+# bS <= U, U = P - q), so the buffer's whole bytes q stay in the window
+C8W = lambda x: 'Nat.is_lt(Hb.rC(%s), Ta.d8(1n+Hb.rP(%s)))' % (x, x)
+HCW2 = ('  +hCw2 = Equal.trans(Bool, %s, %s, True{}, Equal.cong(Hb.RS, Bool, x => %s, Ws.srd(%s), %s, eS), '
+        'Cw.CWQ(%s, Nat.sub(%s, %s), Cw.QPS(%s, %s, %s, Nt.nlt.le(%s, %s, hge), Wf.F.SP(%s, %s, hu))))\n'
+        % (C8W('Ws.srd(%s)' % s2_, ), C8W(r2_), C8W('x'), s2_, r2_, Cr, Pr, bS_, Pr, qh, bS_, qh, Pr, u_, UU))
+TXT = '\n'.join(out)
+_i = TXT.index('  +hPw2 = ')
+_e = TXT.index('\n', _i) + 1
+TXT = TXT[:_e] + HCW2 + TXT[_e:]
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'gxd.bend'), 'w') as f:
-    f.write('\n'.join(out))
+    f.write(TXT)

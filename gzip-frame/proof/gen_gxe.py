@@ -148,7 +148,7 @@ type MR<-z: List<&2, U32>, -k: Nat, -d: Nat, -cin: U32, -lim: U32, -Q: Nat, -zs:
 # the first run's JW facts
 def JW0(+z: List<&2, U32>, +k: Nat, +d: Nat, +cin: U32, +lim: U32, +w: Bool, +Q: Nat, +I: Nat, +N: Nat, +n: U32, +inb: U64.U64, +eof: Bool, +wi: Gx9.WI(z, d, cin, w, I, N, n, inb, eof), +P: Nat, +q: U32, +hq: {U32.to_nat(q) == P : Nat}, +hPN: {Nat.is_lt(N, P) == False{} : Bool}, +os: List<&2, U32>, +pos: U32, +hat: {U32.to_nat(pos) == Pk.lenn(os) : Nat}, +hO: {Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim)) == True{} : Bool}) -> J.JW<z, k, d, cin, lim, w, Q, I, N, n, inb, eof, os, pos, s0(q, P), Ws.KL{}>:
   J.JW{Gx9.WI.n(z, d, cin, w, I, N, n, inb, eof, wi), Gx9.WI.i(z, d, cin, w, I, N, n, inb, eof, wi), Gx9.WI.z(z, d, cin, w, I, N, n, inb, eof, wi), Gx9.WI.e(z, d, cin, w, I, N, n, inb, eof, wi), Gx9.WI.b(z, d, cin, w, I, N, n, inb, eof, wi), {==},
-    RINV(q, P, hq), hat, hO, {==}, HPW(eof, N, k, P, hPN), {==}, {==}}
+    RINV(q, P, hq), hat, hO, {==}, {==}, HPW(eof, N, k, P, hPN), {==}, {==}}
 
 # Exported: from a done point at the member's deflate data (go's fuel kk
 # left), the member's data inflates and its end state (MR)

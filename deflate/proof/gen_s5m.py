@@ -814,6 +814,59 @@ for _f in _AL:
       assert _c[:_c.index("(")] in _KEEP, (_f, _c[:80])
   open(_f + ".bend", "w").write(_t)
 
+# The buffer's whole bytes in the window (xgs 18): the member twin's JW
+# carries hCw: rC < 8 (rP + 1) next to hC8 (rC <= 8 (I + rP)), so that at
+# a member's end the trailer byte rP - rC / 8 does not wrap (the frame's
+# MEnd -> TRK). True at a member's start (C = 0) and after the frame's
+# refill (it slides to at most rP - rC / 8); kept by every step as hC8 is:
+# s5cw's VCW on the window's view where hC8 is remade (s5hdm's fixed and
+# dynamic headers, s5hum's tokens), {==} where C is 0 (stored), copied
+# elsewhere. The floor-0 drive's JW (s5j) is unchanged.
+CW8 = "+hCw: {Nat.is_lt(Hb.rC(Ws.srd(s)), Ta.d8(1n+Hb.rP(Ws.srd(s)))) == True{} : Bool}, "
+EWN = "Wr.ew(k, eof, N)"
+def cw_line(t, name, new, hP2):
+  # the hCw twin of a `+name = C8V(..)` / `+name = VC8(..)` line, put after it
+  i = t.index("      +" + name + " = ")
+  e = t.index("\n", i)
+  ln = t[i:e]
+  k = ln.index("(") + 1
+  a, _ = args_of(ln, k)
+  if " C8V(" in ln:
+    P = a[2][len("Nat.add(I, "):-1]
+    P2 = a[6][len("Nat.add(I, "):-1]
+    assert a[2].startswith("Nat.add(I, ") and a[6].startswith("Nat.add(I, "), ln[:80]
+    args = ["Wp.win(z, I, N)", EWN, P, a[3], a[4], a[5], P2, a[7], a[8], "hvw", "hCw",
+            "Nt.nlt.le(%s, %s, hPw)" % (P, EWN), "Nt.nlt.le(%s, %s, %s)" % (P2, EWN, hP2)]
+  else:
+    args = a[:2] + a[3:10] + ["hvc", "hCw", a[12], a[13]]
+    assert a[10] == "hvc" and a[11] == "hC8", ln[:80]
+  return t[:e] + "\n      +" + new + " = Cw.VCW(" + ", ".join(args) + ")" + t[e:]
+for _f in ["s5jm", "s5shm", "s5hdm", "s5sdm", "s5hum", "s5drm"]:
+  _t = open(_f + ".bend").read()
+  if _f == "s5jm":
+    _t = must(_t, "+hC8: {Nat.is_lt(Hb.rC(Ws.srd(s)), 1n+Ta.d8(Nat.add(I, Hb.rP(Ws.srd(s))))) == True{} : Bool}, ",
+      "+hC8: {Nat.is_lt(Hb.rC(Ws.srd(s)), 1n+Ta.d8(Nat.add(I, Hb.rP(Ws.srd(s))))) == True{} : Bool}, " + CW8, 1)
+  _t = _t.replace("+hO, +hC8, +hPw,", "+hO, +hC8, +hCw, +hPw,").replace("hO, hC8, hPw,", "hO, hC8, hCw, hPw,")
+  if _f == "s5hdm":
+    _t = must(_t, "hO, hC3, hP3,", "hO, hC3, hCw3, hP3,", 1)
+    _t = must(_t, "hO, hC6, hP6,", "hO, hC6, hCw6, hP6,", 1)
+    _t = must(_t, "hO, {==}, hP2w,", "hO, {==}, {==}, hP2w,", 2)
+    _t = cw_line(_t, "hC3", "hCw3", "hP3")
+    _t = cw_line(_t, "hC6", "hCw6", "hP6")
+  if _f == "s5sdm":
+    _t = must(_t, "hO1, {==}, hP1w,", "hO1, {==}, {==}, hP1w,", 2)
+  if _f == "s5hum":
+    _t = must(_t, "hO1, hC81, hPw1,", "hO1, hC81, hCw1, hPw1,", 2)
+    _i = 0
+    for _ in range(2):
+      _j = _t.index("      +hC81 = VC8(", _i)
+      _t = _t[:_j] + cw_line(_t[_j:], "hC81", "hCw1", None)
+      _i = _t.index("      +hCw1 = ", _j) + 10
+  if _f in ("s5hdm", "s5hum"):
+    _t = must(_t, "import ./s5tr.bend as Tr\n", "import ./s5tr.bend as Tr\nimport ./s5cw.bend as Cw\n", 1)
+  assert "hC8, hPw" not in _t, _f
+  open(_f + ".bend", "w").write(_t)
+
 def gen_mtop():
   dr = open("s5drm.bend").read()
   i = dr.index("def RUNF(") + len("def RUNF(")
