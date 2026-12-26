@@ -6,11 +6,13 @@
 import Base
 # liveness (S6 source_ends, xgs 20): a block table's fast entries are the miss or take bits (lvt's TNB / TGO)
 import ../deflate/proof/lvt.bend as Lvt
+# the 48-bit lemma (lvx's TGX / RL / RDS: a symbol takes <= 48 bits; xgs 22)
+import ../deflate/proof/lvx.bend as Lvx
 # ffz's step with progress (ffp's FZP: a decoding step takes >= 1 bit, pos + k, k < 767)
 import ../deflate/proof/ffp.bend as Ffp
 # ffs's CP / DP with progress (ffq's CPQ / DPQ: a symbol takes >= 1 bit, pos + k, k < 767)
 import ../deflate/proof/ffq.bend as Ffq
 # ffz's loop and ffl's turns with progress (ffm's FZWP, ffn's FLWQ / CODESQ:
-# from pos B0, KK bytes out, KK <= 766 c for c bits)
+# from pos B0, KK bytes out, KK <= 766 c for c bits; CODESQ: c <= 48 k)
 import ../deflate/proof/ffm.bend as Ffm
 import ../deflate/proof/ffn.bend as Ffn

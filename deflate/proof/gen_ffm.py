@@ -28,19 +28,22 @@ P = lambda s: o.append(R(s))
 
 def PROG(pos, KK, c, LL):
     return (f"+KK: Nat, +hp: {eq(f'U32.to_nat({pos})', f'Nat.add(B0, {KK})', 'Nat')}, +hK: {isT(f'Nat.is_lt({KK}, 1n+W7({c}))')}, +hW: {isT(f'Nat.is_lt(Nat.add(U32.to_nat({pos}), W7({LL})), @U@)')}")
-WP_ = "-d: Nat, -rs: List<&2, U32>, -E: Nat, -V: @LB@, -F1: Array<U32>, -F2: Array<U32>, -K: Nat, -B0: Nat"
+WP_ = "-d: Nat, -rs: List<&2, U32>, -E: Nat, -V: @LB@, -F1: Array<U32>, -F2: Array<U32>, -K: Nat, -S: Nat, -B0: Nat"
 LLs = {"W0": "0n", "W1": "left", "W2": "1n+left", "W3": "1n+left"}
+# the 48-bit budget still owed: a stop 2 owes its whole symbol, a stop 3 its distance (<= 28)
+SB = {"W0": lambda lv: f"N48({lv})", "W1": lambda lv: f"N48({lv})", "W2": lambda lv: f"N48(1n+{lv})", "W3": lambda lv: f"Nat.add(28n, N48({lv}))"}
 def WC(name, s, left):
     lf = "+left: Nat, " if left else ""
     lv = "left" if left else "0n"
     hln = (", +hln: " + isT("Nat.is_lt(U32.to_nat(len), 767n)")) if name == "W3" else ""
-    return (f"  {name}{{+ip: U32, +lo: U32, +hi: U32, +bc: U32, out: Array<U32>, +pos: U32, +len: U32, {lf}+V2: @LB@, +c: Nat, +hc: {isT(f'Nat.is_lt(Nat.add(c, Fz.N52({lv})), 1n+K)')}, +hL: {eq(f'Nat.add(c, {BL('V2')})', BL('V'), 'Nat')}, +hw: {WF('ip', 'lo', 'hi', 'bc', 'V2')}, {PROG('pos', 'KK', 'c', LLs[name])}{hln}, "
+    return (f"  {name}{{+ip: U32, +lo: U32, +hi: U32, +bc: U32, out: Array<U32>, +pos: U32, +len: U32, {lf}+V2: @LB@, +c: Nat, +hc: {isT(f'Nat.is_lt(Nat.add(c, Fz.N52({lv})), 1n+K)')}, +hs: {isT(f'Nat.is_lt(Nat.add(c, {SB[name](lv)}), 1n+S)')}, +hL: {eq(f'Nat.add(c, {BL('V2')})', BL('V'), 'Nat')}, +hw: {WF('ip', 'lo', 'hi', 'bc', 'V2')}, {PROG('pos', 'KK', 'c', LLs[name])}{hln}, "
             f"he: {eq('x', 'F.Fe{F.Fz{Arr.AR.toArr(Pk.packr(d, rs)), ip, lo, hi, bc, F1, F2, out, pos, ' + s + ', len}, ' + lv + '}', 'F.Fe')}}}\n")
 P('''# Liveness (S6, source_ends; xgs 21): ffz's loop (FZW) with progress, by
 # ffp's FZP. From pos B0 on, the loop puts out KK bytes, KK <= 766 c for
 # the c bits it takes; pos stays below 2^32 with room for 766 bytes per
 # symbol still to come (left, and one more after a stop 2 or 3: the slow
-# step's).
+# step's). S: the 48-bit budget (xgs 22, lvx): c plus 48 per symbol still
+# owed (a stop 2 its whole symbol, a stop 3 its distance's 28) stays <= S.
 # python3 gen_ffm.py > ffm.bend
 import Base
 import ./spec.bend as S
@@ -118,12 +121,43 @@ def NROOM(+pos: U32, +k: U32, +pos2: U32, +p: Nat, +hp2: ''' + eq("pos2", "(pos 
   +e : ''' + eq("U32.to_nat(pos2)", "Nat.add(U32.to_nat(pos), U32.to_nat(k))", "Nat") + ''' = Equal.trans(Nat, U32.to_nat(pos2), U32.to_nat((pos + k : U32)), Nat.add(U32.to_nat(pos), U32.to_nat(k)), Equal.cong(U32, Nat, z => U32.to_nat(z), pos2, (pos + k : U32), hp2), NWa(pos, k, p, hk, h))
   Equal.trans(Bool, Nat.is_lt(Nat.add(U32.to_nat(pos2), W7(p)), @U@), Nat.is_lt(Nat.add(Nat.add(U32.to_nat(pos), U32.to_nat(k)), W7(p)), @U@), True{}, Equal.cong(Nat, Bool, z => Nat.is_lt(Nat.add(z, W7(p)), @U@), U32.to_nat(pos2), Nat.add(U32.to_nat(pos), U32.to_nat(k)), e), NWb(U32.to_nat(pos), U32.to_nat(k), p, hk, h))
 
+# 48 a symbol (lvx: a code, its extra bits, a distance code and its extra bits)
+def N48(k: Nat) -> Nat:
+  match k:
+    case 0n:
+      0n
+    case 1n+(+j):
+      Nat.add(48n, N48(j))
+
+# a symbol of c1 <= 48 bits paid from its budget
+def AD48(+ca: Nat, +c1: Nat, +X: Nat, +S: Nat, +hc1: ''' + isT("Nat.is_lt(c1, 49n)") + ''', +hS: ''' + isT("Nat.is_lt(Nat.add(ca, Nat.add(48n, N48(X))), 1n+S)") + ''') -> ''' + isT("Nat.is_lt(Nat.add(Nat.add(ca, c1), N48(X)), 1n+S)") + ''':
+  +h1 : ''' + isT("Nat.is_lt(Nat.add(ca, Nat.add(c1, N48(X))), 1n+Nat.add(ca, Nat.add(48n, N48(X))))") + ''' = Nt.add.le(ca, Nat.add(c1, N48(X)), ca, Nat.add(48n, N48(X)), Nt.le.refl(ca), Nt.add.le(c1, N48(X), 48n, N48(X), hc1, Nt.le.refl(N48(X))))
+  Nt.le.rw(Nat.add(Nat.add(ca, c1), N48(X)), Nat.add(ca, Nat.add(c1, N48(X))), S, Fv.aas(ca, c1, N48(X)), Nt.le.trans(Nat.add(ca, Nat.add(c1, N48(X))), Nat.add(ca, Nat.add(48n, N48(X))), S, h1, hS))
+
+# a stop 2: no bits yet, the symbol still owed
+def AD0(+ca: Nat, c1: Nat, +Y: Nat, +S: Nat, +hc1: ''' + isT("Nat.is_lt(c1, 1n)") + ''', +hS: ''' + isT("Nat.is_lt(Nat.add(ca, Y), 1n+S)") + ''') -> ''' + isT("Nat.is_lt(Nat.add(Nat.add(ca, c1), Y), 1n+S)") + ''':
+  match c1:
+    case 0n:
+      Nt.le.rw(Nat.add(Nat.add(ca, 0n), Y), Nat.add(ca, Y), S, Fv.aas(ca, 0n, Y), hS)
+    case 1n+(+j):
+      match j:
+        case 0n:
+          Nt.clash.ft(''' + isT("Nat.is_lt(Nat.add(Nat.add(ca, 1n+0n), Y), 1n+S)") + ''', hc1)
+        case 1n+(+i):
+          Nt.clash.ft(''' + isT("Nat.is_lt(Nat.add(Nat.add(ca, 2n+i), Y), 1n+S)") + ''', hc1)
+
+# a stop 3: a length's <= 20 bits taken, its distance's <= 28 still owed
+def AD3(+ca: Nat, +c1: Nat, +Y: Nat, +S: Nat, +hc1: ''' + isT("Nat.is_lt(c1, 21n)") + ''', +hS: ''' + isT("Nat.is_lt(Nat.add(ca, Nat.add(48n, Y)), 1n+S)") + ''') -> ''' + isT("Nat.is_lt(Nat.add(Nat.add(ca, c1), Nat.add(28n, Y)), 1n+S)") + ''':
+  +h0 : ''' + isT("Nat.is_lt(Nat.add(c1, Nat.add(28n, Y)), 1n+Nat.add(48n, Y))") + ''' = Nt.add.le(c1, Nat.add(28n, Y), 20n, Nat.add(28n, Y), hc1, Nt.le.refl(Nat.add(28n, Y)))
+  +h1 : ''' + isT("Nat.is_lt(Nat.add(ca, Nat.add(c1, Nat.add(28n, Y))), 1n+Nat.add(ca, Nat.add(48n, Y)))") + ''' = Nt.add.le(ca, Nat.add(c1, Nat.add(28n, Y)), ca, Nat.add(48n, Y), Nt.le.refl(ca), h0)
+  Nt.le.rw(Nat.add(Nat.add(ca, c1), Nat.add(28n, Y)), Nat.add(ca, Nat.add(c1, Nat.add(28n, Y))), S, Fv.aas(ca, c1, Nat.add(28n, Y)), Nt.le.trans(Nat.add(ca, Nat.add(c1, Nat.add(28n, Y))), Nat.add(ca, Nat.add(48n, Y)), S, h1, hS))
+
 # The loop's result
 # -----------------
 # ffz's ZW with progress from pos B0
 type ZWP<''' + WP_ + ''', -x: F.Fe> is Type:
 ''' + WC("W0", "0", False) + WC("W1", "1", True) + WC("W2", "2", True) + WC("W3", "3", True) + '''
-def ZWP.tr(''' + WP_ + ''', -x: F.Fe, -y: F.Fe, +q: ''' + eq('x', 'y', 'F.Fe') + ''', h: ZWP<d, rs, E, V, F1, F2, K, B0, y>) -> ZWP<d, rs, E, V, F1, F2, K, B0, x>:
+def ZWP.tr(''' + WP_ + ''', -x: F.Fe, -y: F.Fe, +q: ''' + eq('x', 'y', 'F.Fe') + ''', h: ZWP<d, rs, E, V, F1, F2, K, S, B0, y>) -> ZWP<d, rs, E, V, F1, F2, K, S, B0, x>:
   match h:
 ''')
 for name, s, left in (("W0", "0", False), ("W1", "1", True), ("W2", "2", True), ("W3", "3", True)):
@@ -133,32 +167,34 @@ for name, s, left in (("W0", "0", False), ("W1", "1", True), ("W2", "2", True), 
     hb = ", +hln" if name == "W3" else ""
     ha = ", hln" if name == "W3" else ""
     tgt = "F.Fe{F.Fz{Arr.AR.toArr(Pk.packr(d, rs)), ip, lo, hi, bc, F1, F2, out, pos, " + s + ", len}, " + lv + "}"
-    P(f"    case {name}{{+ip, +lo, +hi, +bc, out, +pos, +len, {lf}+V2, +c, +hc, +hL, +hw, +KK, +hp, +hK, +hW{hb}, he}}:\n      {name}{{ip, lo, hi, bc, out, pos, len, {la}V2, c, hc, hL, hw, KK, hp, hK, hW{ha}, Equal.trans(F.Fe, x, y, {tgt}, q, he)}}\n")
+    P(f"    case {name}{{+ip, +lo, +hi, +bc, out, +pos, +len, {lf}+V2, +c, +hc, +hs, +hL, +hw, +KK, +hp, +hK, +hW{hb}, he}}:\n      {name}{{ip, lo, hi, bc, out, pos, len, {la}V2, c, hc, hs, hL, hw, KK, hp, hK, hW{ha}, Equal.trans(F.Fe, x, y, {tgt}, q, he)}}\n")
 
 ZT = "Fp.ZP<d, rs, E, V, @F1@, @F2@, pos, y>"
 INV = f"+B0: Nat, +pos: U32, +KK: Nat, +hp: {eq('U32.to_nat(pos)', 'Nat.add(B0, KK)', 'Nat')}, +hKK: {isT('Nat.is_lt(KK, 1n+W7(ca))')}, +hW: {isT('Nat.is_lt(Nat.add(U32.to_nat(pos), W7(1n+p)), @U@)')}"
 P(f"""
 # the loop from a step's result z (ca bits taken, KK bytes put out before
 # it, from pos), p fuel left
-def FZRP(+p: Nat, @G@, +K: Nat, +V0: @LB@, +hR0: {isF('Nat.is_lt(S.blen(V0), Nat.add(K, 180n))')}, +ca: Nat, +V: @LB@, +hA: {eq('Nat.add(ca, S.blen(V))', 'S.blen(V0)', 'Nat')}, +hK: {isT('Nat.is_lt(Nat.add(ca, Nat.add(52n, Fz.N52(p))), 1n+K)')}, {INV}, -y: F.Fz, z: {ZT}) -> ZWP<d, rs, E, V0, @F1@, @F2@, K, B0, F.fz_loop(p, y, mb)>:
+def FZRP(+p: Nat, @G@, +K: Nat, +V0: @LB@, +hR0: {isF('Nat.is_lt(S.blen(V0), Nat.add(K, 180n))')}, +ca: Nat, +V: @LB@, +hA: {eq('Nat.add(ca, S.blen(V))', 'S.blen(V0)', 'Nat')}, +hK: {isT('Nat.is_lt(Nat.add(ca, Nat.add(52n, Fz.N52(p))), 1n+K)')}, +S: Nat, +hS: {isT('Nat.is_lt(Nat.add(ca, Nat.add(48n, N48(p))), 1n+S)')}, {INV}, -y: F.Fz, z: {ZT}) -> ZWP<d, rs, E, V0, @F1@, @F2@, K, S, B0, F.fz_loop(p, y, mb)>:
   match p z:
     case 0n Fp.P0{{+ip, +lo, +hi, +bc, out, +pos2, +V2, +c1, +hc1, +hL1, +hw1, +h1, +k, +hk, +hpk, he}}:
-      ZWP.tr(d, rs, E, V0, @F1@, @F2@, K, B0, F.fz_loop(0n, y, mb), F.fz_loop(0n, {FZ('ip', 'lo', 'hi', 'bc', 'out', 'pos2', '0', '0')}, mb), Equal.cong(F.Fz, F.Fe, w => F.fz_loop(0n, w, mb), y, {FZ('ip', 'lo', 'hi', 'bc', 'out', 'pos2', '0', '0')}, he), W0{{ip, lo, hi, bc, out, pos2, 0, V2, Nat.add(ca, c1), Fz.ADB(ca, c1, 0n, K, hc1, hK), Fz.ADL(ca, c1, V, V2, V0, hA, hL1), hw1, Nat.add(KK, U32.to_nat(k)), NPOS(pos, k, pos2, B0, KK, 0n, hpk, hp, hk, hW), STEP(KK, U32.to_nat(k), ca, c1, hKK, hk, h1), NROOM(pos, k, pos2, 0n, hpk, hk, hW), {{==}}}})
+      ZWP.tr(d, rs, E, V0, @F1@, @F2@, K, S, B0, F.fz_loop(0n, y, mb), F.fz_loop(0n, {FZ('ip', 'lo', 'hi', 'bc', 'out', 'pos2', '0', '0')}, mb), Equal.cong(F.Fz, F.Fe, w => F.fz_loop(0n, w, mb), y, {FZ('ip', 'lo', 'hi', 'bc', 'out', 'pos2', '0', '0')}, he), W0{{ip, lo, hi, bc, out, pos2, 0, V2, Nat.add(ca, c1), Fz.ADB(ca, c1, 0n, K, Nt.lt.le2(c1, 49n, 53n, hc1, {{==}}), hK), AD48(ca, c1, 0n, S, hc1, hS), Fz.ADL(ca, c1, V, V2, V0, hA, hL1), hw1, Nat.add(KK, U32.to_nat(k)), NPOS(pos, k, pos2, B0, KK, 0n, hpk, hp, hk, hW), STEP(KK, U32.to_nat(k), ca, c1, hKK, hk, h1), NROOM(pos, k, pos2, 0n, hpk, hk, hW), {{==}}}})
     case 1n+(+q) Fp.P0{{+ip, +lo, +hi, +bc, out, +pos2, +V2, +c1, +hc1, +hL1, +hw1, +h1, +k, +hk, +hpk, he}}:
-      +hB = Fz.ADB(ca, c1, 1n+q, K, hc1, hK)
+      +hB = Fz.ADB(ca, c1, 1n+q, K, Nt.lt.le2(c1, 49n, 53n, hc1, {{==}}), hK)
+      +hS2 = AD48(ca, c1, 1n+q, S, hc1, hS)
       +hL2 = Fz.ADL(ca, c1, V, V2, V0, hA, hL1)
       +hR2 = Ffs.GEs(Nat.add(ca, c1), S.blen(V2), S.blen(V0), K, 180n, hL2, hR0, Nt.le.trans(Nat.add(ca, c1), Nat.add(Nat.add(ca, c1), Fz.N52(1n+q)), K, Nt.le.addr(Nat.add(ca, c1), Fz.N52(1n+q)), hB))
-      ZWP.tr(d, rs, E, V0, @F1@, @F2@, K, B0, F.fz_loop(1n+q, y, mb), F.fz_loop(1n+q, {FZ('ip', 'lo', 'hi', 'bc', 'out', 'pos2', '0', '0')}, mb), Equal.cong(F.Fz, F.Fe, w => F.fz_loop(1n+q, w, mb), y, {FZ('ip', 'lo', 'hi', 'bc', 'out', 'pos2', '0', '0')}, he), FZRP(q, @GA@, K, V0, hR0, Nat.add(ca, c1), V2, hL2, hB, B0, pos2, Nat.add(KK, U32.to_nat(k)), NPOS(pos, k, pos2, B0, KK, 1n+q, hpk, hp, hk, hW), STEP(KK, U32.to_nat(k), ca, c1, hKK, hk, h1), NROOM(pos, k, pos2, 1n+q, hpk, hk, hW), F.fz_ref(F.refill(@A@, ip, lo, hi, bc, U32.is_lt(bc, 32)), @F1@, @F2@, out, pos2, mb), Fp.FZP(@GA@, ip, lo, hi, bc, out, pos2, V2, hR2, hw1)))
+      ZWP.tr(d, rs, E, V0, @F1@, @F2@, K, S, B0, F.fz_loop(1n+q, y, mb), F.fz_loop(1n+q, {FZ('ip', 'lo', 'hi', 'bc', 'out', 'pos2', '0', '0')}, mb), Equal.cong(F.Fz, F.Fe, w => F.fz_loop(1n+q, w, mb), y, {FZ('ip', 'lo', 'hi', 'bc', 'out', 'pos2', '0', '0')}, he), FZRP(q, @GA@, K, V0, hR0, Nat.add(ca, c1), V2, hL2, hB, S, hS2, B0, pos2, Nat.add(KK, U32.to_nat(k)), NPOS(pos, k, pos2, B0, KK, 1n+q, hpk, hp, hk, hW), STEP(KK, U32.to_nat(k), ca, c1, hKK, hk, h1), NROOM(pos, k, pos2, 1n+q, hpk, hk, hW), F.fz_ref(F.refill(@A@, ip, lo, hi, bc, U32.is_lt(bc, 32)), @F1@, @F2@, out, pos2, mb), Fp.FZP(@GA@, ip, lo, hi, bc, out, pos2, V2, hR2, hw1)))
 """)
-for name, s, ln, W, cb in (("P1", "1", "0", "W1", "16n"), ("P2", "2", "0", "W2", "1n"), ("P3", "3", "len", "W3", "23n")):
+for name, s, ln, W, cb in (("P1", "1", "0", "W1", "16n"), ("P2", "2", "0", "W2", "1n"), ("P3", "3", "len", "W3", "21n")):
     lnf = "+len, " if ln == "len" else ""
     extra = {"P1": "+h1, ", "P2": "", "P3": "+h1, +hln, "}[name]
     for pc, pv in (("0n", "0n"), ("1n+(+q)", "1n+q")):
         st = FZ('ip', 'lo', 'hi', 'bc', 'out', 'pos', s, ln)
         hw = "DOWN(U32.to_nat(pos), " + pv + ", hW)" if name == "P1" else "hW"
         hl = ", hln" if name == "P3" else ""
+        hs = {"P1": f"AD48(ca, c1, {pv}, S, Nt.lt.le2(c1, 16n, 49n, hc1, {{{{==}}}}), hS)", "P2": f"AD0(ca, c1, N48(1n+{pv}), S, hc1, hS)", "P3": f"AD3(ca, c1, N48({pv}), S, hc1, hS)"}[name]
         P(f"""    case {pc} Fp.{name}{{{{+ip, +lo, +hi, +bc, out, {lnf}+V2, +c1, +hc1, +hL1, +hw1, {extra}he}}}}:
-      ZWP.tr(d, rs, E, V0, @F1@, @F2@, K, B0, F.fz_loop({pv}, y, mb), F.fz_loop({pv}, {st}, mb), Equal.cong(F.Fz, F.Fe, w => F.fz_loop({pv}, w, mb), y, {st}, he), {W}{{{{ip, lo, hi, bc, out, pos, {ln}, {pv}, V2, Nat.add(ca, c1), Fz.ADB(ca, c1, {pv}, K, Nt.lt.le2(c1, {cb}, 53n, hc1, {{{{==}}}}), hK), Fz.ADL(ca, c1, V, V2, V0, hA, hL1), hw1, KK, hp, MONO(KK, ca, c1, hKK), {hw}{hl}, {{{{==}}}}}}}})
+      ZWP.tr(d, rs, E, V0, @F1@, @F2@, K, S, B0, F.fz_loop({pv}, y, mb), F.fz_loop({pv}, {st}, mb), Equal.cong(F.Fz, F.Fe, w => F.fz_loop({pv}, w, mb), y, {st}, he), {W}{{{{ip, lo, hi, bc, out, pos, {ln}, {pv}, V2, Nat.add(ca, c1), Fz.ADB(ca, c1, {pv}, K, Nt.lt.le2(c1, {cb}, 53n, hc1, {{{{==}}}}), hK), {hs}, Fz.ADL(ca, c1, V, V2, V0, hA, hL1), hw1, KK, hp, MONO(KK, ca, c1, hKK), {hw}{hl}, {{{{==}}}}}}}})
 """.replace("{{", "{").replace("}}", "}"))
 P(f"""
 # no bytes yet
@@ -167,13 +203,13 @@ def HP0(+pos: U32) -> {eq('U32.to_nat(pos)', 'Nat.add(U32.to_nat(pos), 0n)', 'Na
 
 # Exported: ffz's FZW with progress: the loop with p fuel from a stop-0
 # state at pos (no wrap: pos + 766 p < 2^32), |V| >= 52 p + 180
-def FZWP(+p: Nat, @G@, +ip: U32, +lo: U32, +hi: U32, +bc: U32, out: Array<U32>, +pos: U32, +len: U32, +V: @LB@, +hR: {isF('Nat.is_lt(S.blen(V), Nat.add(Fz.N52(p), 180n))')}, +hw: {WF('ip', 'lo', 'hi', 'bc', 'V')}, +hW: {isT('Nat.is_lt(Nat.add(U32.to_nat(pos), W7(p)), @U@)')}) -> ZWP<d, rs, E, V, @F1@, @F2@, Fz.N52(p), U32.to_nat(pos), F.fz_loop(p, {FZ('ip', 'lo', 'hi', 'bc', 'out', 'pos', '0', 'len')}, mb)>:
+def FZWP(+p: Nat, @G@, +ip: U32, +lo: U32, +hi: U32, +bc: U32, out: Array<U32>, +pos: U32, +len: U32, +V: @LB@, +hR: {isF('Nat.is_lt(S.blen(V), Nat.add(Fz.N52(p), 180n))')}, +hw: {WF('ip', 'lo', 'hi', 'bc', 'V')}, +hW: {isT('Nat.is_lt(Nat.add(U32.to_nat(pos), W7(p)), @U@)')}) -> ZWP<d, rs, E, V, @F1@, @F2@, Fz.N52(p), N48(p), U32.to_nat(pos), F.fz_loop(p, {FZ('ip', 'lo', 'hi', 'bc', 'out', 'pos', '0', 'len')}, mb)>:
   match p:
     case 0n:
-      W0{{ip, lo, hi, bc, out, pos, len, V, 0n, {{==}}, {{==}}, hw, 0n, HP0(pos), {{==}}, hW, {{==}}}}
+      W0{{ip, lo, hi, bc, out, pos, len, V, 0n, {{==}}, {{==}}, {{==}}, hw, 0n, HP0(pos), {{==}}, hW, {{==}}}}
     case 1n+(+q):
       +h180 = V6.GE.tr(S.blen(V), Nat.add(Fz.N52(1n+q), 180n), 180n, hR, Nt.le.nlt(180n, Nat.add(Fz.N52(1n+q), 180n), Nt.le.addl(Fz.N52(1n+q), 180n)))
-      FZRP(q, @GA@, Fz.N52(1n+q), V, hR, 0n, V, {{==}}, Nt.le.refl(Fz.N52(1n+q)), U32.to_nat(pos), pos, 0n, HP0(pos), {{==}}, hW, F.fz_ref(F.refill(@A@, ip, lo, hi, bc, U32.is_lt(bc, 32)), @F1@, @F2@, out, pos, mb), Fp.FZP(@GA@, ip, lo, hi, bc, out, pos, V, h180, hw))
+      FZRP(q, @GA@, Fz.N52(1n+q), V, hR, 0n, V, {{==}}, Nt.le.refl(Fz.N52(1n+q)), N48(1n+q), Nt.le.refl(N48(1n+q)), U32.to_nat(pos), pos, 0n, HP0(pos), {{==}}, hW, F.fz_ref(F.refill(@A@, ip, lo, hi, bc, U32.is_lt(bc, 32)), @F1@, @F2@, out, pos, mb), Fp.FZP(@GA@, ip, lo, hi, bc, out, pos, V, h180, hw))
 """)
 out_ = "".join(o).rstrip("\n")
 print(out_)
