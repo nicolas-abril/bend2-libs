@@ -75,7 +75,7 @@ def BYL(+e: Nat, +Q: Nat, +X0: List<&2, U32>, +rs: List<&2, La.Rm>, +X: List<&2,
     case Con{+r, +r1}:
       Sigma<&2, &2, List<&2, U32>, X1 => Sigma<&2, &2, BYL(e, Q, X0, r1, X1), _ =>
       Sigma<&2, &2, List<&2, U32>, os => Sigma<&2, &2, List<&2, U32>, W => Sigma<&2, &2, List<&2, U32>, G =>
-      Sigma<&2, &2, {Rs.BA(e, ry(r), os) == True{} : Bool}, _ =>
+      Sigma<&2, &2, {Rs.OB(e, ry(r), os) == True{} : Bool}, _ =>
       Sigma<&2, &2, {U32.to_nat(rpos(r)) == Pk.lenn(os) : Nat}, _ =>
       Sigma<&2, &2, {Nat.is_lt(Pk.lenn(os), Q) == False{} : Bool}, _ =>
       Sigma<&2, &2, {X1 == Lk.lapp(W, G) : List<&2, U32>}, _ =>

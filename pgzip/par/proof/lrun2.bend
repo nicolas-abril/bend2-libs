@@ -90,7 +90,7 @@ def CRS(+z: List<&2, U32>, +s0: La.Sm, -oc: List<&1, C.Oc>, -tail: List<&1, C.Jr
                         case (+eq, +a6):
                           match a6:
                             case (+hW, +by):
-                              CE{x, y, Dz, s, eof, I, N, n, d, inb, vs, os, e1, G, done, hy, hO, h2x, hBx, Lput2.XSV(K, out, z, I, N, Q, x, G, os, done, Dz, xa), eq, Lput2.BIR(s0, rs, s, rc, oc, out, Wb, Q, hw, ehw, hQw, e1, X0, W, G, bi0, hW, by, x, y, Dz, eof, z, I, N, n, d, inb, os, Arr.BP.and.r(Arr.AR.perf(e1, y), Rs.BA(e1, y, os), hy), hat, hB, Lp0.PSX(W, done1, D1, ms, os, done, Dz, ps), Lput2.XSV(K, out, z, I, N, Q, x, G, os, done, Dz, xa)),
+                              CE{x, y, Dz, s, eof, I, N, n, d, inb, vs, os, e1, G, done, hy, hO, h2x, hBx, Lput2.XSV(K, out, z, I, N, Q, x, G, os, done, Dz, xa), eq, Lput2.BIR(s0, rs, s, rc, oc, out, Wb, Q, hw, ehw, hQw, e1, X0, W, G, bi0, hW, by, x, y, Dz, eof, z, I, N, n, d, inb, os, Rs.OB.mk(e1, h2x, y, Arr.BP.and.l(Arr.AR.perf(e1, y), Rs.BA(e1, y, os), hy), os, hBx, Arr.BP.and.r(Arr.AR.perf(e1, y), Rs.BA(e1, y, os), hy)), hat, hB, Lp0.PSX(W, done1, D1, ms, os, done, Dz, ps), Lput2.XSV(K, out, z, I, N, Q, x, G, os, done, Dz, xa)),
                                 Lput2.XAX(K, out, z, I, N, n, d, Q, e, lim, x, G, os, done, Dz, eof, Lh2.stot(Ljr3.snx(x, y, Dz, s, eof, z, I, N, n, d, inb)), hO, e15, h15, hQ, xa), ks, ms, kk, {==}}
 
 def CRY(+K: R4.Km, +out: List<&2, U32>, +Q: Nat, +lim: U32, +Wb: List<&2, U32>, +z: List<&2, U32>, +s0: La.Sm, -oc: List<&1, C.Oc>, -tail: List<&1, C.Jr>, +e: Nat, +fst: Bool, +fuel: Nat, +lc: U32, +end: U32, -js: List<&1, C.Jr>, -rest: List<&1, C.Jr>, +s1: La.Sm, +vs: U32, -lh: Ljr.Hr,
@@ -116,7 +116,7 @@ def CRX(+z: List<&2, U32>, +s0: La.Sm, -oc: List<&1, C.Oc>, -tail: List<&1, C.Jr
                         case (+eq, +a6):
                           match a6:
                             case (+hW, +by):
-                              CRY(K, out, Q, lim, Wb, z, s0, oc, tail, e, fst, fuel, lc, end, Lh1.jrv(z, Con{Lj.JX{x, T, ms, key, I, N, n, d, inb, eof, vs}, jl}, rest), rest, Ljr3.snx(x, y, Dz, s, eof, z, I, N, n, d, inb), vs, lh, eq, k(s, y, Lput2.BIR(s0, rs, s, rc, oc, out, Wb, Q, hw, ehw, hQw, e1, X0, W, G, bi0, hW, by, x, y, Dz, eof, z, I, N, n, d, inb, os, Arr.BP.and.r(Arr.AR.perf(e1, y), Rs.BA(e1, y, os), hy), hat, hB, Lp0.PSX(W, done1, D1, ms, os, done, Dz, ps), Lput2.XSV(K, out, z, I, N, Q, x, G, os, done, Dz, xa))))
+                              CRY(K, out, Q, lim, Wb, z, s0, oc, tail, e, fst, fuel, lc, end, Lh1.jrv(z, Con{Lj.JX{x, T, ms, key, I, N, n, d, inb, eof, vs}, jl}, rest), rest, Ljr3.snx(x, y, Dz, s, eof, z, I, N, n, d, inb), vs, lh, eq, k(s, y, Lput2.BIR(s0, rs, s, rc, oc, out, Wb, Q, hw, ehw, hQw, e1, X0, W, G, bi0, hW, by, x, y, Dz, eof, z, I, N, n, d, inb, os, Rs.OB.mk(e1, h2x, y, Arr.BP.and.l(Arr.AR.perf(e1, y), Rs.BA(e1, y, os), hy), os, hBx, Arr.BP.and.r(Arr.AR.perf(e1, y), Rs.BA(e1, y, os), hy)), hat, hB, Lp0.PSX(W, done1, D1, ms, os, done, Dz, ps), Lput2.XSV(K, out, z, I, N, Q, x, G, os, done, Dz, xa))))
 
 def LT3(x: Nat) -> {Nat.is_lt(x, 3n+x) == True{} : Bool}:
   match x:

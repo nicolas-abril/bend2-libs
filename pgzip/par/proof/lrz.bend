@@ -102,7 +102,7 @@ def PWI(w: Rn.Pw, +Wt: List<&2, U32>, +z: List<&2, U32>, +K: R4.Km, +out: List<&
 # -----------------
 
 def OUJK(+y: Arr.D.BT, +s: U32, +l1: U32, +t: List<&2, Lp.Od>, +W2: List<&2, U32>, +Wt: List<&2, U32>, +J: List<&2, U32>, +y2: Arr.D.BT, +ey: Nat, +Y: List<&2, U32>, +o0: List<&2, U32>, +W0: List<&2, U32>,
-    +ha: {Arr.AR.toArr(y) == Arr.AR.toArr(y2) : Array<U32>}, +hb: {Rs.BA(ey, y2, Lk.lapp(Y, o0)) == True{} : Bool}, +hs: {U32.to_nat(s) == Pk.lenn(o0) : Nat}, +hl: {U32.to_nat(l1) == Pk.lenn(Y) : Nat}, +hw: {W2 == Lk.lapp(Y, W0) : List<&2, U32>},
+    +ha: {Arr.AR.toArr(y) == Arr.AR.toArr(y2) : Array<U32>}, +hb: {Rs.OB(ey, y2, Lk.lapp(Y, o0)) == True{} : Bool}, +hs: {U32.to_nat(s) == Pk.lenn(o0) : Nat}, +hl: {U32.to_nat(l1) == Pk.lenn(Y) : Nat}, +hw: {W2 == Lk.lapp(Y, W0) : List<&2, U32>},
     +r: Sigma<&2, &2, List<&2, U32>, Wt0 => Sigma<&2, &2, {W0 == Lk.lapp(Wt0, J) : List<&2, U32>}, _ => Lr.OU(Lp.ocd(t), Wt0, Wt)>>)
     -> Sigma<&2, &2, List<&2, U32>, Wt2 => Sigma<&2, &2, {W2 == Lk.lapp(Wt2, J) : List<&2, U32>}, _ => Lr.OU(Lp.ocd(Con{Lp.Od{y, s, l1}, t}), Wt2, Wt)>>:
   match r:

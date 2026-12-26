@@ -738,7 +738,7 @@ BRP = ("+K: R4.Km, +out: List<&2, U32>, +Q: Nat, +lim: U32, +Wb: List<&2, U32>, 
        "+W: List<&2, U32>, +G: List<&2, U32>, +done1: List<&2, U32>, +D1: List<&2, U32>, +done: List<&2, U32>, +hO: {Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim)) == True{} : Bool}, +hB: {Nat.is_lt(Pk.lenn(os), Q) == False{} : Bool}, "
        "+hat: {U32.to_nat(Lacc.xpos(x)) == Pk.lenn(os) : Nat}, +h2x: {Nat.is_lt(2n+e1, 32n) == True{} : Bool}, +hBx: {Nat.is_lt(Pk.lenn(os), 1n+Lk.Bd(e1)) == True{} : Bool}, +ps: Lg1.PS<W, done1, D1, ms, os, done, Dz>, +xa: Lrs.XA<K, out, z, I, N, Q, x, G, os, done, Dz>")
 BRA = "K, out, Q, lim, Wb, hw, ehw, hQw, e15, h15, hQ, X0, bi0, W, G, done1, D1, done, hO, hB, hat, h2x, hBx, ps, xa"
-BIRC = ("Lput2.BIR(s0, rs, s, rc, oc, out, Wb, Q, hw, ehw, hQw, e1, X0, W, G, bi0, hW, by, x, y, Dz, eof, z, I, N, n, d, inb, os, Arr.BP.and.r(Arr.AR.perf(e1, y), Rs.BA(e1, y, os), hy), hat, hB, "
+BIRC = ("Lput2.BIR(s0, rs, s, rc, oc, out, Wb, Q, hw, ehw, hQw, e1, X0, W, G, bi0, hW, by, x, y, Dz, eof, z, I, N, n, d, inb, os, Rs.OB.mk(e1, h2x, y, Arr.BP.and.l(Arr.AR.perf(e1, y), Rs.BA(e1, y, os), hy), os, hBx, Arr.BP.and.r(Arr.AR.perf(e1, y), Rs.BA(e1, y, os), hy)), hat, hB, "
         "Lp0.PSX(W, done1, D1, ms, os, done, Dz, ps), Lput2.XSV(K, out, z, I, N, Q, x, G, os, done, Dz, xa))")
 CEI = "K, out, Q, lim, Wb, z"
 FIN = "Lh2.fin(s, oc, Lh2.crx(x, y, Dz, s, eof, z, I, N, n, d), inb)"

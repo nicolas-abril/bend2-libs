@@ -244,7 +244,7 @@ def FTN2({FTNP}, +hb: Lht.HB3<r, inb, k2, N, e32>) -> {FTOR}:
                 Lrg.EV.hd({EVA}), Lrg.EV.h2({EVA}), h6, Lrg.EV.hn({EVA}), Lrg.EV.hzI({EVA}), hE, ENVD(z, I, N, n, d, eof, e, lim, Q, env), hI, hpd, hT, hBz, hIB, htl, hob, hD, hout, gz, hbn, hck,
                 e, P2, hPh, hPQ, hOP, hT0, {SGK}, {{==}}, vt, hEdF, hV0, vc)
               +hn = Lrn6.HN(K, {OUTN}, z, Q, lim, e0, ml, Pv, Q6, T0, {W0N}, G, {DNN}, D, {KC}, {VDK}, r1, e32, h32e, I, N, n, d, True{{}}, {CKQ}, inb, eof, stop, vs2, vt, {{==}}, vc, hX0)
-              +bi0 = Ljk.BIJ({RP}, n, {RB_}, {RC}, Pk.packr(e, os), pos, D, total, from, eofr, em, inb, l, out, Wb, os, G, {JN}, e, Lm.BAP(e, os, hO), hpo, hemo, hu)
+              +bi0 = Ljk.BIJ({RP}, n, {RB_}, {RC}, Pk.packr(e, os), pos, D, total, from, eofr, em, inb, l, out, Wb, os, G, {JN}, e, Rs.OB.mk(e, Lr.CF.h2(P2, e, lim, Q, hcf), Pk.packr(e, os), Pk.packr.perf(e, os), os, hO, Lm.BAP(e, os, hO)), hpo, hemo, hu)
               +cf = Lrn4.FIRST(K, {OUTN}, z, Q, lim, e0, ml, Pv, Q6, T0, {W0N}, G, {DNN}, D, {VDK}, seen, {RP}, n, {RB_}, {RC}, Pk.packr(e, os), pos, crc, cnt, D, total, from, eofr, em, {OC}, inb, r1, {A}, n, eof, stop, xs, key, {TV}, fuel, lim, e, e32, h32e,
                 hn, hX, hQC, {{==}}, hc, hcn, C.hist(), {{==}}, Equal.trans(Nat, U32.to_nat(C.hist()), P2, Q, hPh, hPQ), e15, h15, hQ, {WBN}, bi0, hx, hkey)
               +hll = Nt.nlt.le(U32.to_nat(C.pl_lim(e0)), U32.to_nat(lim), Nt.u.nlt(lim, C.pl_lim(e0), hLL))
@@ -288,7 +288,7 @@ LHC = f"Lrn1.rlh(K, {OUTC}, z, Q, lim, e0, ml, Pv, Q6, T0, {W0C}, {DPG}, {DNC}, 
 FTCP = (FTNP.replace("+efp: {from == pos : U32}, +eg: {Bool.and(U32.is_lt(C.hist(), pos), U32.is_eq(from, pos)) == False{} : Bool}, ",
                      "+efp: {from == pos : U32}, +eg: {Bool.and(U32.is_lt(C.hist(), pos), U32.is_eq(from, pos)) == True{} : Bool}, ")
         .replace(f"+hT0: {{Tb.TW(T0, Lk.lapp(os, {JN})) == True{{}} : Bool}}", f"+hT0: {{Tb.TW(T0, Lk.lapp({TK}, {JC})) == True{{}} : Bool}}")
-        .replace(f"+T0: Arr.D.BT, ", "+ey: Nat, +y: Arr.D.BT, +hby: {Rs.BA(ey, y, os) == True{} : Bool}, +T0: Arr.D.BT, ")
+        .replace(f"+T0: Arr.D.BT, ", "+ey: Nat, +y: Arr.D.BT, +hby: {Rs.OB(ey, y, os) == True{} : Bool}, +T0: Arr.D.BT, ")
         .replace(f"+eq: {{{CHT} == {CRES} : C.Cr}}", f"+eq: {{{CHTY} == {CRESC} : C.Cr}}"))
 FTCV = FTNV.replace("T0, hT0, eq", "ey, y, hby, T0, hT0, eq")
 assert FTCP != FTNP
@@ -352,7 +352,7 @@ def FTC2({FTCP}, +hb: Lht.HB3<r, inb, k2, N, e32>) -> {FTORY}:
                 Lrg.EV.hd({EVA}), Lrg.EV.h2({EVA}), h6, Lrg.EV.hn({EVA}), Lrg.EV.hzI({EVA}), hE, ENVD(z, I, N, n, d, eof, e, lim, Q, env), seen, pos, hI, hpo, hpd, hT, hBz, hIB, htl, hob, hD, hout, gz, hbn, hck,
                 P2, hPh, hPQ, hPO, hT0, {SGK}, {{==}}, vt, hEdF, hV0, vc)
               +hn = Lrn6.HN(K, {OUTC}, z, Q, lim, e0, ml, Pv, Q6, T0, {W0C}, {DPG}, {DNC}, D, {KC}, {VDK}, r1, e32, h32e, I, N, n, d, True{{}}, {CKQ}, inb, eof, stop, vs2, vt, {{==}}, vc, hX0)
-              +bi0 = Ljk.BIJ({RP}, n, {RB_}, {RC}, Pk.packr(13n, {TK}), C.hist(), D, total, C.hist(), eofr, C.hist(), inb, {L2}, out, Wb, {TK}, {DPG}, {JC}, 13n, Lm.BAP(13n, {TK}, hO13), hpT, hemT, OCU(y, em, pos, l, U32.to_nat(C.hist()), out, {DPG}, Wb, hu2))
+              +bi0 = Ljk.BIJ({RP}, n, {RB_}, {RC}, Pk.packr(13n, {TK}), C.hist(), D, total, C.hist(), eofr, C.hist(), inb, {L2}, out, Wb, {TK}, {DPG}, {JC}, 13n, Rs.OB.mk(13n, {{==}}, Pk.packr(13n, {TK}), Pk.packr.perf(13n, {TK}), {TK}, hO13, Lm.BAP(13n, {TK}, hO13)), hpT, hemT, OCU(y, em, pos, l, U32.to_nat(C.hist()), out, {DPG}, Wb, hu2))
               +cf = Lrn4.FIRST(K, {OUTC}, z, Q, lim, e0, ml, Pv, Q6, T0, {W0C}, {DPG}, {DNC}, D, {VDK}, seen, {RP}, n, {RB_}, {RC}, Pk.packr(13n, {TK}), C.hist(), crc, cnt, D, total, C.hist(), eofr, C.hist(), {OC2}, inb, r1, {A}, n, eof, stop, xs, key, {TV}, fuel, lim, e, e32, h32e,
                 hn, hX, hQC, {{==}}, hc, hcn, C.hist(), {{==}}, Equal.trans(Nat, U32.to_nat(C.hist()), P2, Q, hPh, hPQ), e15, h15, hQ, {WBC}, bi0, hx, hkey)
               +hll = Nt.nlt.le(U32.to_nat(C.pl_lim(e0)), U32.to_nat(lim), Nt.u.nlt(lim, C.pl_lim(e0), hLL))
@@ -402,7 +402,7 @@ def FTW({FTWP}) -> FTO({CHTc}, K, z, e, lim, Q, out, Wb, ml, e0, Pv, Q6, {VDS2})
           +hit0 = (%ec : {{U32.is_eq(Ladvn.pq(_, inb), key) == True{{}} : Bool}}; hit)
           +hO = OWB(os, pos, G, lim, Q, e, ow, Lr.CF.hlim(P2, e, lim, Q, Lp.HY.cf(d, z, I, N, n, eof, e, lim, Q, P2, vv2, inb, stop, hy)))
           %Equal.sym(C.Ch, c, {C0}, ec) : FTO({CHT_}, K, z, e, lim, Q, out, Wb, ml, e0, Pv, Q6, {VDS2})
-          FTC({PREV}{TAILV}, e, Pk.packr(e, os), Lm.BAP(e, os, hO), T0, hT0, eq)
+          FTC({PREV}{TAILV}, e, Pk.packr(e, os), Rs.OB.mk(e, Lr.CF.h2(P2, e, lim, Q, Lp.HY.cf(d, z, I, N, n, eof, e, lim, Q, P2, vv2, inb, stop, hy)), Pk.packr(e, os), Pk.packr.perf(e, os), os, hO, Lm.BAP(e, os, hO)), T0, hT0, eq)
 """)
 
 # ------------------------------------------------------------------ HTY
@@ -417,7 +417,7 @@ def FTJ({FTJP}) -> FTO({CHTc}, K, z, e, lim, Q, out, Wb, ml, e0, Pv, Q6, {VDS2})
       +hsk0 = (%ec : {{Lp.stk(_) == False{{}} : Bool}}; hsk)
       +hit0 = (%ec : {{U32.is_eq(Ladvn.pq(_, inb), key) == True{{}} : Bool}}; hit)
       %Equal.sym(C.Ch, c, {C0Y}, ec) : FTO({CHT_}, K, z, e, lim, Q, out, Wb, ml, e0, Pv, Q6, {VDS2})
-      FTC({PREV}{TAILV}, ey, y, hby, T0, hT0, eq)
+      FTC({PREV}{TAILV}, ey, y, Rs.OB.mk(ey, h2y, y, hyy, os, hOy, hby), T0, hT0, eq)
 """)
 
 # ------------------------------------------------------------------ CW

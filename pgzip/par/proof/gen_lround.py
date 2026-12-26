@@ -108,7 +108,7 @@ def OU(oc: List<&1, C.Oc>, +W: List<&2, U32>, +Wb: List<&2, U32>) -> Data:
         case C.Oc{a, +s, +l}:
           Sigma<&2, &2, Arr.D.BT, y => Sigma<&2, &2, Nat, ey => Sigma<&2, &2, List<&2, U32>, Y => Sigma<&2, &2, List<&2, U32>, o0 => Sigma<&2, &2, List<&2, U32>, W0 =>
           Sigma<&2, &2, {a == Arr.AR.toArr(y) : Array<U32>}, _ =>
-          Sigma<&2, &2, {Rs.BA(ey, y, Lk.lapp(Y, o0)) == True{} : Bool}, _ =>
+          Sigma<&2, &2, {Rs.OB(ey, y, Lk.lapp(Y, o0)) == True{} : Bool}, _ =>
           Sigma<&2, &2, {U32.to_nat(s) == Pk.lenn(o0) : Nat}, _ =>
           Sigma<&2, &2, {U32.to_nat(l) == Pk.lenn(Y) : Nat}, _ =>
           Sigma<&2, &2, {W == Lk.lapp(Y, W0) : List<&2, U32>}, _ => OU(t, W0, Wb)>>>>>>>>>>
@@ -317,7 +317,7 @@ def CNT(+os: {LU}, +G: {LU}, +W: {LU}, +Y: {LU}, +E: Nat, +hW: {EQN("Pk.lenn(W)"
     Equal.trans(Nat, Nat.add(Pk.lenn(Y), Pk.lenn(W)), Nat.add(Pk.lenn(Y), Nat.add(E, Pk.lenn(G))), Nat.add(Nat.add(Pk.lenn(Y), E), Pk.lenn(G)), Equal.cong(Nat, Nat, k => Nat.add(Pk.lenn(Y), k), Pk.lenn(W), Nat.add(E, Pk.lenn(G)), hW),
     Equal.sym(Nat, Nat.add(Nat.add(Pk.lenn(Y), E), Pk.lenn(G)), Nat.add(Pk.lenn(Y), Nat.add(E, Pk.lenn(G))), Arr.C4.Nat.add_assoc(Pk.lenn(Y), E, Pk.lenn(G))))))))
 """)
-BAy = "Rs.BA(ey, y, "
+BAy = "Rs.OB(ey, y, "
 w(f"""# Exported: a window's bytes past em put out
 def PUT(+ey: Nat, +y: Arr.D.BT, +os: {LU}, +hb: {{{BAy}os) == {T}}}, +pos: U32, +em: U32, -oc: List<&1, C.Oc>, +G: {LU}, +G2: {LU}, +P2: Nat, +out: {LU}, +Wb: {LU}, +hp: {EQN("U32.to_nat(pos)", "Pk.lenn(os)")}, +hE: {NLT("Pk.lenn(os)", "U32.to_nat(em)")}, +hG: {EQN("Pk.lenn(Lk.lapp(os, G))", "Nat.add(P2, Pk.lenn(G2))")}, +sv: {SF}, h: OUP(U32.to_nat(em), oc, out, G, Wb)) -> OUP(P2, Con{{C.Oc{{Arr.AR.toArr(y), em, (pos - em : U32)}}, oc}}, out, G2, Wb):
   match h:
@@ -408,7 +408,7 @@ def RB.M({COM}, +hh: U32, +hP: {EQN('U32.to_nat(hh)', 'P')}, p: Pl, -br: D.Br, +
                     case (+eH, +ri2):
                       +sg = SUMG(os, os1, G, G2, P, hl, hPO, eH)
                       +sh = Equal.trans(Nat, Pk.lenn(Lk.lapp(os, G)), Nat.add(P, Pk.lenn(G2)), Nat.add(U32.to_nat(C.hist()), Pk.lenn(G2)), sg, Equal.cong(Nat, Nat, k => Nat.add(k, Pk.lenn(G2)), P, U32.to_nat(C.hist()), Equal.sym(Nat, U32.to_nat(C.hist()), P, hP)))
-                      (G2, ((ri2, (Pk.lt.irrefl(U32.to_nat(C.hist())), PUT(e, Pk.packr(e, os), os, Lm.BAP(e, os, {hOB}), pos, em, oc, G, G2, U32.to_nat(C.hist()), out, Wb, hp, (%hp : {NLT("_", "U32.to_nat(em)")}; he), sh, sv, ho))),
+                      (G2, ((ri2, (Pk.lt.irrefl(U32.to_nat(C.hist())), PUT(e, Pk.packr(e, os), os, Rs.OB.mk(e, CF.h2(P, e, lim, Q, cf), Pk.packr(e, os), Pk.packr.perf(e, os), os, {hOB}, Lm.BAP(e, os, {hOB})), pos, em, oc, G, G2, U32.to_nat(C.hist()), out, Wb, hp, (%hp : {NLT("_", "U32.to_nat(em)")}; he), sh, sv, ho))),
                         ((%Equal.sym(Nat, U32.to_nat(C.hist()), P, hP) : {LE("_", "P")}; Nt.le.refl(P)),
                         (Equal.trans(Nat, Nat.add(U32.to_nat(C.hist()), Pk.lenn(G2)), Pk.lenn(Lk.lapp(os, G)), {L_("U32.to_nat(pos)")}, Equal.sym(Nat, Pk.lenn(Lk.lapp(os, G)), Nat.add(U32.to_nat(C.hist()), Pk.lenn(G2)), sh), Equal.trans(Nat, Pk.lenn(Lk.lapp(os, G)), {L_("Pk.lenn(os)")}, {L_("U32.to_nat(pos)")}, LLEN(os, G), Equal.cong(Nat, Nat, k => {L_("k")}, Pk.lenn(os), U32.to_nat(pos), Equal.sym(Nat, U32.to_nat(pos), Pk.lenn(os), hp)))), {{==}}))))
 """.replace("C.hist()", "hh"))
@@ -471,7 +471,7 @@ WFsJ = WFs.replace("+os: List<&2, U32>, ", f"+os: List<&2, U32>, {YJ}, ")
 AY = "Arr.AR.toArr(y)"
 CH1J = ch(WZ(AY), "pa(p)")
 w(f"""# cut, from a window y holding os
-def RB.MJ({COM}, +hh: U32, +hP: {EQN('U32.to_nat(hh)', 'P')}, p: Pl, -br: D.Br, +pos: U32, -ph: W.Ph, -last: Bool, {RR}, +eofr: Bool, {EM}, {WFsJ}, +hPO: {NLT("Pk.lenn(os)", "P")}, +he: {HE}, ho: {HO_}, mv: {MVT}) -> {rbr(CH2J, L_("U32.to_nat(pos)"))}:
+def RB.MJ({COM}, +hh: U32, +hP: {EQN('U32.to_nat(hh)', 'P')}, p: Pl, -br: D.Br, +pos: U32, -ph: W.Ph, -last: Bool, {RR}, +eofr: Bool, {EM}, {WFsJ}, +h2y: {{Nat.is_lt(2n+ey, 32n) == {T}}}, +hy: {{Arr.AR.perf(ey, y) == {T}}}, +hOy: {LE("Pk.lenn(os)", "Lk.Bd(ey)")}, +hPO: {NLT("Pk.lenn(os)", "P")}, +he: {HE}, ho: {HO_}, mv: {MVT}) -> {rbr(CH2J, L_("U32.to_nat(pos)"))}:
   match mv:
     case (+os1, +m0):
       match m0:
@@ -484,7 +484,7 @@ def RB.MJ({COM}, +hh: U32, +hP: {EQN('U32.to_nat(hh)', 'P')}, p: Pl, -br: D.Br, 
                     case (+eH, +ri2):
                       +sg = SUMG(os, os1, G, G2, P, hl, hPO, eH)
                       +sh = Equal.trans(Nat, Pk.lenn(Lk.lapp(os, G)), Nat.add(P, Pk.lenn(G2)), Nat.add(U32.to_nat(C.hist()), Pk.lenn(G2)), sg, Equal.cong(Nat, Nat, k => Nat.add(k, Pk.lenn(G2)), P, U32.to_nat(C.hist()), Equal.sym(Nat, U32.to_nat(C.hist()), P, hP)))
-                      (G2, ((ri2, (Pk.lt.irrefl(U32.to_nat(C.hist())), PUT(ey, y, os, hby, pos, em, oc, G, G2, U32.to_nat(C.hist()), out, Wb, hp, (%hp : {NLT("_", "U32.to_nat(em)")}; he), sh, sv, ho))),
+                      (G2, ((ri2, (Pk.lt.irrefl(U32.to_nat(C.hist())), PUT(ey, y, os, Rs.OB.mk(ey, h2y, y, hy, os, hOy, hby), pos, em, oc, G, G2, U32.to_nat(C.hist()), out, Wb, hp, (%hp : {NLT("_", "U32.to_nat(em)")}; he), sh, sv, ho))),
                         ((%Equal.sym(Nat, U32.to_nat(C.hist()), P, hP) : {LE("_", "P")}; Nt.le.refl(P)),
                         (Equal.trans(Nat, Nat.add(U32.to_nat(C.hist()), Pk.lenn(G2)), Pk.lenn(Lk.lapp(os, G)), {L_("U32.to_nat(pos)")}, Equal.sym(Nat, Pk.lenn(Lk.lapp(os, G)), Nat.add(U32.to_nat(C.hist()), Pk.lenn(G2)), sh), Equal.trans(Nat, Pk.lenn(Lk.lapp(os, G)), {L_("Pk.lenn(os)")}, {L_("U32.to_nat(pos)")}, LLEN(os, G), Equal.cong(Nat, Nat, k => {L_("k")}, Pk.lenn(os), U32.to_nat(pos), Equal.sym(Nat, U32.to_nat(pos), Pk.lenn(os), hp)))), {{==}}))))
 """.replace("C.hist()", "hh"))
@@ -497,7 +497,7 @@ def RB.J({RBF}, {WFsJ}, +h2y: {{Nat.is_lt(2n+ey, 32n) == {T}}}, +hy: {{Arr.AR.pe
   +l1 = Nt.u.lt(C.hist(), pos, Arr.BP.and.l(U32.is_lt(C.hist(), pos), U32.is_eq(from, pos), eg))
   +hPO = Nt.le.flip(P, Pk.lenn(os), Nt.lt.le1(P, Pk.lenn(os), (%hP : {LT("_", "Pk.lenn(os)")}; %hp : {LT("U32.to_nat(C.hist())", "_")}; l1)))
   %Equal.sym(C.Ch, C.rebase({CH1J}, e), {CH2J}, {REBJ}) : {rbr("_", L_("U32.to_nat(pos)"))}
-  RB.MJ({COMa}, C.hist(), hP, p, br, pos, ph, last, crc, cnt, total, from, eofr, em, oc, os, ey, y, hby, hp, efp, hO, sv, hPO, he, ho,
+  RB.MJ({COMa}, C.hist(), hP, p, br, pos, ph, last, crc, cnt, total, from, eofr, em, oc, os, ey, y, hby, hp, efp, hO, sv, h2y, hy, hOy, hPO, he, ho,
     Lm.MV(e, CF.h2(P, e, lim, Q, cf), P, hP, Lm.SZ.i(e, CF.h2(P, e, lim, Q, cf), P, hP), os, hPO, {hOB}, pos, hp, from, C.hist(), (%Equal.sym(Bool, U32.is_eq(C.hist(), C.hist()), True{{}}, UEQ(C.hist())) : {{Bool.or(Bool.not(U32.is_eq(from, pos)), _) == {T}}}; ORT(Bool.not(U32.is_eq(from, pos)))), e, lim, lim, HLP(P, lim, CF.hL(P, e, lim, Q, cf)), Q, CF.hQ(P, e, lim, Q, cf), K, d, z, I, N, n, G, out, m, br, ph, last, crc, cnt, total, pa(p), eof, eofr, Rr.RGo{{}}, {{==}}, ri))
 """)
 write(sys.argv[1])

@@ -83,7 +83,7 @@ def SNE(+ta: Arr.D.BT, +bp: U32, +n0: U32, +buf: U32, +cnt: U32, +to: Arr.D.BT, 
 def BIH(+s: La.Sm, -oc: List<&1, C.Oc>, +out: List<&2, U32>, +Wb: List<&2, U32>, +Q: Nat, +hw: U32, +ehw: {C.hist() == hw : U32}, +hQw: {U32.to_nat(hw) == Q : Nat}, +e1: Nat, +W: List<&2, U32>, +G: List<&2, U32>, +hW: {Pk.lenn(W) == Q : Nat},
     +bi: Lput.BI(s, oc, out, Wb, Lk.lapp(W, G)),
     +x: Lg1.Xd, +y: Arr.D.BT, +Dz: List<&2, U32>, +eof: Bool, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +inb: U32, +os: List<&2, U32>,
-    +hb: {Rs.BA(e1, y, os) == True{} : Bool}, +hat: {U32.to_nat(Lacc.xpos(x)) == Pk.lenn(os) : Nat}, +hB: {Nat.is_lt(Pk.lenn(os), Q) == False{} : Bool}, +sw: Ws.SFX(os, W), +sv: Ws.SFX(St.onto(out, []), Lk.lapp(os, G)))
+    +hb: {Rs.OB(e1, y, os) == True{} : Bool}, +hat: {U32.to_nat(Lacc.xpos(x)) == Pk.lenn(os) : Nat}, +hB: {Nat.is_lt(Pk.lenn(os), Q) == False{} : Bool}, +sw: Ws.SFX(os, W), +sv: Ws.SFX(St.onto(out, []), Lk.lapp(os, G)))
     -> Lput.BI(Ljr3.snx(x, y, Dz, s, eof, z, I, N, n, d, inb), oc, out, Wb, Lk.lapp(os, G)):
   match s:
     case La.Sm{+ta, +bp, +n0, +buf, +cnt, +to, +pos0, +D, +tot, +from, +eof0, +em, +outs, +base}:
@@ -98,7 +98,7 @@ def BIH(+s: La.Sm, -oc: List<&1, C.Oc>, +out: List<&2, U32>, +Wb: List<&2, U32>,
 def BIR(+s0: La.Sm, +rs: List<&2, La.Rm>, +s: La.Sm, +c: La.RC<s0, rs, s>, -oc: List<&1, C.Oc>, +out: List<&2, U32>, +Wb: List<&2, U32>, +Q: Nat, +hw: U32, +ehw: {C.hist() == hw : U32}, +hQw: {U32.to_nat(hw) == Q : Nat}, +e1: Nat,
     +X0: List<&2, U32>, +W: List<&2, U32>, +G: List<&2, U32>, +bi0: Lput.BI(s0, oc, out, Wb, X0), +hW: {Pk.lenn(W) == Q : Nat}, +by: Lp0.BYL(e1, Q, X0, rs, Lk.lapp(W, G)),
     +x: Lg1.Xd, +y: Arr.D.BT, +Dz: List<&2, U32>, +eof: Bool, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +d: Nat, +inb: U32, +os: List<&2, U32>,
-    +hb: {Rs.BA(e1, y, os) == True{} : Bool}, +hat: {U32.to_nat(Lacc.xpos(x)) == Pk.lenn(os) : Nat}, +hB: {Nat.is_lt(Pk.lenn(os), Q) == False{} : Bool}, +sw: Ws.SFX(os, W), +sv: Ws.SFX(St.onto(out, []), Lk.lapp(os, G)))
+    +hb: {Rs.OB(e1, y, os) == True{} : Bool}, +hat: {U32.to_nat(Lacc.xpos(x)) == Pk.lenn(os) : Nat}, +hB: {Nat.is_lt(Pk.lenn(os), Q) == False{} : Bool}, +sw: Ws.SFX(os, W), +sv: Ws.SFX(St.onto(out, []), Lk.lapp(os, G)))
     -> Lput.BI(Ljr3.snx(x, y, Dz, s, eof, z, I, N, n, d, inb), oc, out, Wb, Lk.lapp(os, G)):
   BIH(s, oc, out, Wb, Q, hw, ehw, hQw, e1, W, G, hW,
     Lput.FOLD(s0, rs, s, c, oc, out, Wb, Q, (%Equal.sym(U32, C.hist(), hw, ehw) : {U32.to_nat(_) == Q : Nat}; hQw), e1, X0, Lk.lapp(W, G), bi0, by, Ws.sfx.trans(St.onto(out, []), Lk.lapp(os, G), Lk.lapp(W, G), sv, Lp0.SXG(os, W, G, sw))),

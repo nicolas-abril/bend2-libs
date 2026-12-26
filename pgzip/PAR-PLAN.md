@@ -1442,6 +1442,19 @@ the views' into PROOF-PAR4.bend or PROOF-PAR5.bend).
     OU (lround) needs those, or a separate fact per piece; then the
     prefix invariant for Cut (Wt a suffix-prefix of onto(out)), the
     measure for par_ends, MSOUND's ch, the laws.
+    **xpb 62: the bytes (lob, lpre; root PROOF-PAR27).** OU's per-piece
+    fact is now lres's OB (perf ey y, 2 + ey < 32, |Y ++ o0| <= Bd(ey),
+    BA), built at every PUT (lround RB.M / RB.J, lhr FTC / BIJ, lfi2
+    PUTD, lhit1 RCJ.r via HOB, lrg BIRC; the perf / bound facts were
+    dropped on the region path BYL / BI before). lob: GG (wget's GU over
+    a perfect y with BA over L), PC (a piece's get_bytes puts Y on any
+    acc), OUB: OU(oc, W, Wb), W bytes => oc_onto(reverse(oc), Wb) == W.
+    lpre: OUS / OPS / CIS / CJS / CWS / CRIS: the output's reverse
+    extends the bytes written (CRI's OUP), PZS: at every PZI (QA..QC: Wt
+    = []; QD: SFXU strips the junk) SFX(onto(out, []), Wt); SFB: such a
+    suffix is bytes when out is; STB: a going step's xs put out after Wt
+    give its Wt2 (oc_onto(xs, Wt) == Wt2). Next: the walk over ljn's JC
+    to Dv.Right (Cut: lpre's suffix; Last: FINI), par_ends' measure.
 11. **`lrun`**: batches: the views tile the input, `next` moves on (each batch by
     K * cs >= 64 KiB), so `dec` ends. Uses: 10.
     **xpb 35 (lbt, lbt2; root PROOF-PAR5).** lbt: `nreg` (NR.lo 0 < n,

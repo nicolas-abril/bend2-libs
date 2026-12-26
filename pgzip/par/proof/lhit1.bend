@@ -117,6 +117,12 @@ def HL(+e0: Nat, +lim: U32, +os: List<&2, U32>, +hO: {Nat.is_lt(Pk.lenn(os), 1n+
 def HU(+lim: U32, +os: List<&2, U32>, +tp: List<&2, U32>, +h1: {Nat.is_lt(Pk.lenn(tp), 1n+Pk.lenn(os)) == True{} : Bool}, +hO: {Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim)) == True{} : Bool}) -> {Nat.is_lt(Pk.lenn(tp), Arr.C4.Nat.up(32n, 1n)) == True{} : Bool}:
   Nt.lelt(Pk.lenn(tp), U32.to_nat(lim), Arr.C4.Nat.up(32n, 1n), Nt.le.trans(Pk.lenn(tp), Pk.lenn(os), U32.to_nat(lim), h1, hO), Nt.u.val(lim))
 
+# a chunk's window is no longer than its array
+def HOB(+e0: Nat, +lim: U32, +os: List<&2, U32>, +hO: {Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim)) == True{} : Bool}, +hlim: {Nat.is_lt(Nat.add(U32.to_nat(lim), 15n), Nat.double(Arr.AR.P2(1n+e0))) == True{} : Bool}) -> {Nat.is_lt(Pk.lenn(os), 1n+Lk.Bd(1n+e0)) == True{} : Bool}:
+  +D = Nat.double(Arr.AR.P2(1n+e0))
+  +h1 = Nt.lelt(Pk.lenn(os), 3n+Pk.lenn(os), D, Nt.le.addl(3n, Pk.lenn(os)), HL(e0, lim, os, hO, hlim))
+  Nt.le.trans(Pk.lenn(os), D, Nat.double(D), Nt.lt.le1(Pk.lenn(os), D, h1), Nt.LE2(D))
+
 # the bytes after a chunk: its window os, then the bytes before it
 def TDG(+Q: Nat, +os: List<&2, U32>, +G1: List<&2, U32>) -> {Lk.lapp(Wo.tk(Q, os), Lk.lapp(Wo.dp(Q, os), G1)) == Lk.lapp(os, G1) : List<&2, U32>}:
   Equal.trans(List<&2, U32>, Lk.lapp(Wo.tk(Q, os), Lk.lapp(Wo.dp(Q, os), G1)), Lk.lapp(Lk.lapp(Wo.tk(Q, os), Wo.dp(Q, os)), G1), Lk.lapp(os, G1),
@@ -136,7 +142,7 @@ def RCJ.r(+z: List<&2, U32>, +s0: La.Sm, +e0: Nat, +lim: U32, +Q: Nat, +inb: U32
         case (+hy, +hj):
           RJ{Con{La.Rm{y, pos, bp, qs, tp, D2, D, inb, eof, vs, key1}, rs1}, La.nxm(s1, La.Rm{y, pos, bp, qs, tp, D2, D, inb, eof, vs, key1}), La.N1{rs1, s1, rc1, La.Rm{y, pos, bp, qs, tp, D2, D, inb, eof, vs, key1}, {==}, {==}, Equal.sym(U32, La.sq(s1), key1, hq1), OK1(s1, y, pos, bp, qs, tp, D2, D, inb, eof, vs, key1, D1, hd1, HU(lim, os, tp, Lpk.PLE(W1, ms, qs, os, tp, pc), hO), eD, epk)}, (Equal.trans(C.Jr, La.jr(La.Rm{y, pos, bp, qs, tp, D2, D, inb, eof, vs, key1}), jr0, C.res1(C.Jb{W.Wz{Lacc.ckr(bp), Arr.AR.toArr(t), pos, W.PHead{}, False{}}, ms, Arr.AR.toArr(T1), inb, eof, vs, key1}), Equal.sym(C.Jr, jr0, La.jr(La.Rm{y, pos, bp, qs, tp, D2, D, inb, eof, vs, key1}), hj), hj0), al1),
             SQN(s1, y, pos, bp, qs, tp, D2, D, inb, eof, vs, key1), SDN(s1, y, pos, bp, qs, tp, D2, D, inb, eof, vs, key1), Wo.tk.len(Q, os, hB),
-            (Lk.lapp(W1, G1), (by1, (os, (W1, (G1, (Arr.BP.and.r(Arr.AR.perf(1n+e0, y), Rs.BA(1n+e0, y, os), hy), (hat, (hB, ({==}, (hw1, (sw, TDG(Q, os, G1))))))))))))}
+            (Lk.lapp(W1, G1), (by1, (os, (W1, (G1, (Rs.OB.mk(1n+e0, h3, y, Arr.BP.and.l(Arr.AR.perf(1n+e0, y), Rs.BA(1n+e0, y, os), hy), os, HOB(e0, lim, os, hO, hlim), Arr.BP.and.r(Arr.AR.perf(1n+e0, y), Rs.BA(1n+e0, y, os), hy)), (hat, (hB, ({==}, (hw1, (sw, TDG(Q, os, G1))))))))))))}
 
 # its pieces
 def RCJ.p(+z: List<&2, U32>, +s0: La.Sm, +e0: Nat, +lim: U32, +Q: Nat, +inb: U32, +eof: Bool, +vs: U32, +j1: List<&2, Lj.Jm>, +T1: Arr.D.BT, +W1: List<&2, U32>, +done1: List<&2, U32>, +D1: List<&2, U32>, +key1: U32, +t: Arr.D.BT, +pos: U32, +bp: U32, +ms: List<&2, C.Mk>, +os: List<&2, U32>, +done: List<&2, U32>, +D: List<&2, U32>,

@@ -30,7 +30,7 @@ def BI(s: La.Sm, -oc0: List<&1, C.Oc>, +out: List<&2, U32>, +Wb: List<&2, U32>, 
   match s:
     case La.Sm{+ta, +bp, +n, +buf, +cnt, +to, +pos, +D, +tot, +from, +eof, +em, +outs, +base}:
       Sigma<&2, &2, Nat, ey => Sigma<&2, &2, List<&2, U32>, os => Sigma<&2, &2, List<&2, U32>, G =>
-      Sigma<&2, &2, {Rs.BA(ey, to, os) == True{} : Bool}, _ =>
+      Sigma<&2, &2, {Rs.OB(ey, to, os) == True{} : Bool}, _ =>
       Sigma<&2, &2, {U32.to_nat(pos) == Pk.lenn(os) : Nat}, _ =>
       Sigma<&2, &2, {Nat.is_lt(Pk.lenn(os), U32.to_nat(em)) == False{} : Bool}, _ =>
       Sigma<&2, &2, {X == Lk.lapp(os, G) : List<&2, U32>}, _ =>
@@ -56,7 +56,7 @@ def HO(+ta: Arr.D.BT, +bp: U32, +n: U32, +buf: U32, +cnt: U32, +to: Arr.D.BT, +p
     -oc0: List<&1, C.Oc>, +out: List<&2, U32>, +Wb: List<&2, U32>, +X: List<&2, U32>, +Q: Nat, +hQ: {U32.to_nat(C.hist()) == Q : Nat},
     +bi: BI(La.Sm{ta, bp, n, buf, cnt, to, pos, D, tot, from, eof, em, outs, base}, oc0, out, Wb, X),
     +W: List<&2, U32>, +G1: List<&2, U32>, +eX: {X == Lk.lapp(W, G1) : List<&2, U32>}, +hW: {Pk.lenn(W) == Q : Nat},
-    +ey2: Nat, +y2: Arr.D.BT, +os2: List<&2, U32>, +hb2: {Rs.BA(ey2, y2, os2) == True{} : Bool}, +pos2: U32, +hp2: {U32.to_nat(pos2) == Pk.lenn(os2) : Nat}, +hB2: {Nat.is_lt(Pk.lenn(os2), Q) == False{} : Bool},
+    +ey2: Nat, +y2: Arr.D.BT, +os2: List<&2, U32>, +hb2: {Rs.OB(ey2, y2, os2) == True{} : Bool}, +pos2: U32, +hp2: {U32.to_nat(pos2) == Pk.lenn(os2) : Nat}, +hB2: {Nat.is_lt(Pk.lenn(os2), Q) == False{} : Bool},
     +sw: Ws.SFX(os2, W), +sv: Ws.SFX(St.onto(out, []), Lk.lapp(os2, G1)),
     +ta2: Arr.D.BT, +bp2: U32, +n2: U32, +buf2: U32, +cnt2: U32, +D2: List<&2, U32>, +tot2: U32, +from2: U32, +eof2: Bool, +base2: U32)
     -> BI(La.Sm{ta2, bp2, n2, buf2, cnt2, y2, pos2, D2, tot2, from2, eof2, C.hist(), Con{La.Om{to, em, (pos - em : U32)}, outs}, base2}, oc0, out, Wb, Lk.lapp(os2, G1)):
@@ -86,7 +86,7 @@ def NXM(+ta: Arr.D.BT, +bp0: U32, +n: U32, +buf: U32, +cnt: U32, +to: Arr.D.BT, 
 
 # one chunk handed over: BI for nxm(s1, r)
 def FONE(+s1: La.Sm, +r: La.Rm, -oc0: List<&1, C.Oc>, +out: List<&2, U32>, +Wb: List<&2, U32>, +X1: List<&2, U32>, +Q: Nat, +hQ: {U32.to_nat(C.hist()) == Q : Nat}, +bi: BI(s1, oc0, out, Wb, X1),
-    +e: Nat, +os: List<&2, U32>, +W: List<&2, U32>, +G: List<&2, U32>, +hb: {Rs.BA(e, Lp0.ry(r), os) == True{} : Bool}, +hp: {U32.to_nat(Lp0.rpos(r)) == Pk.lenn(os) : Nat}, +hB: {Nat.is_lt(Pk.lenn(os), Q) == False{} : Bool}, +eW: {X1 == Lk.lapp(W, G) : List<&2, U32>}, +hW: {Pk.lenn(W) == Q : Nat}, +sw: Ws.SFX(os, W),
+    +e: Nat, +os: List<&2, U32>, +W: List<&2, U32>, +G: List<&2, U32>, +hb: {Rs.OB(e, Lp0.ry(r), os) == True{} : Bool}, +hp: {U32.to_nat(Lp0.rpos(r)) == Pk.lenn(os) : Nat}, +hB: {Nat.is_lt(Pk.lenn(os), Q) == False{} : Bool}, +eW: {X1 == Lk.lapp(W, G) : List<&2, U32>}, +hW: {Pk.lenn(W) == Q : Nat}, +sw: Ws.SFX(os, W),
     +sv: Ws.SFX(St.onto(out, []), Lk.lapp(os, G))) -> BI(La.nxm(s1, r), oc0, out, Wb, Lk.lapp(os, G)):
   match s1 r:
     case La.Sm{+ta, +bp0, +n, +buf, +cnt, +to, +pos0, +D0, +tot, +from, +eof0, +em, +outs, +base} La.Rm{+y, +pos, +bp, +qs, +tp, +D2, +D, +inb, +eof, +vs, +key}:

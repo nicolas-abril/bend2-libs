@@ -150,7 +150,7 @@ type UJ<-oc: List<&1, C.Oc>, -W2: List<&2, U32>, -Wb: List<&2, U32>, -J: List<&2
   UJ{W: List<&2, U32>, eW: {W2 == Lk.lapp(W, J) : List<&2, U32>}, ou: Lr.OU(oc, W, Wb)}
 
 def UNJ.c(+y0: Arr.D.BT, +s: U32, +l1: U32, +t: List<&2, Lp.Od>, +W2: List<&2, U32>, +Wb: List<&2, U32>, +J: List<&2, U32>, +y: Arr.D.BT, +ey: Nat, +Y: List<&2, U32>, +o0: List<&2, U32>, +W0: List<&2, U32>,
-    +ea: {Arr.AR.toArr(y0) == Arr.AR.toArr(y) : Array<U32>}, +hb: {Rs.BA(ey, y, Lk.lapp(Y, o0)) == True{} : Bool}, +hs: {U32.to_nat(s) == Pk.lenn(o0) : Nat}, +hl: {U32.to_nat(l1) == Pk.lenn(Y) : Nat}, +eW: {W2 == Lk.lapp(Y, W0) : List<&2, U32>}, +u: UJ<Lp.ocd(t), W0, Wb, J>) -> UJ<Lp.ocd(Con{Lp.Od{y0, s, l1}, t}), W2, Wb, J>:
+    +ea: {Arr.AR.toArr(y0) == Arr.AR.toArr(y) : Array<U32>}, +hb: {Rs.OB(ey, y, Lk.lapp(Y, o0)) == True{} : Bool}, +hs: {U32.to_nat(s) == Pk.lenn(o0) : Nat}, +hl: {U32.to_nat(l1) == Pk.lenn(Y) : Nat}, +eW: {W2 == Lk.lapp(Y, W0) : List<&2, U32>}, +u: UJ<Lp.ocd(t), W0, Wb, J>) -> UJ<Lp.ocd(Con{Lp.Od{y0, s, l1}, t}), W2, Wb, J>:
   match u:
     case UJ{+W, +e0, +ou}:
       UJ{Lk.lapp(Y, W), Equal.trans(List<&2, U32>, W2, Lk.lapp(Y, W0), Lk.lapp(Lk.lapp(Y, W), J), eW, Equal.trans(List<&2, U32>, Lk.lapp(Y, W0), Lk.lapp(Y, Lk.lapp(W, J)), Lk.lapp(Lk.lapp(Y, W), J), Equal.cong(List<&2, U32>, List<&2, U32>, v => Lk.lapp(Y, v), W0, Lk.lapp(W, J), e0), Equal.sym(List<&2, U32>, Lk.lapp(Lk.lapp(Y, W), J), Lk.lapp(Y, Lk.lapp(W, J)), Lk.lapp.assoc(Y, W, J)))),
@@ -343,6 +343,6 @@ def JOB(+em: Nat, +l: List<&2, Lp.Od>, +out: List<&2, U32>, +G: List<&2, U32>, +
 # pos = |os|, em <= |os|) over the region's bytes (os ++ J) ++ G, the output
 # and the bytes taken before junk-indexed
 def BIJ(+bp: U32, +nn: U32, +buf: U32, +bc: U32, +w: Arr.D.BT, +pos: U32, +Dm: List<&2, U32>, +total: U32, +from: U32, +eofr: Bool, +em: U32, +inb: U32, +l: List<&2, Lp.Od>, +out: List<&2, U32>, +Wb: List<&2, U32>, +os: List<&2, U32>, +G: List<&2, U32>, +J: List<&2, U32>, +ey: Nat,
-    +hb: {Rs.BA(ey, w, os) == True{} : Bool}, +hp: {U32.to_nat(pos) == Pk.lenn(os) : Nat}, +hem: {Nat.is_lt(Pk.lenn(os), U32.to_nat(em)) == False{} : Bool}, +h: Lr.OUP(U32.to_nat(em), Lp.ocd(l), out, G, Wb))
+    +hb: {Rs.OB(ey, w, os) == True{} : Bool}, +hp: {U32.to_nat(pos) == Pk.lenn(os) : Nat}, +hem: {Nat.is_lt(Pk.lenn(os), U32.to_nat(em)) == False{} : Bool}, +h: Lr.OUP(U32.to_nat(em), Lp.ocd(l), out, G, Wb))
     -> Lput.BI(Lm2.sm0(bp, nn, buf, bc, w, pos, Dm, total, from, eofr, em, inb), Lp.ocd(l), List.append(&2, U32, Lk.rev_onto(J, []), out), Lk.lapp(Wb, J), Lk.lapp(Lk.lapp(os, J), G)):
   (ey, (os, (Lk.lapp(J, G), (hb, (hp, (hem, (Lk.lapp.assoc(os, J, G), OUPJ(U32.to_nat(em), l, out, G, Wb, J, h))))))))

@@ -316,6 +316,16 @@ def BA(+e: Nat, +y: Arr.D.BT, os: List<&2, U32>) -> Bool:
     case Con{{+b, +r}}:
       Bool.and(U32.is_eq(Pk.M.byte(e, y, Pk.lenn(r)), U32.and(b, 255)), BA(e, y, r))
 
+# y holds os's bytes, y perfect at depth e < 30 and os no longer than y
+# (what get_bytes over toArr(y) needs to read them back)
+def OB(+e: Nat, +y: Arr.D.BT, +os: List<&2, U32>) -> Bool:
+  Bool.and(Arr.AR.perf(e, y), Bool.and(Nat.is_lt(2n+e, 32n), Bool.and(Nat.is_lt(Pk.lenn(os), 1n+Lk.Bd(e)), BA(e, y, os))))
+
+def OB.mk(+e: Nat, +h2: {{Nat.is_lt(2n+e, 32n) == True{{}} : Bool}}, +y: Arr.D.BT, +hy: {{Arr.AR.perf(e, y) == True{{}} : Bool}}, +os: List<&2, U32>, +hO: {{Nat.is_lt(Pk.lenn(os), 1n+Lk.Bd(e)) == True{{}} : Bool}}, +hb: {{BA(e, y, os) == True{{}} : Bool}}) -> {{OB(e, y, os) == True{{}} : Bool}}:
+  Arr.BP.and.mk(Arr.AR.perf(e, y), Bool.and(Nat.is_lt(2n+e, 32n), Bool.and(Nat.is_lt(Pk.lenn(os), 1n+Lk.Bd(e)), BA(e, y, os))), hy,
+    Arr.BP.and.mk(Nat.is_lt(2n+e, 32n), Bool.and(Nat.is_lt(Pk.lenn(os), 1n+Lk.Bd(e)), BA(e, y, os)), h2,
+      Arr.BP.and.mk(Nat.is_lt(Pk.lenn(os), 1n+Lk.Bd(e)), BA(e, y, os), hO, hb)))
+
 def MIX0(+T: Arr.D.BT, +e: Nat, +y: Arr.D.BT, os: List<&2, U32>) -> {{MIX(T, e, y, 0n, os) == R.rep(T, e, y, os) : Bool}}:
   match os:
     case Nil{{}}:

@@ -180,13 +180,14 @@ def PUTD.o(-o: Array<U32>, +pos: U32, +em: U32, +l: List<&2, Lp.Od>, -oc: List<&
 
 # the window put out after DNO's facts
 def PUTD(-o: Array<U32>, +pos: U32, +em: U32, +l: List<&2, Lp.Od>, -oc: List<&1, C.Oc>, +eoc: {oc == Lp.ocd(l) : List<&1, C.Oc>}, +ob: List<&2, U32>, +Wb: List<&2, U32>, +G: List<&2, U32>, +e: Nat, +lim: U32,
-    +hle: {Nat.is_lt(Nat.add(U32.to_nat(lim), 15n), Lk.Bd(e)) == True{} : Bool}, +hce: {Nat.is_lt(U32.to_nat(pos), U32.to_nat(em)) == False{} : Bool}, +hco: Lr.OUP(U32.to_nat(em), oc, ob, G, Wb),
+    +hle: {Nat.is_lt(Nat.add(U32.to_nat(lim), 15n), Lk.Bd(e)) == True{} : Bool}, +h2e: {Nat.is_lt(2n+e, 32n) == True{} : Bool}, +hce: {Nat.is_lt(U32.to_nat(pos), U32.to_nat(em)) == False{} : Bool}, +hco: Lr.OUP(U32.to_nat(em), oc, ob, G, Wb),
     +os: List<&2, U32>, +pos2: U32, +eo: {o == Arr.AR.toArr(Pk.packr(e, os)) : Array<U32>}, +ep: {pos == pos2 : U32}, +hat: {U32.to_nat(pos2) == Pk.lenn(os) : Nat},
     +hO: {Nat.is_lt(Pk.lenn(os), 1n+U32.to_nat(lim)) == True{} : Bool}, +hD: {Lk.lapp(os, G) == St.onto(ob, []) : List<&2, U32>})
     -> FN(List.reverse(&1, C.Oc, Con{C.Oc{o, em, (pos - em : U32)}, oc}), Wb, ob):
   +y = Pk.packr(e, os)
   +hl = Nt.lelt(Pk.lenn(os), U32.to_nat(lim), Lk.Bd(e), hO, Nt.lelt(U32.to_nat(lim), Nat.add(U32.to_nat(lim), 15n), Lk.Bd(e), Nt.le.addr(U32.to_nat(lim), 15n), hle))
-  +hb = Lmv.BAP(e, os, Nt.lt.le1(Pk.lenn(os), Lk.Bd(e), hl))
+  +hO1 = Nt.lt.le1(Pk.lenn(os), Lk.Bd(e), hl)
+  +hb = Rs.OB.mk(e, h2e, y, Pk.packr.perf(e, os), os, hO1, Lmv.BAP(e, os, hO1))
   +ePN = Equal.trans(Nat, U32.to_nat(pos), U32.to_nat(pos2), Pk.lenn(os), Equal.cong(U32, Nat, x => U32.to_nat(x), pos, pos2, ep), hat)
   +hE = Equal.trans(Bool, Nat.is_lt(Pk.lenn(os), U32.to_nat(em)), Nat.is_lt(U32.to_nat(pos), U32.to_nat(em)), False{}, Equal.cong(Nat, Bool, x => Nat.is_lt(x, U32.to_nat(em)), Pk.lenn(os), U32.to_nat(pos), Equal.sym(Nat, U32.to_nat(pos), Pk.lenn(os), ePN)), hce)
   PUTD.o(o, pos, em, l, oc, eoc, ob, Wb, G, e, os, pos2, eo, ep, hD,
@@ -219,7 +220,7 @@ def GLF(-o: Array<U32>, +pos: U32, +em: U32, -oc: List<&1, C.Oc>, -b: Rn.Bt, +ll
 # the window's bytes from DNO
 def LDI.d(-at: Rr.At, -a: Array<U32>, +bp: U32, +n1: U32, +buf: U32, +bc: U32, -o: Array<U32>, +pos: U32, -ph: W.Ph, +last: Bool, +crc: U32, +cnt: U32, +total: U32, +from: U32, -eofr: Bool, +em: U32, -oc: List<&1, C.Oc>,
     +base: U32, +d: Nat, +z: List<&2, U32>, +I: Nat, +N: Nat, +n: U32, +e: Nat, +lim: U32, +ob: List<&2, U32>, +Wb: List<&2, U32>, +G: List<&2, U32>,
-    +hle: {Nat.is_lt(Nat.add(U32.to_nat(lim), 15n), Lk.Bd(e)) == True{} : Bool},
+    +hle: {Nat.is_lt(Nat.add(U32.to_nat(lim), 15n), Lk.Bd(e)) == True{} : Bool}, +h2e: {Nat.is_lt(2n+e, 32n) == True{} : Bool},
     +ce: {Nat.is_lt(U32.to_nat(pos), U32.to_nat(em)) == False{} : Bool}, +co: Lr.OUP(U32.to_nat(em), oc, ob, G, Wb), +l: List<&2, Lp.Od>, +hl: {oc == Lp.ocd(l) : List<&1, C.Oc>},
     b: Rn.Bt, +ll: Rn.Lp, +cf: Rn.Cf, +t16: Nat, +dn: Lfi.DNO(G, ob, d, z, I, N, n, e, lim, W.Wz{D.Br{a, bp, n1, buf, bc}, o, pos, ph, last}))
     -> GL(Rn.last(C.Cb{C.Ch{Rr.Rd{W.Wz{D.Br{a, bp, n1, buf, bc}, o, pos, ph, last}, crc, cnt, total, from, at, eofr, Rr.RDone{}}, em, oc}, base}, b, ll, cf, t16), b, ll, cf, t16, Wb, ob):
@@ -236,7 +237,7 @@ def LDI.d(-at: Rr.At, -a: Array<U32>, +bp: U32, +n1: U32, +buf: U32, +bc: U32, -
                       match d5:
                         case (+hO, +hD):
                           GLF(o, pos, em, oc, b, ll, cf, t16, Wb, ob,
-                            PUTD(o, pos, em, l, oc, hl, ob, Wb, G, e, lim, hle, ce, co, os, pos2,
+                            PUTD(o, pos, em, l, oc, hl, ob, Wb, G, e, lim, hle, h2e, ce, co, os, pos2,
                               Equal.cong(W.Wz, Array<U32>, x => As2.fout(x), W.Wz{D.Br{a, bp, n1, buf, bc}, o, pos, ph, last}, Rr.at_byte(H2.AZ(d, Gj.ZW(z, I, N)), p2, n, Arr.AR.toArr(Pk.packr(e, os)), pos2), hzz),
                               Equal.cong(W.Wz, U32, x => As2.fpos(x), W.Wz{D.Br{a, bp, n1, buf, bc}, o, pos, ph, last}, Rr.at_byte(H2.AZ(d, Gj.ZW(z, I, N)), p2, n, Arr.AR.toArr(Pk.packr(e, os)), pos2), hzz),
                               hat, hO, hD))
@@ -253,7 +254,7 @@ def LDI.k(K: R4.Km, +hk: {R4.isok(K) == True{} : Bool}, at: Rr.At, -a: Array<U32
   match K:
     case R4.KOk{}:
       LDI.d(at, a, bp, n1, buf, bc, o, pos, ph, last, crc, cnt, total, from, eofr, em, oc, base, d, z, I, N, n, e, lim, ob, Wb, G,
-        ENV.hl(z, I, N, n, d, eof, e, lim, Q, Lp.HY.env(d, z, I, N, n, eof, e, lim, Q, P, v, base, stop, hy)), ce, co, l, hl, b, ll, cf, t16,
+        ENV.hl(z, I, N, n, d, eof, e, lim, Q, Lp.HY.env(d, z, I, N, n, eof, e, lim, Q, P, v, base, stop, hy)), Lr.CF.h2(P, e, lim, Q, Lp.HY.cf(d, z, I, N, n, eof, e, lim, Q, P, v, base, stop, hy)), ce, co, l, hl, b, ll, cf, t16,
         Lfi.DA(z, ob, d, e, lim, Q, I, N, n, eof, G, Lp.ENV.hE(z, I, N, n, d, eof, e, lim, Q, Lp.HY.env(d, z, I, N, n, eof, e, lim, Q, P, v, base, stop, hy)), W.Wz{D.Br{a, bp, n1, buf, bc}, o, pos, ph, last}, crc, cnt, total, from, at, m, ra, hs))
     case R4.KNo{}:
       Nt.clash.ft(GL(Rn.last(C.Cb{C.Ch{Rr.Rd{W.Wz{D.Br{a, bp, n1, buf, bc}, o, pos, ph, last}, crc, cnt, total, from, at, eofr, Rr.RDone{}}, em, oc}, base}, b, ll, cf, t16), b, ll, cf, t16, Wb, ob), hk)
