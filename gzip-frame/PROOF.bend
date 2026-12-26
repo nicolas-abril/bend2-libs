@@ -66,6 +66,14 @@ import ./proof/gxf.bend as Gxf
 import ./proof/gxg.bend as Gxg
 # soundness (S6, xgs 19): the header point (HPT: the input's end, or a member's header and a done point at its data)
 import ./proof/gxh.bend as Gxh
+# soundness (S6, xgs 19): the member's check, the members' induction and source_sound (gxi's SRC)
+import ./proof/gxi.bend as Gxi
+# soundness (S6, xgs 19): verified_sound, decode_verified's GzOk by source_sound (gxj's VS)
+import ./proof/gxj.bend as Gxj
+import ../deflate/SPEC.bend as Sp
+import ./drive.bend as Dr
+import ./reader.bend as Rr
+import ../u64/u64.bend as U64
 
 # The gzip law: proof/gzl's GZIP.c (the law for bs from the law for a Data
 # copy c, up(c) == bs) given the per-batch list for c, gralha-deflate's
@@ -255,3 +263,12 @@ def Laws.spec_gzip_size(z, out, g):
 
 def Laws.no_member_no_gzip(z, none, o, g):
   Gu4.no.member(z, none, o, g)
+
+# Soundness (S6, xgs 19; proof-file theorems, not laws yet: xsd 1's
+# drafts, source_sound with |z| < 2^63): a drive that ends done read a
+# gzip file SPEC.bend accepts, and so did a decode_verified that passed
+def source_sound(+z: List<&2, U32>, +isb: {Sp.is_bytes(z) == True{} : Bool}, +hz: {Nat.is_lt(Pk.lenn(z), U64.up(63n, 1n)) == True{} : Bool}, +ss: List<&2, U32>, +d: Nat, +cin: U32, +din: Nat, +inp: {Dr.inputs_ok(z, d, cin, din) == True{} : Bool}, +fuel: Nat, +wins: List<&2, Dr.Wv>, +hv: {Dr.run(fuel, z, ss, d, cin, din) == Dr.Dv{wins, Rr.RDone{}} : Dr.Dv}) -> Sigma<&2, &2, List<&2, U32>, out => G.Gzip<z, out>>:
+  Gxi.SRC(z, isb, hz, ss, d, cin, din, inp, fuel, wins, hv)
+
+def verified_sound(+z: List<&2, U32>, +isb: {Sp.is_bytes(z) == True{} : Bool}, +okz: {BL.large(z) == True{} : Bool}, +d: Nat, +hd: {Nat.is_lt(2n+d, 32n) == True{} : Bool}, +room: {Nat.is_lt(Nat.add(Pk.lenn(z), 8n), Lk.Bd(d)) == True{} : Bool}, -a: Array<U32>, +n: U32, +hv: {Gz.decode_verified(Arr.AR.toArr(Pk.packr(d, Lk.rev_onto(z, []))), BL.len(z)) == Gz.GzOk{a, n} : Gz.Gv}) -> Sigma<&2, &2, List<&2, U32>, out => G.Gzip<z, out>>:
+  Gxj.VS(z, isb, okz, d, hd, room, a, n, hv)

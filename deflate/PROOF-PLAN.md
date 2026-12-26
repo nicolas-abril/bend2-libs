@@ -2043,6 +2043,34 @@ only passed on (not matched), or a non-erased argument built from one
 inside a `+` let, fails at the param: compute it where it is matched.
 Gate: gzip-frame 136 s.
 
+source_sound and verified_sound proved (xgs 19, gzip-frame/proof/gxi.bend
+from gen_gxi.py, gxj.bend hand-written; PROOF.bend's proof-file theorems
+source_sound and verified_sound, not laws yet). gxi: MCK, the member's
+check on gxe's trailer words: equal, SPEC.bend's Member; else the members
+before and the member with the right trailer (su5's inflate.tail) are a
+BadCheck, refuted by gx4's DNV. MSTEP chains gxh's HPT, gxe's MEM, gxf's
+MTK and MCK from a done point to the input's end (ME0, only after a
+trailer) or a member and the done point after its trailer (MN). PF (a
+member, then members; pgzip's join/cast lemmas copied, not imported),
+OUTR the induction on the bytes left (gzw9's MSZ.i), FIRST the drive's
+first member (AFirst at the end is damage), SRC the start in inputs_ok's
+two modes (gds's HQ0, gdt's facts, as gx4's STM); hz is |z| < 2^63 (s5top's
+HZK through fsize's SZ1). gxj: StP is gy3's StB with the done stop told
+apart (PDone: a window with eof; every other stop fails decode_verified's
+check), PSD: a passing decode_verified means the drive beside it (gy4's
+RQ: run(dv_fuel, z, [], 18, 2^20, 18)) ends RDone; VS applies SRC (|z| <
+2^32 < 2^63: H63). Lessons: a type error's message snf-prints the
+context and overflows on these contexts, so "stack overflow" usually is a
+type error; a scratch checker with expr_show's term_snf removed prints
+the location (only for diagnosis; gates use the stock one). Plain params
+are used at most once (affine) and never in an erased position: a
+non-+ param used twice, or passed both to a + param and a plain one,
+fails at the param (make it +, or match it in a helper). A closed
+U64.up(63n, 1n) against U64.up(Nat.add(32n, 31n), 1n) expands the
+literal: rewrite the exponent by cong. Building a data value inside a
+constructor with many state fields overflowed (O2): build it in a helper
+taking the fields (OAK). Gate: gzip-frame 155 s. Left: source_ends
+(liveness), mutants.
 ## Bounds (L8): why every fuel suffices
 
 - Blocks: a lazy level only checks a split once a block covers 10000 bytes
