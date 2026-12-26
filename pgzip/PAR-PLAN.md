@@ -1407,6 +1407,41 @@ the views' into PROOF-PAR4.bend or PROOF-PAR5.bend).
     cannot call all three. Needed: joint lemmas at each matching point
     (one match, the three facts; the callees after the match taking the
     pieces erased) or VP-style lemmas that give the value back.
+    **xpb 61: the joint walk (ljn; root PROOF-PAR26).** Each runtime
+    matching point matches once (gen_ljn.py): RDJ (a read: Pw, its Bt and
+    Rq; reads left: lbt2's FED1 is the one relevant user of c / xs / t,
+    lrq's FED1Q and lbe's FED1I take them erased; the last read: FED0J),
+    STJ0 (a step: Pz; rest Con: STC, lbt2 / lrq by one MOREJ over run's
+    result, lrz's STEPD at QD, QA..QC refuted by CNIL; rest []: TJ on
+    is_le(size, p): LASTJ + lnd's ENDQ, or lbt2's GO + GOQE (lrq's go
+    with the record's parts given) + lbe's NEXTNI, SPI moved by `he` from
+    next to turn). The last read: lrz's FED0I keeps xs, t and the tree
+    read (got) relevant; lbt2 / lrq get run_b's batch and tree as the
+    values the phase records (PIN: QA [] / t0, QB dec(t0) / TBF, QC / QD
+    XBF / TBF), one NXBJ match of run_b's pair at (X, T) gives NXP and
+    NXQ, moved back to (xs, t) by the pins. JWALK: a Drive with IX / IV,
+    SPQ and SPI at every node (JC; a step keeps NXI, the next node's bytes
+    are W2OF of it); JSTART from Dv.begin (S = |z|, Wt = [], QA; gf:
+    lrz's GF at the start's settings, from the top). GL: the global facts
+    (ch = MSOUND's member fact, hz, hv / hzv, hLL, hW, ...); hlk from GF's
+    look by U32.is_lt (HLK). Checker lessons: a linear variable named in a
+    `+` let (even in Equal's type arguments) is used many times: take it
+    erased there and pass the relevant value (t3v) with an equation; the
+    recursion's decreasing argument (the Drive) must come before any
+    argument that changes (Wt, the facts). PAR22's ~505 s was import
+    order, not size: a root importing lrz before lbe checks the same
+    closure in ~354 s on the same node (PROOF-PAR22 now does); PAR13 the
+    same (lvq before lvq2: 344 s vs 503 s on one node). Times look bimodal
+    (~345 / ~500 s) with load order; a root near 500 s: try its heavy
+    import first.
+    Next (task 5): bytes. NXI's OU(ocd l, Wt2, Wt) with xs = reverse(ocd
+    l) should give oc_onto(xs, Wt) == Wt2 (so oc_bytes(xs) is the step's
+    bytes in order), but OU's arrays y carry only Rs.BA (byte at index ==
+    b & 255), not the packed-array facts wget's GU needs for get_bytes
+    (Lk.bt: y perfect, ey < 32, bounds) nor that the bytes are below 256:
+    OU (lround) needs those, or a separate fact per piece; then the
+    prefix invariant for Cut (Wt a suffix-prefix of onto(out)), the
+    measure for par_ends, MSOUND's ch, the laws.
 11. **`lrun`**: batches: the views tile the input, `next` moves on (each batch by
     K * cs >= 64 KiB), so `dec` ends. Uses: 10.
     **xpb 35 (lbt, lbt2; root PROOF-PAR5).** lbt: `nreg` (NR.lo 0 < n,
