@@ -1857,6 +1857,24 @@ drop_for(pos, askw(ss)). Next (xgs 13 stopped here):
   twins step them); KL stops refuted by hk; KI's RTS back by J.TRR/TRD/TRP;
 - zn: zend(F, stz(first run's result)), hZ there by UEQ.
 
+A member's runs (xgs 14, gzip-frame/proof/gxd.bend, gen_gxd.py): DRVZ(F,
+.., j: JW<.. KL>, mw: MW(w, eof, N, cin, d), hL: HL(os, L, mem_floor(pos,
+seen), |pos|), hP: pt(F, mem_new(run, .., from = pos ..)), hZ: zend(F,
+stz(run ..)) == zn) -> RTS(z, k, zn, Q, I, L, s): RUNF with Kx the test at
+fuel F (KVQ, via KVD), hfw = FQ(FJ) (FARW: FJ's window in rev_onto form;
+HEU: E + 2^17 < 2^32 from HEK's E < Bd(29) = 2^31), rec = REC: KL by hk,
+KF by KFS, KI by KIS, each calling the IH (DRVZ at F1, any w and window).
+HLN gives the next run's HL (CANC, CLc: the bound above). KIS: w and eof
+matched first (MW: w True, not eof, so 16 + N = Bd(d) = cin and FEED.n
+applies); KIS.J / KIS.M / KIS.V the new window's JW, MW (MWG) and place;
+KIS.P / KIS.Z the test there by PKI / ZKI (FEED.n's chain, SHW / FILLA for
+zend's side); KIS.T moves RT back. Checker notes: a type mismatch shows
+as a stack overflow (the checker unfolds a run or a big literal) with no
+location: bisect by cutting a body with a clash on an extra hypothesis
+{False == True}; keep both sides of a conversion in one form; a match on
+a binder must come before matches on later binders. Gates: gzip-frame
+135 s.
+
 The run's start length (xgs 13, gen_s5m.py, proof-only): the member
 twin's history bound is J.HL(os, L, mb, osf), with a third fact osf <= |os|,
 and every member-twin def takes +osf: Nat after +mb (MSOUND too). The
