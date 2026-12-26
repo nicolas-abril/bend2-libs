@@ -2125,6 +2125,52 @@ only", any view, as ffz / ffl / ffr / fwalk, so no near / far split):
    p + 8, mem_end e >= start), RIn near the window's end (room >= 1),
    go never yields, the drive induction on the measure, then
    source_ends (dr_end) with |z| < 2^63 as source_sound.
+source_ends (xgs 21): steps 2-4 of the route (first half of 4), proof
+files imported by gzip-frame/PROOF.bend (stock FULL gate 140-178 s):
+- ffp.bend (gen_ffp.py), FZP: ffz's FZ1 with progress. ZP<.., pos0, x>:
+  P0 (stop 0) takes c >= 1 bits and pos == pos0 + k (U32), k < 767 (a
+  literal 1, a copy its length: base & 511 plus <= 7 extra bits, LNB);
+  P1 (end of block) c >= 1; P2 (slow symbol) no bits; P3 (slow distance)
+  c >= 1, len < 767. c >= 1 from lvt's TGO (OKE: an ok entry below 2^31
+  has low bits != 0).
+- ffq.bend (gen_ffq.py), CPQ / DPQ: ffs's CP / DP with progress (SRQ:
+  c >= 1 from hblock's live: a symbol's code length is not 0 (LV1); pos ==
+  pos0 + k, k < 767: literal 1, end of block 0 (U0), copy len (LNG);
+  DPQ takes len < 767 (hln)).
+- ffm.bend (gen_ffm.py), FZWP: ffz's FZW with progress. ZWP<.., K, B0,
+  x>: pos's value is B0 + KK, KK <= W7(c) = 766 c, and pos + W7(LL) <
+  2^32 (LL = left; 1 + left after a stop 2 / 3: the slow step still to
+  come; fl_stop 2 / 3 keep left). Needs pos + W7(p) < 2^32 at the start.
+- ffn.bend (gen_ffn.py), FLWQ: ffl's FLW with progress (STQ / FRQ: TP
+  carries KK, hp, hK, hW; NOk: from B0, KK <= 766 c). SLOW by ffq's SRQ,
+  EXW by ffm's ZWP (COMBp / COMBk add the loop's KK2 to the turn's KK).
+Checker lessons: a conversion that fails between two Nat.is_lt(.., 2^32)
+(Arr.C4.Nat.up(32n, 1n)) types, even when only a delta step (W7(1n+p) vs
+766 + W7(p)) is missing, expands 2^32 and overflows the stack: make the
+bound expressions syntactically equal (ascribe a let to the delta-reduced
+form, pass that); a `+st = F.Fz{..}` let fails (Fz holds Arrays: not
+Data): inline it; a let before `match p` on a + param fails with an empty
+error: move it into a helper.
+Left (next rounds): 4b ffw / ffr twins (FFW2 with progress) or, for a
+walk from a plain reader at a slice's start, codes' first turn state
+directly (TP{.., left = k, c = 0, KK = 0} with pos + 766 k < 2^32:
+k <= room / 258, pos <= lim); 5 the W.run walk; 6 gzip-frame.
+FINDING (xgs 21): the generic per-symbol bound (ffz: <= 52 bits a fast
+step, 15 + 7 + 15 + 15; ffs: <= 50) does not show that a mid-stream
+slice never reads past n: sl_huf's k <= (b - 16) / 6 pays 48 bits a
+symbol. Past n, avail gives 0, the run stops PIn, and compact_in's s =
+(bp - bc/8) & ~3 could exceed n, so slide_in's n - s would wrap (then
+gs_fill's room and k are garbage: liveness would not follow). The real
+tables keep 48: rich_of's length extra bits (rich bits 9..11, the fast
+entry's (e >> 13) & 7) are len_extra <= 5 (0 for 286 / 287), the
+distance's (e >> 20) & 15 are dist_extra <= 13 (0 for 30 / 31); the slow
+path's (v >> 9) & 7 likewise. So step 5 needs a lemma like lvt's TNB for
+these fields (every fast entry of a block table is the miss or has len
+extra <= 5 / dist extra <= 13; provable by checking the 288 / 32 rich
+values by computation), threaded through ffp / ffq (T <= 20, T2 <= 28;
+CPc's k <= 5) and a consumed-bits count c <= 48 s per turn. The bound
+the measure needs for windows is unaffected (KK <= 766 c).
+
 ## Bounds (L8): why every fuel suffices
 
 - Blocks: a lazy level only checks a split once a block covers 10000 bytes
