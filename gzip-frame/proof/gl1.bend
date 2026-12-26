@@ -31,6 +31,7 @@ import ../../deflate/proof/wdrv.bend as Wdr
 import ../../deflate/proof/wstep.bend as Ws
 import ../../deflate/proof/lwa.bend as Lwa
 import ../../deflate/proof/lwr.bend as Lwr
+import ../../deflate/proof/ffm.bend as Fm
 import ../../deflate/proof/topa.bend as Ta
 import ./gd1.bend as G1
 import ./gx9.bend as Gx9
@@ -94,15 +95,15 @@ def FQ(+Q: Nat, +f: Nat) -> Nat:
 
 # the bits the measure pays for: 8 (|z| + 1100)
 def TT(+zl: Nat) -> Nat:
-  Nat.mul(8n, Nat.add(zl, 1100n))
+  Ta.d8(Nat.add(zl, 1100n))
 
 # the reader's absolute bit
 def xb(+I: Nat, +P: Nat, +C: Nat) -> Nat:
-  Nat.sub(Nat.mul(8n, Nat.add(I, P)), C)
+  Nat.sub(Ta.d8(Nat.add(I, P)), C)
 
 # the measure without pos
 def mp(+Q: Nat, +zl: Nat, +I: Nat, +N: Nat, +X: Nat) -> Nat:
-  Nat.add(FQ(Q, Nat.sub(zl, Nat.add(I, N))), Nat.mul(766n, Nat.sub(TT(zl), X)))
+  Nat.add(FQ(Q, Nat.sub(zl, Nat.add(I, N))), Fm.W7(Nat.sub(TT(zl), X)))
 
 def mu(+Q: Nat, +zl: Nat, +I: Nat, +N: Nat, +X: Nat, +pos: U32) -> Nat:
   Nat.add(mp(Q, zl, I, N, X), U32.to_nat(pos))
@@ -112,14 +113,14 @@ type ST<-d: Nat, -z: List<&2, U32>, -I: Nat, -N: Nat, -n: U32, -eof: Bool, -Q: N
   SDone{zz: W.Wz, +crc: U32, +cnt: U32, +total: U32, +from: U32, -at: Rr.At, +e2: Bool, he: {R == Rr.Rd{zz, crc, cnt, total, from, at, e2, Rr.RDone{}} : Rr.Rd}}
   SBad{-zz: W.Wz, +crc: U32, +cnt: U32, +total: U32, +from: U32, -at: Rr.At, +e2: Bool, st: Rr.Rs, +hb: {bst(st) == True{} : Bool}, he: {R == Rr.Rd{zz, crc, cnt, total, from, at, e2, st} : Rr.Rd}}
   SFull{+r: Hb.RS, out: Array<U32>, +pos: U32, +last: Bool, -ph: W.Ph, k: Lwr.PQ<Q, ph>, +crc: U32, +cnt: U32, +total: U32, +from: U32, +seen: U32,
-    +hi: {Hb.rinv(r) == True{} : Bool}, +hCw: {Nat.is_lt(Hb.rC(r), Ta.d8(1n+Hb.rP(r))) == True{} : Bool}, +hP: {Nat.is_lt(Hb.rP(r), 1n+Nat.add(N, Lwa.GV(eof))) == True{} : Bool}, +hf: {U32.is_eq((W.room(pos, lim) / 258 : U32), 0) == True{} : Bool},
+    +hi: {Hb.rinv(r) == True{} : Bool}, +hX: {Nat.is_lt(Hb.rC(r), 1n+Ta.d8(Nat.add(I, Hb.rP(r)))) == True{} : Bool}, +hCw: {Nat.is_lt(Hb.rC(r), Ta.d8(1n+Hb.rP(r))) == True{} : Bool}, +hP: {Nat.is_lt(Hb.rP(r), 1n+Nat.add(N, Lwa.GV(eof))) == True{} : Bool}, +hf: {U32.is_eq((W.room(pos, lim) / 258 : U32), 0) == True{} : Bool},
     +hm: {Nat.is_lt(mu(Q, Pk.lenn(z), I, N, xb(I, Hb.rP(r), Hb.rC(r)), pos), 1n+M) == True{} : Bool},
     he: {R == Rr.Rd{W.Wz{Hb.BR(d, Wp.win(z, I, N), n, r), out, pos, W.PFull{ph}, last}, crc, cnt, total, from, Rr.AMem{seen}, eof, Rr.RFull{}} : Rr.Rd}}
   SInB{+p: U32, +P: Nat, +hp: {U32.to_nat(p) == P : Nat}, +hPN: {Nat.is_lt(N, P) == False{} : Bool}, +hnear: {Nat.is_lt(Nat.sub(N, P), 1024n) == True{} : Bool}, out: Array<U32>, +pos: U32, +crc: U32, +cnt: U32, +total: U32, +from: U32, +ak: G1.AK,
     +he0: {eof == False{} : Bool}, +hm: {Nat.is_lt(mu(Q, Pk.lenn(z), I, N, xb(I, P, 0n), pos), 1n+M) == True{} : Bool},
     he: {R == Rr.Rd{Rr.at_byte(H2.AZ(d, Gj.ZW(z, I, N)), p, n, out, pos), crc, cnt, total, from, G1.akat(ak), eof, Rr.RIn{}} : Rr.Rd}}
   SInM{+r: Hb.RS, out: Array<U32>, +pos: U32, +last: Bool, -ph: W.Ph, k: Lwr.PQ<Q, ph>, +crc: U32, +cnt: U32, +total: U32, +from: U32, +seen: U32,
-    +hi: {Hb.rinv(r) == True{} : Bool}, +hCw: {Nat.is_lt(Hb.rC(r), Ta.d8(1n+Hb.rP(r))) == True{} : Bool}, +hPN: {Nat.is_lt(N, Hb.rP(r)) == False{} : Bool}, +hnear: {Nat.is_lt(Nat.sub(N, Hb.rP(r)), 1024n) == True{} : Bool},
+    +hi: {Hb.rinv(r) == True{} : Bool}, +hX: {Nat.is_lt(Hb.rC(r), 1n+Ta.d8(Nat.add(I, Hb.rP(r)))) == True{} : Bool}, +hCw: {Nat.is_lt(Hb.rC(r), Ta.d8(1n+Hb.rP(r))) == True{} : Bool}, +hPN: {Nat.is_lt(N, Hb.rP(r)) == False{} : Bool}, +hnear: {Nat.is_lt(Nat.sub(N, Hb.rP(r)), 1024n) == True{} : Bool},
     +he0: {eof == False{} : Bool}, +hm: {Nat.is_lt(mu(Q, Pk.lenn(z), I, N, xb(I, Hb.rP(r), Hb.rC(r)), pos), 1n+M) == True{} : Bool},
     he: {R == Rr.Rd{W.Wz{Hb.BR(d, Wp.win(z, I, N), n, r), out, pos, W.PIn{ph}, last}, crc, cnt, total, from, Rr.AMem{seen}, eof, Rr.RIn{}} : Rr.Rd}}
 
@@ -130,11 +131,11 @@ type LS<-d: Nat, -z: List<&2, U32>, -I: Nat, -N: Nat, -n: U32, -eof: Bool, -Q: N
     +hm: {Nat.is_lt(mu(Q, Pk.lenn(z), I, N, xb(I, P, 0n), pos), 1n+M) == True{} : Bool},
     he: {r == Rr.Rd{Rr.at_byte(H2.AZ(d, Gj.ZW(z, I, N)), p, n, out, pos), crc, cnt, total, from, G1.akat(ak), eof, st0} : Rr.Rd}}
   LMF{+rr: Hb.RS, out: Array<U32>, +pos: U32, +last: Bool, -ph: W.Ph, k: Lwr.PQ<Q, ph>, +crc: U32, +cnt: U32, +total: U32, +from: U32, +seen: U32,
-    +hi: {Hb.rinv(rr) == True{} : Bool}, +hP: {Nat.is_lt(Hb.rP(rr), 1n+Nat.add(N, Lwa.GV(eof))) == True{} : Bool},
+    +hi: {Hb.rinv(rr) == True{} : Bool}, +hX: {Nat.is_lt(Hb.rC(rr), 1n+Ta.d8(Nat.add(I, Hb.rP(rr)))) == True{} : Bool}, +hCw: {Nat.is_lt(Hb.rC(rr), Ta.d8(1n+Hb.rP(rr))) == True{} : Bool}, +hP: {Nat.is_lt(Hb.rP(rr), 1n+Nat.add(N, Lwa.GV(eof))) == True{} : Bool},
     +hm: {Nat.is_lt(mu(Q, Pk.lenn(z), I, N, xb(I, Hb.rP(rr), Hb.rC(rr)), pos), 1n+M) == True{} : Bool},
     he: {r == Rr.Rd{W.Wz{Hb.BR(d, Wp.win(z, I, N), n, rr), out, pos, W.PFull{ph}, last}, crc, cnt, total, from, Rr.AMem{seen}, eof, Rr.RFull{}} : Rr.Rd}}
   LMI{+rr: Hb.RS, out: Array<U32>, +pos: U32, +last: Bool, -ph: W.Ph, k: Lwr.PQ<Q, ph>, +crc: U32, +cnt: U32, +total: U32, +from: U32, +seen: U32,
-    +hi: {Hb.rinv(rr) == True{} : Bool}, +hP: {Nat.is_lt(Hb.rP(rr), 1n+Nat.add(N, Lwa.GV(eof))) == True{} : Bool},
+    +hi: {Hb.rinv(rr) == True{} : Bool}, +hX: {Nat.is_lt(Hb.rC(rr), 1n+Ta.d8(Nat.add(I, Hb.rP(rr)))) == True{} : Bool}, +hCw: {Nat.is_lt(Hb.rC(rr), Ta.d8(1n+Hb.rP(rr))) == True{} : Bool}, +hP: {Nat.is_lt(Hb.rP(rr), 1n+Nat.add(N, Lwa.GV(eof))) == True{} : Bool},
     +hm: {Nat.is_lt(mu(Q, Pk.lenn(z), I, N, xb(I, Hb.rP(rr), Hb.rC(rr)), pos), 1n+M) == True{} : Bool},
     he: {r == Rr.Rd{W.Wz{Hb.BR(d, Wp.win(z, I, N), n, rr), out, pos, W.PIn{ph}, last}, crc, cnt, total, from, Rr.AMem{seen}, eof, Rr.RIn{}} : Rr.Rd}}
 

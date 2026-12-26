@@ -2278,6 +2278,46 @@ FQ(Q, f); a + function hypothesis is not allowed (+ needs Data), so the
 induction calls MORE directly) and source_ends with the start (gds's EA,
 mu0 < FQ(Q, 4 |z| + 2^20)).
 
+source_ends (xgs 25): PROVED as a proof-file theorem (gzip-frame/PROOF-ENDS.bend
+source_ends = gl6's SE): xsd 1's draft text with hz: |z| < 2^63 (as
+source_sound) in place of |z| < 2^64; dr_end is gl1's (SDEFS.bend's).
+- gl1 / gen_gl2.py: the measure's 766 (8 (..) - X) is Fm.W7 of d8 forms
+  (xb, TT, hX use Ta.d8); SFull / SInM / LMF / LMI carry hX: C <= 8 (I + P)
+  (the reader's absolute bit X is genuine), LMF / LMI also hCw (NXM: s5cw's
+  CWQ / QPS after the feed).
+- gl3 (hand-written): numbers. XQ: from lwr's SQ (c + |view r1| = |view
+  r0|, both readers within E) 8 (I + P1) = C1 + (X0 + c), so X1 = X0 + c;
+  CW1: C < 8 (1 + P) kept; MUQ: KK <= W7(c) bytes out keeps mu; MUX / MUB:
+  a later bit at the same pos lowers it.
+- gl4 (gen_gl4.py from gl4.src): go's states GI (fuel f): IH a member's
+  start (near: 7 + (N - P) < f; past N at eof: 1 < f), IS the scanner (6 +
+  ..), IT a trailer (near 4 + ..; past N 2 < f), IM a member's data (5 +
+  (N - e0) < f, e0 <= its first unread byte: 8 (I + e0) < 8 + X), IMD data
+  starting past N + 8 at eof (0 < f). Steps (GR: stop in gl1's ST, or a
+  state with fuel one less): STH (hd_at; the fast path's end xq >= p + 10
+  by XQL: SKL / XL1-3, gxg's XS1-3 for no wrap; hcrc_at / gz_body_at /
+  le32_at / byte_at keep the window's array: gx6 BA / LA / CH, HCA copied
+  from gxh), STS (HSL: hs_loop ends at q in [p, N], at N if the header goes
+  on), STT (tr_at: SInB, damage, or the next start at p + 8).
+- gl5: STM (lwr's RUNQ with E = |window| + 1024 + 2^17, dE = 1 + 28, L0 =
+  the reader's view; RNUM gives the end reader's facts; mem_ph: SFull,
+  SInM, damage, or the trailer at P1 - C1 / 8 >= e0), STD (budget 0: PIn,
+  rin(eof) damage), NEXT / GO (go's induction: the potential falls each
+  RGo step, so go never yields), MORE (more() from gl1's LS: fuel n + 8 >
+  the start's potential; a resumed reader has e0 = 0).
+- gl6: DN / STEP / DRV (the drive's induction: done / bad end it, SFull /
+  SInB / SInM are gl2's NXF / NXB / NXM then MORE; M < FQ(Q, f)), DST (the
+  start: gds's EA, the reader at byte 0, MU0: mu0 < FQ(Q, 4 |z| + 2^20)),
+  TOPE (inputs_ok's two modes, gdt's helpers copied so source_complete's
+  cone is not imported), SE.
+Checker lessons: a closed huge Nat (Bd(28), 2^64) in a conversion between
+two non-identical forms expands it a successor at a time (stack overflow
+or a hang): keep k abstract (HED over k, Bd(1n+k) passed as dE = 1n+28n),
+get 2^64 bounds from fsize's SZ1; error printing normalizes terms (a
+checker copy without term_snf in expr_show shows the error); constructor
+names clash with Base's (GT): prefix them; `x = C{..}` lets of a Type need
+an annotation (inline them); `+x` lets need Data.
+
 ## Bounds (L8): why every fuel suffices
 
 - Blocks: a lazy level only checks a split once a block covers 10000 bytes

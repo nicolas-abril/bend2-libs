@@ -20,10 +20,10 @@ def nx(ds):
 # the full window
 BRr = "Hb.BR(d, Wp.win(z, I, N), n, r)"
 PF = ("+M: Nat, +r: Hb.RS, a: Array<U32>, +pos: U32, +last: Bool, -ph: W.Ph, k: Lwr.PQ<Q, ph>, +crc: U32, +cnt: U32, +total: U32, +from: U32, +seen: U32, "
-      "+hi: {Hb.rinv(r) == True{} : Bool}, +hCw: {Nat.is_lt(Hb.rC(r), Ta.d8(1n+Hb.rP(r))) == True{} : Bool}, +hP: {Nat.is_lt(Hb.rP(r), 1n+Nat.add(N, Lwa.GV(eof))) == True{} : Bool}, "
+      "+hi: {Hb.rinv(r) == True{} : Bool}, +hX: {Nat.is_lt(Hb.rC(r), 1n+Ta.d8(Nat.add(I, Hb.rP(r)))) == True{} : Bool}, +hCw: {Nat.is_lt(Hb.rC(r), Ta.d8(1n+Hb.rP(r))) == True{} : Bool}, +hP: {Nat.is_lt(Hb.rP(r), 1n+Nat.add(N, Lwa.GV(eof))) == True{} : Bool}, "
       "+hf: {U32.is_eq((W.room(pos, lim) / 258 : U32), 0) == True{} : Bool}, "
       f"+hm: {{Nat.is_lt(L1.mu(Q, {ZL}, I, N, L1.xb(I, Hb.rP(r), Hb.rC(r)), pos), 1n+M) == True{{}} : Bool}}")
-AF = "M, r, a, pos, last, ph, k, crc, cnt, total, from, seen, hi, hCw, hP, hf, hm"
+AF = "M, r, a, pos, last, ph, k, crc, cnt, total, from, seen, hi, hX, hCw, hP, hf, hm"
 RG = f"Rr.Gs{{Rr.Rd{{W.Wz{{{BRr}, Array.new(U32, 0n, 0), pos, W.PFull{{ph}}, last}}, crc, cnt, total, from, Rr.AMem{{seen}}, eof, Rr.RFull{{}}}}, {GI}}}"
 SM = "(Rr.drop_for(pos, want) .&. 4294967292 : U32)"
 XR = "L1.xb(I, Hb.rP(r), Hb.rC(r))"
@@ -53,6 +53,7 @@ import ../../deflate/proof/wput.bend as Wp
 import ../../deflate/proof/wfill.bend as Wf
 import ../../deflate/proof/lwa.bend as Lwa
 import ../../deflate/proof/lwr.bend as Lwr
+import ../../deflate/proof/ffm.bend as Fm
 import ../../deflate/proof/topa.bend as Ta
 import ../../deflate/proof/cs2.bend as C2
 import ../../deflate/proof/s5cw.bend as Cw
@@ -81,7 +82,7 @@ def NFW({P0}, {PW}, {PF}, +want: U32, +hw: {{U32.is_le(32768, want) == True{{}} 
   +h1 = L1.DRP(Q, hQ, Q4, hQ4, pos, lim, hl1, hf, want, hw)
   +hM = Nt.le.trans(Nat.add(M1, Q), L1.mu(Q, {ZL}, I, N, {XR}, pos), M, L1.MUD(L1.mp(Q, {ZL}, I, N, {XR}), U32.to_nat((pos - sm : U32)), U32.to_nat(pos), Q, h1), hm)
   L1.NX{{I, N, n, inb, eof, wi, M1, hM, Rr.Rd{{W.Wz{{{BRr}, W.shift(a, sm, pos), (pos - sm : U32), W.PFull{{ph}}, last}}, crc, cnt, total, (from - Rr.drop_for(pos, want) : U32), Rr.AMem{{seen}}, eof, Rr.RFull{{}}}},
-    L1.LMF{{r, W.shift(a, sm, pos), (pos - sm : U32), last, ph, k, crc, cnt, total, (from - Rr.drop_for(pos, want) : U32), seen, hi, hP, Nt.le.refl(M1), {{==}}}}, ss, U64.add_u32(base, Rr.drop_for(pos, want)), acc, hss, {{==}}}}
+    L1.LMF{{r, W.shift(a, sm, pos), (pos - sm : U32), last, ph, k, crc, cnt, total, (from - Rr.drop_for(pos, want) : U32), seen, hi, hX, hCw, hP, Nt.le.refl(M1), {{==}}}}, ss, U64.add_u32(base, Rr.drop_for(pos, want)), acc, hss, {{==}}}}
 
 # the next request: the list's head (all_ge), or all once it is empty
 def NFA({P0}, {PW}, {PF}, +ss: List<&2, U32>, +hss: {{Dr.all_ge(ss, 32768) == True{{}} : Bool}}, +base: U64.U64, +acc: List<&2, Dr.Wv>)
@@ -180,14 +181,14 @@ def MUF(+Q: Nat, +Z: Nat, +I: Nat, +N: Nat, +I2: Nat, +N2: Nat, +K: Nat, +X: Nat
   +F1 = L1.FQ(Q, Nat.sub(Z, Nat.add(I2, N2)))
   +F1b = L1.FQ(Q, Nat.sub(Z, Nat.add(A, K)))
   +F = L1.FQ(Q, Nat.sub(Z, A))
-  +t2 = Nat.mul(766n, Nat.sub(L1.TT(Z), X2))
-  +t = Nat.mul(766n, Nat.sub(L1.TT(Z), X))
+  +t2 = Fm.W7(Nat.sub(L1.TT(Z), X2))
+  +t = Fm.W7(Nat.sub(L1.TT(Z), X))
   +y = U32.to_nat(pos)
   +eF = Equal.cong(Nat, Nat, v => L1.FQ(Q, Nat.sub(Z, v)), Nat.add(I2, N2), Nat.add(A, K), eS)
   +hZ2 = Nt.le.rw(Nat.add(A, K), Nat.add(I2, N2), Z, Equal.sym(Nat, Nat.add(I2, N2), Nat.add(A, K), eS), Nt.nlt.le(Nat.add(I2, N2), Z, hZ))
   +hq = Nt.le.rw(Nat.add(F1, Q), Nat.add(F1b, Q), F, Equal.cong(Nat, Nat, v => Nat.add(v, Q), F1, F1b, eF), FQD(Q, Z, A, K, hK, hZ2))
   +h3 = Nt.add.le.l(Nat.add(Nat.add(F1, Q), t2), Nat.add(F, t2), y, Nt.add.le.l(Nat.add(F1, Q), F, t2, hq))
-  +et = Equal.cong(Nat, Nat, v => Nat.add(Nat.add(F, Nat.mul(766n, Nat.sub(L1.TT(Z), v))), y), X2, X, eX)
+  +et = Equal.cong(Nat, Nat, v => Nat.add(Nat.add(F, Fm.W7(Nat.sub(L1.TT(Z), v))), y), X2, X, eX)
   +h4 = Nt.le.rwb(Nat.add(Nat.add(Nat.add(F1, Q), t2), y), Nat.add(Nat.add(F, t2), y), Nat.add(Nat.add(F, t), y), et, h3)
   +h5 = Nt.le.rw(Nat.add(Nat.add(Nat.add(F1, t2), y), Q), Nat.add(Nat.add(Nat.add(F1, Q), t2), y), Nat.add(Nat.add(F, t), y), ADD4(F1, t2, y, Q), h4)
   Nt.le.trans(Nat.add(Nat.add(Nat.add(F1, t2), y), Q), Nat.add(Nat.add(F, t), y), M, h5, hm)
@@ -267,7 +268,7 @@ def NXB({P0}, {PW}, +M: Nat, +p: U32, +P: Nat, +hp: {{U32.to_nat(p) == P : Nat}}
   +eS = Gf.G.sum(z, I, N, hzI, hE, zs, hzs, Wn, hW, hz, inb, hi, n, hn, {U}, P, hu, hPN, cin, Lk.Bd(d), hcB, hR)
   +hK = Gf.G.K1(z, I, N, hzI, hE, zs, hzs, Wn, hW, hz, inb, hi, n, hn, {U}, P, hu, hPN, cin, Lk.Bd(d), hcB, hR)
   +hZ2 = Gx9.WI.z(z, d, cin, True{{}}, {I2}, {N2}, {n2}, {inb2}, {eof2}, wi2)
-  +eX = Equal.cong(Nat, Nat, v => Nat.sub(Nat.mul(8n, v), 0n), Nat.add({I2}, {P2}), Nat.add(I, P), Gf.EVU(I, p, P, hp, 0, P, hu, hUP))
+  +eX = Equal.cong(Nat, Nat, v => Nat.sub(Ta.d8(v), 0n), Nat.add({I2}, {P2}), Nat.add(I, P), Gf.EVU(I, p, P, hp, 0, P, hu, hUP))
   +M1 = L1.mu(Q, {ZL}, {I2}, {N2}, L1.xb({I2}, {P2}, 0n), pos)
   +hM = MUF(Q, {ZL}, I, N, {I2}, {N2}, {K}, L1.xb(I, P, 0n), L1.xb({I2}, {P2}, 0n), pos, M, eS, hK, hZ2, eX, hm)
   +hPN2 = Gf.P2U(N, p, P, hp, 0, P, hu, hUP, hPN, {K})
@@ -359,7 +360,7 @@ def SUBQ(+N: Nat, +P: Nat, +q: Nat) -> {{Nat.is_lt(Nat.sub(N, Nat.sub(P, q)), 1n
 
 # Exported: the drive's step from a member's data short of input (PIn)
 def NXM({P0}, {PW}, +M: Nat, +r: Hb.RS, out: Array<U32>, +pos: U32, +last: Bool, -ph: W.Ph, k: Lwr.PQ<Q, ph>, +crc: U32, +cnt: U32, +total: U32, +from: U32, +seen: U32,
-    +hi: {{Hb.rinv(r) == True{{}} : Bool}}, +hCw: {{Nat.is_lt(Hb.rC(r), Ta.d8(1n+Hb.rP(r))) == True{{}} : Bool}}, +hPN: {{Nat.is_lt(N, Hb.rP(r)) == False{{}} : Bool}}, +hnear: {{Nat.is_lt(Nat.sub(N, Hb.rP(r)), 1024n) == True{{}} : Bool}},
+    +hi: {{Hb.rinv(r) == True{{}} : Bool}}, +hX: {{Nat.is_lt(Hb.rC(r), 1n+Ta.d8(Nat.add(I, Hb.rP(r)))) == True{{}} : Bool}}, +hCw: {{Nat.is_lt(Hb.rC(r), Ta.d8(1n+Hb.rP(r))) == True{{}} : Bool}}, +hPN: {{Nat.is_lt(N, Hb.rP(r)) == False{{}} : Bool}}, +hnear: {{Nat.is_lt(Nat.sub(N, Hb.rP(r)), 1024n) == True{{}} : Bool}},
     +he0: {{eof == False{{}} : Bool}}, +hm: {{Nat.is_lt(L1.mu(Q, {ZL}, I, N, {XR}, pos), 1n+M) == True{{}} : Bool}}, +ss: List<&2, U32>, +hss: {{Dr.all_ge(ss, 32768) == True{{}} : Bool}}, +base: U64.U64, +acc: List<&2, Dr.Wv>)
     -> {nx(f"Dr.dstep(lim, Rr.gs_after({RM}, {GI}), z, ss, base, acc)")}:
   +hn = Gx9.WI.n({WIs}, wi)
@@ -390,13 +391,15 @@ def NXM({P0}, {PW}, +M: Nat, +r: Hb.RS, out: Array<U32>, +pos: U32, +last: Bool,
   +eS = Gf.G.sum({GA})
   +hK = Gf.G.K1({GA})
   +hZ2 = Gx9.WI.z(z, d, cin, True{{}}, {I2m}, {N2m}, {n2m}, {inb2m}, {eof2m}, wi2)
-  +eX = Equal.cong(Nat, Nat, v => Nat.sub(Nat.mul(8n, v), Hb.rC(r)), Nat.add({I2m}, {P2m}), Nat.add(I, {PP}), Gf.EVU(I, Hb.rpos(r), {PP}, hp, Hb.rcnt(r), {UV}, hu, hUP))
+  +eX = Equal.cong(Nat, Nat, v => Nat.sub(Ta.d8(v), Hb.rC(r)), Nat.add({I2m}, {P2m}), Nat.add(I, {PP}), Gf.EVU(I, Hb.rpos(r), {PP}, hp, Hb.rcnt(r), {UV}, hu, hUP))
   +M1 = L1.mu(Q, {ZL}, {I2m}, {N2m}, L1.xb({I2m}, {P2m}, Hb.rC(r)), pos)
   +hM = MUF(Q, {ZL}, I, N, {I2m}, {N2m}, {K2}, {XR}, L1.xb({I2m}, {P2m}, Hb.rC(r)), pos, M, eS, hK, hZ2, eX, hm)
   +hPN2 = Gf.P2U(N, Hb.rpos(r), {PP}, hp, Hb.rcnt(r), {UV}, hu, hUP, hPN, {K2})
   +hP2 = Nt.le.trans({P2m}, {N2m}, Nat.add({N2m}, Lwa.GV({eof2m})), Nt.nlt.le({P2m}, {N2m}, hPN2), Nt.le.addr({N2m}, Lwa.GV({eof2m})))
   +hi2 = RINV(r, hi, {pr2}, {P2m}, Gf.RPU(Hb.rpos(r), {PP}, hp, Hb.rcnt(r), {UV}, hu, hUP))
+  +hCw2 = Cw.CWQ(Hb.rC(r), {P2m}, Cw.QPS({PP}, {qq}, Wf.bS((Hb.rpos(r) - (Hb.rcnt(r) >> 3n) : U32)), hq, Wf.F.SP((Hb.rpos(r) - (Hb.rcnt(r) >> 3n) : U32), {UV}, hu)))
+  +hX2 = Nt.le.rwb(Hb.rC(r), Ta.d8(Nat.add(I, {PP})), Ta.d8(Nat.add({I2m}, {P2m})), Equal.cong(Nat, Nat, v => Ta.d8(v), Nat.add(I, {PP}), Nat.add({I2m}, {P2m}), Equal.sym(Nat, Nat.add({I2m}, {P2m}), Nat.add(I, {PP}), Gf.EVU(I, Hb.rpos(r), {PP}, hp, Hb.rcnt(r), {UV}, hu, hUP))), hX)
   L1.NX{{{I2m}, {N2m}, {n2m}, {inb2m}, {eof2m}, WIW(w, MWT(w, eof, N, cin, d, he0, mw), z, d, cin, {I2m}, {N2m}, {n2m}, {inb2m}, {eof2m}, wi2), M1, hM, Rr.Rd{{W.Wz{{Hb.BR(d, Wp.win(z, {I2m}, {N2m}), {n2m}, {r2}), out, pos, W.PIn{{ph}}, last}}, crc, cnt, total, from, Rr.AMem{{seen}}, {eof2m}, Rr.RIn{{}}}},
-    L1.LMI{{{r2}, out, pos, last, ph, k, crc, cnt, total, from, seen, hi2, hP2, Nt.le.refl(M1), {{==}}}}, ss, base, acc, hss, e}}
+    L1.LMI{{{r2}, out, pos, last, ph, k, crc, cnt, total, from, seen, hi2, hX2, hCw2, hP2, Nt.le.refl(M1), {{==}}}}, ss, base, acc, hss, e}}
 """
 open("gl2.bend", "a").write(o2)
