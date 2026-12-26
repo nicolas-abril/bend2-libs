@@ -70,8 +70,6 @@ import ./proof/gxh.bend as Gxh
 import ./proof/gxi.bend as Gxi
 # soundness (S6, xgs 19): verified_sound, decode_verified's GzOk by source_sound (gxj's VS)
 import ./proof/gxj.bend as Gxj
-# liveness (S6 source_ends, xgs 20): a block table's fast entries are the miss or take bits (lvt's TNB / TGO)
-import ../deflate/proof/lvt.bend as Lvt
 import ../deflate/SPEC.bend as Sp
 import ./drive.bend as Dr
 import ./reader.bend as Rr

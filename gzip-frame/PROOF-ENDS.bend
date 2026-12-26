@@ -4,6 +4,8 @@
 # yet. `bun tools/rchk.ts gzip-frame/PROOF.bend gzip-frame/PROOF-ENDS.bend`
 # checks the gzip-frame gate's two roots in parallel.
 import Base
+# liveness (S6 source_ends, xgs 20): a block table's fast entries are the miss or take bits (lvt's TNB / TGO)
+import ../deflate/proof/lvt.bend as Lvt
 # ffz's step with progress (ffp's FZP: a decoding step takes >= 1 bit, pos + k, k < 767)
 import ../deflate/proof/ffp.bend as Ffp
 # ffs's CP / DP with progress (ffq's CPQ / DPQ: a symbol takes >= 1 bit, pos + k, k < 767)
