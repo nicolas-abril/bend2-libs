@@ -816,10 +816,10 @@ P("""
 # Exported: a member's stream end (RUNF's end hook): the end state (SE) in
 # the window (I, N) with its JW, the stream's end at zn (hE) and the
 # frame's test at the end's result at drive fuel F (hP: the source done,
-# hZ: the member's end zn), the frame's state there
+# hZ: the member's end zn), the frame's state there and its mode (mw)
 type MEnd<-z: List<&2, U32>, -k: Nat, -zn: U64.U64, -d: Nat, -e: Nat, -cin: U32, -lim: U32, -Q: Nat, -zs: U64.U64> is Type:
   ME{F: Nat, w: Bool, I: Nat, N: Nat, n: U32, inb: U64.U64, eof: Bool, crc: U32, cnt: U32, total: U32, from: U32, seen: U32, kg: Nat, ss: List<&2, U32>, base: U64.U64, acc: List<&2, Dr.Wv>,
-    os: List<&2, U32>, pos: U32, r: Hb.RS, o: Nat, ps: List<&2, List<&2, Bool>>, j: %s, hE: {%s == True{} : Bool}, hP: {%s == True{} : Bool}, hZ: {%s == True{} : Bool}}
+    os: List<&2, U32>, pos: U32, r: Hb.RS, o: Nat, ps: List<&2, List<&2, Bool>>, j: %s, mw: Gq.MW(w, eof, N, cin, d), hE: {%s == True{} : Bool}, hP: {%s == True{} : Bool}, hZ: {%s == True{} : Bool}}
 """ % (JW('os', 'pos', 'Ws.SE{r, o, ps}', 'KL'), EA('r'), pt('F', YE), ze('F', YE)))
 YE2 = 'W.Wz{Hb.BR(d, %s, n, r2), Arr.AR.toArr(Pk.packr(e, os2)), pos2, W.PEnd{}, True{}}' % win()
 PE2 = pt('1n+F1', YE2)
@@ -828,13 +828,13 @@ KE2 = 'Bool.and(%s, %s)' % (PE2, ZE2)
 P("""
 # RUNF's end hook for a run from `from` at drive fuel 1 + F1: the hook's
 # test (s5jm's kend: the end at zn and the frame's test) split
-def MEND(+F1: Nat, %s, %s, %s, +os2: List<&2, U32>, +pos2: U32, +r2: Hb.RS, +o2: Nat, +ps2: List<&2, List<&2, Bool>>, j2: %s,
+def MEND(+F1: Nat, %s, %s, %s, +mw: Gq.MW(w, eof, N, cin, d), +os2: List<&2, U32>, +pos2: U32, +r2: Hb.RS, +o2: Nat, +ps2: List<&2, List<&2, Bool>>, j2: %s,
     +hv2: {J.dd(J.mdrive(0n, J.mafter(Ws.wz(d, %s, n, e, os2, pos2, Ws.SE{r2, o2, ps2}, Ws.KL{}), inb, eof, z, zn, cin, ss, base, []), z, zn, cin, lim, %s)) == True{} : Bool}) -> %s:
   match j2:
     case J.JW{+hn, +hi, +hzI, +hE, +hNB, +mf, +hr, +hat, +hO, +hC8, +hPw, +hx, +hkk}:
       +hk = ANDR(%s, %s, hv2)
       +hP2 = J.ANDL(%s, %s, hk)
-      S5r.RX{ME{1n+F1, w, I, N, n, inb, eof, crc, cnt, total, from, seen, kg, ss, base, acc, os2, pos2, r2, o2, ps2, J.JW{hn, hi, hzI, hE, hNB, mf, hr, hat, hO, hC8, hPw, hx, hkk}, J.ANDL(%s, %s, hv2), hP2, ANDR(%s, %s, hk)},
+      S5r.RX{ME{1n+F1, w, I, N, n, inb, eof, crc, cnt, total, from, seen, kg, ss, base, acc, os2, pos2, r2, o2, ps2, J.JW{hn, hi, hzI, hE, hNB, mf, hr, hat, hO, hC8, hPw, hx, hkk}, mw, J.ANDL(%s, %s, hv2), hP2, ANDR(%s, %s, hk)},
         AEL(F1, z, k, zn, hzk, d, hd, h2, hd29, ek, Q, hQ, I, N, n, inb, eof, crc, cnt, total, from, seen, kg, %s, ss, base, acc, lim, r2, Arr.AR.toArr(Pk.packr(e, os2)), pos2,
           hn, hi, hzI, hE, hNB, hr, hC8, hPw, J.ANDL(%s, %s, hv2), hP2, S5f.Q8(Hb.rC(r2)))}
 """ % (CTX, ST, FX, JW('os2', 'pos2', 'Ws.SE{r2, o2, ps2}', 'KL'), win(), KX('1n+F1'), 'S5r.RX<MEnd<z, k, zn, d, e, cin, lim, Q, zs>, {Nat.is_lt(Pk.lenn(z), U64.to_nat(zn)) == False{} : Bool}>',
@@ -877,7 +877,7 @@ def DRVZ(F: Nat, %(CTX)s, %(FX)s, %(STD)s,
             J.JW{hn, hi, hzI, hE, hNB, mf, hr, hat, hO, hC8, hPw, hx, hk}, hL, hv,
             os2 => pos2 => s2 => kk2 => L2 => j2 => hL2 => hk2 => hv2 => REC(F1, %(CTXA)s, %(STDA)s, mw, %(IHA)s, os2, pos2, s2, kk2, L2, j2, hL2, hk2, hv2),
             far,
-            os2 => pos2 => r2 => o2 => ps2 => j2 => hv2 => MEND(F1, %(CTXA)s, %(STDA)s, %(FXA)s, os2, pos2, r2, o2, ps2, j2, hv2))
+            os2 => pos2 => r2 => o2 => ps2 => j2 => hv2 => MEND(F1, %(CTXA)s, %(STDA)s, %(FXA)s, mw, os2, pos2, r2, o2, ps2, j2, hv2))
 ''' % dict(CTX=CTX, FX=FX, STD=STD, JW=JW('os', 'pos', 's', 'KL'), HL=HL('os', 'L', 'Rr.mem_floor(pos, seen)', un('pos')),
            PT=pt('F', YR, frm='pos'), PT0=pt('0n', YR, frm='pos'), ZW=ZWR, ZE=ze('F', YR, frm='pos'), RT=RT, WN=WN, U=UP32, GI=GI, YR=YR, KX=KX('1n+F1', 'pos'),
            FXA=FXA, CTXA=CTXA, STDA=STDA, IHA=IHA))
