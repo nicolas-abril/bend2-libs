@@ -74,6 +74,8 @@ import ./proof/gxj.bend as Gxj
 import ../deflate/proof/lvt.bend as Lvt
 # liveness (S6 source_ends, xgs 21): ffz's FZ1 with progress (ffp's FZP: a decoding step takes >= 1 bit, pos + k, k < 767)
 import ../deflate/proof/ffp.bend as Ffp
+# liveness (S6 source_ends, xgs 21): ffs's CP / DP with progress (ffq's CPQ / DPQ: a symbol takes >= 1 bit, pos + k, k < 767)
+import ../deflate/proof/ffq.bend as Ffq
 import ../deflate/SPEC.bend as Sp
 import ./drive.bend as Dr
 import ./reader.bend as Rr
