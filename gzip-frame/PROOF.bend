@@ -72,6 +72,8 @@ import ./proof/gxi.bend as Gxi
 import ./proof/gxj.bend as Gxj
 # liveness (S6 source_ends, xgs 20): a block table's fast entries are the miss or take bits (lvt's TNB / TGO)
 import ../deflate/proof/lvt.bend as Lvt
+# liveness (S6 source_ends, xgs 21): ffz's FZ1 with progress (ffp's FZP: a decoding step takes >= 1 bit, pos + k, k < 767)
+import ../deflate/proof/ffp.bend as Ffp
 import ../deflate/SPEC.bend as Sp
 import ./drive.bend as Dr
 import ./reader.bend as Rr
