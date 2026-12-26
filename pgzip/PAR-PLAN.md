@@ -1470,6 +1470,14 @@ the views' into PROOF-PAR4.bend or PROOF-PAR5.bend).
     R4.CH(KOk, True, z, out) is G.Gzip<z, out>; the constants via lev's
     P2U / S2U / SUM / LTU; hz / hzv / hW from the law's hz) and GF; then
     par_ends.
+    **xpb 62: par_complete's proof (lparc; root PROOF-PAR26).** PCOMP:
+    the law's hypotheses and a Drive from Dv.begin give Dv.Right<out,
+    got, e> (Lcomp.CB on Ljn.JSTART with GL0 / GF0, and gzwd's GZB).
+    GL0's numbers: HZ / Z29 / SZ / HW over a variable E == 32n, SZG /
+    HWG over a variable K, CFG over e == 18n and lim == Rn.lim() (C5,
+    C6 via lcut's DW, C7 via BDP): closed powers of two (P2(32n), up(32n,
+    1n), 32768 + 258) in a goal overflow the checker's stack. Not yet in
+    LAWS.bend (waits for par_ends). Next: par_ends.
 11. **`lrun`**: batches: the views tile the input, `next` moves on (each batch by
     K * cs >= 64 KiB), so `dec` ends. Uses: 10.
     **xpb 35 (lbt, lbt2; root PROOF-PAR5).** lbt: `nreg` (NR.lo 0 < n,
