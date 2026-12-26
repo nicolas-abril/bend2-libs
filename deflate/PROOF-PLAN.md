@@ -1923,6 +1923,42 @@ which gxb's TRZ / TRE (TRL at E = N + 1 + k) say is not done. Lesson: a
 message, at the match). TRUST=1 runs of gxd overflow at KFS even on the
 old text: use full runs for gxd. Gates: deflate 96 s, gzip-frame 131 s.
 
+The frame induction, first pieces (xgs 17, gzip-frame/proof/gxe.bend,
+gen_gxe.py). MEM: from a done point where the header put the reader at a
+member's data (AMem{0}, a fresh bit reader at byte q of the window, the
+output window toArr(packr(18, os))), zn := gxc's zend after the first run,
+gxd's DRVZ from the run's start (JW0: Ws.SH{RS{q, 0, 0, P, 0}, ..},
+RINV, HPW, HLZ) and s5mtop's MSX: z from I + P inflates to some out with
+z from zn on, plus MEnd (yields: recursion on the drive's fuel). TRK: from
+a done point with the reader at ATrl at byte p of the window (X = I + P),
+the trailer read: z from X is le32(c) le32(s) z from I2 + P2 = X + 8 and
+a done point at AHdr there (TR). TSK: go's fuel spent (a yield, TA
+again), the 8 bytes in the window (TRW: gsj's TOKT / HS / HC, gx1's SZX
+and TRI; ISIZE / CRC32 wrong is gxa's NBS / NBC), before the input's end
+not in the window (TRF: gx9's FDS refills, the reader at the same input
+byte), at it cut short (TPX: TPL / TPS / TPC, gxb's TRL with N < e + 8
+for N < e, a header past the window by gxb's HDR); TLOOP the induction on
+the drive's fuel. MEnd now carries the window's mode (mw: the member's
+runs keep it; TRK's WI needs it). Gates: gzip-frame 129 s / 140 s.
+FOUND (design blocker, not a false lemma): MEnd -> TRK needs the trailer
+byte e = P - q inside the window (q = rC / 8, the buffer's whole bytes),
+i.e. q <= P at the member's end. It holds in the source (the frame's
+compact_in slides the input window to bp - bc/8, so the buffer's bytes
+stay in the window), but no proof fact says so: JW's hC8 is rC <= 8 (I +
+rP) (the deflate side's own slide in wdrive may pass the buffer's bytes:
+end_at's c), and the in-window end has no stop to borrow kin's P > N -
+1024 from (gxd's KIS.J gets q <= P that way at short-input stops). With
+q > P mem_end's trailer byte wraps (2^32 - (q - P)), st_trl goes on with
+RIn (or reads le32 past the array at eof), and nothing refutes that walk.
+Routes (proof-only): (a) a window-local twin of hC8 in JW (rC <= 8 rP
+next to hC8: true at a member's start, C = 0, and after the frame's refill,
+P2 >= q, kept by every run step as hC8 is, C8V etc.; the deflate side's
+own drive has it false after its slide, so JW would carry it as an index
+the frame sets, e.g. hC8 at an offset B with B = I for deflate's drive and
+B = 0 for the frame); (b) the frame proving rC - 8 rP non-increasing over
+a run from RUNF's result (needs the same deflate facts). Both edit deflate
+s5jm / gen_s5j / gen_s5m and every RUNF user (deflate gate 96 s).
+
 ## Bounds (L8): why every fuel suffices
 
 - Blocks: a lazy level only checks a split once a block covers 10000 bytes
