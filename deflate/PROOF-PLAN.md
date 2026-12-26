@@ -2202,6 +2202,58 @@ param fails empty (helper), as before.
 Left: steps 5 (the W.run walk) and 6 (gzip-frame's drive induction,
 source_ends), then the mutants.
 
+source_ends (xgs 23): step 5, the W.run walk, done (proof files imported
+only by gzip-frame/PROOF-ENDS.bend; stock gate PROOF-ENDS 118 s):
+- lwa.bend (hand-written): GV(eof) = 1024 at the input's end, else 0;
+  the budget avail gives (AVb) as Nats: BF1 budget + P <= N + G, BF2
+  before the input's end it is N - P, BF3 a header runs only with P + 1016
+  <= N + G, BF4 a stored slice's bytes <= N - P; KI0 / MN0 / MNZ: a slice
+  short of input had a budget below 1024; STB (SWB words, SCB bytes): a
+  stored copy of M bytes, any output window, leaves the reader at P + M
+  with an empty buffer and the output at pos + M; okp / KSLH (fhd's O*
+  walk): a header slice keeps the output place, never stops for room or
+  input, and leaves no 0-byte stored block; HPQ: a Huffman slice of k
+  symbols (c <= 48 k bits, 6 k + 16 <= budget) keeps the reader before N
+  + G; SVA a stored copy takes C + 8 M bits; VSH a view at E is the view
+  at E' and 8 (E - E').
+- lwr.bend (gen_lwr.py): SQ, a live reader's facts (rinv, c bits since
+  the walk's start with c + view = L0, the output KK <= 766 c bytes past
+  B0, P <= N + G); PQ, a phase that goes on (header; Huffman with tbv
+  tables; stored with left != 0); RQ, a slice's / run's result: bad,
+  live, past the end, full (room / 258 = 0), short of input (eof or N < P
+  + 1024). HDQ (fhd's FHD on the view ended at E' = N + G, so h33 gives P'
+  < N + G), HUFQ (ffn's CODESQ, view E = Bd(d) + 2^17 has room for 4064
+  symbols: hEV), STQ; RUNQ: window.bend's run from a live state, any fuel.
+  Hypotheses a caller discharges: N + 1088 < 2^32, N + 1024 <= E, 8 (E -
+  (N + 1024)) >= N52(4064) + N80(4065) + 200 (fcall's CR), lim < 4065 *
+  258.
+Step 6 (not started; design): FINDING: source_ends does not follow from
+source_complete + source_rejected (both proved): SPEC's Damaged leaves out
+bytes whose DEFLATE data is invalid after a good header (SPEC.bend: "not
+every way bytes can fail to be a gzip file"), and their ho (|out| < 2^64)
+would need |z| < 2^53; the direct drive induction is needed. Reusable:
+gsf's FEED.n / G.* (RIn's slide to the reader's word and fill of K >= 1
+bytes from z) and gd1's HRL (room at a reader byte within 1024 bytes of
+the window's end, window >= 4096); RQ's QIn gives N < P + 1024, hd_at /
+tr_at / the scanner give n - p < 8 / 1024 directly. Measure, lexicographic
+as 32768 U + M: U = |z| - (I + N) bytes not yet in a window; M = 766 (8
+(|z| + 1100) - X) + pos, X = 8 (I + P) - C the absolute bit (byte readers C
+= 0). GFill lowers U by K >= 1 (compact_in / slide_in keep I + P, pos);
+GWin (RFull only from QFu: pos > lim - 258, drop_for >= 32768 by all_ge)
+lowers pos by >= 32768; more() never raises M (lwr: KK <= 766 c; trailer
+and header steps raise X, not pos). So steps <= |z| + |z| / 5 + 2^6 <
+4 |z| + 2^20. go never yields: Phi = (n - p) + rank (AHdr / AFirst 3,
+AScan 2, AMem 1 at P - C/8, ATrl 0) drops on every RGo step (ATrl ->
+AHdr: 8 bytes; AHdr -> AMem: gz_body_at's q >= p + 10; the rest rank;
+AMem -> ATrl: mem_end's e >= P0 - C0/8 since lwr's c >= 0); before the
+input's end p <= n, so Phi <= n + 3 < n + 8 (go's fuel). At the input's
+end the reader may pass n (up to N + 1032 at a trailer): data starting
+past N + 8 stops at once (budget 0: PIn, rin(eof) = RBadData), and AHdr
+never scans at eof (hd_ok's eof), so past n the chain is ATrl -> AHdr ->
+AMem -> stop; Phi needs far ranks below the near ones there, and the one
+open case is a member's data starting in (N, N + 8] (budget 64; zeros past
+N unless the reader wraps past Bd(d)).
+
 ## Bounds (L8): why every fuel suffices
 
 - Blocks: a lazy level only checks a split once a block covers 10000 bytes
